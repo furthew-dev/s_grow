@@ -2315,6 +2315,7 @@ function computeCards(){
   const bank0 = num(st.bankBalance);
 
   const incomeMonthly = cc.income.reduce((t, i) => t + num(i.amount) * (MONTHLY_FACTOR[i.frequency] || 1), 0);
+  const paysPerYearAll = cc.income.reduce((t, i) => t + 12 * (MONTHLY_FACTOR[i.frequency] || 1), 0);
   const escCalc = lastComputation || compute();
   const escrowMonthly = st.includeEscrow ? (escCalc.adjustedDepositPerPay * escCalc.totalPaysPerYear / 12) : 0;
 
@@ -2326,11 +2327,9 @@ function computeCards(){
   // income and the escrow transfer taken out of each paycheck
   cc.income.forEach(inc => {
     const amt = Math.max(0, num(inc.amount));
-    const factor = MONTHLY_FACTOR[inc.frequency] || 1;
-    const share = incomeMonthly > 0 ? (amt * factor) / incomeMonthly : 0;
     incomeDates(inc, today, end).forEach(d => {
       if(amt > 0) push({ kind: 'income', date: d, label: inc.name || 'Paycheck', amount: amt });
-      const e = escrowMonthly * share / factor;
+      const e = paysPerYearAll > 0 ? escrowMonthly * 12 / paysPerYearAll : 0;
       if(e > 0.004) push({ kind: 'escrow', date: d, label: 'Escrow savings transfer', amount: e });
     });
   });
