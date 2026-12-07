@@ -752,6 +752,128 @@
   @media (prefers-reduced-motion: reduce){
     .theme-switch .track, .theme-switch .thumb{ transition: none; }
   }
+
+  /* ============ Cushion field + info popover ============ */
+  .cushion-field{ grid-column: 1 / -1; position: relative; }
+  .cushion-field label{ display: flex; align-items: center; gap: 8px; }
+  .info-btn{
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 1px solid var(--accent);
+    background: transparent;
+    color: var(--accent);
+    font-family: Georgia, 'Times New Roman', serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  .info-btn:hover, .info-btn[aria-expanded="true"]{ background: var(--accent-fill); color: var(--on-fill); border-color: var(--accent-fill); }
+  .info-btn:focus-visible{ outline: 2px solid var(--gold); outline-offset: 2px; }
+  .info-pop{
+    margin: 4px 0 2px;
+    padding: 12px 14px;
+    background: var(--panel-alt);
+    border: 1px solid var(--gold);
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--ink);
+  }
+  .info-pop p{ margin: 6px 0; }
+  .info-pop a{ color: var(--accent); }
+  .field-note{ font-size: 12px; color: var(--ink-soft); line-height: 1.55; }
+  .field-note .linkish{
+    background: none; border: none; padding: 0; margin: 0 2px;
+    font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer;
+  }
+  .field-note.warn{ color: var(--warn-ink); }
+
+/* ---- credit cards v2 ---- */
+
+  /* ============ Paycheck by paycheck ============ */
+  .period-grid{
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 14px;
+  }
+  .period-card{
+    background: var(--paper-panel);
+    border: 1px solid var(--rule);
+    min-width: 0;
+  }
+  .period-head{
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 11px 14px;
+    background: var(--panel-alt);
+    border-bottom: 1px solid var(--rule);
+  }
+  .period-head h3{ margin: 0; font-family: var(--font-heading); font-size: 14px; color: var(--accent); }
+  .period-head .pay{ font-weight: 700; color: var(--deposit); }
+  .period-head .span{ font-size: 11px; color: var(--ink-faint); width: 100%; }
+  .period-row{
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 14px;
+    font-size: 12.5px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .period-row .v{ white-space: nowrap; font-weight: 700; }
+  .period-row .v.out{ color: var(--withdraw); }
+  .period-row small{ display: block; font-size: 10.5px; color: var(--ink-faint); font-weight: 400; }
+  .period-end{
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    background: var(--ok-bg);
+    color: var(--accent);
+  }
+  .period-end.low{ background: var(--warn-bg); color: var(--warn-ink); }
+  .period-end.neg{ background: var(--alert-bg); color: var(--alert); }
+  .period-end small{ display: block; font-weight: 400; font-size: 10.5px; }
+  .period-note{ padding: 8px 14px; font-size: 11px; color: var(--ink-soft); line-height: 1.5; }
+
+  /* ============ Timeline ============ */
+  .tl-scroll{ max-height: min(560px, 70vh); overflow-y: auto; }
+  .tl-table{ width: 100%; min-width: 720px; border-collapse: collapse; font-size: 12.5px; }
+  .tl-table th{
+    position: sticky; top: 0;
+    background: var(--paper-panel);
+    text-align: left;
+    font-size: 11px;
+    color: var(--ink-soft);
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--rule-strong);
+    white-space: nowrap;
+  }
+  .tl-table td{ padding: 7px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .tl-table td.amt{ text-align: right; white-space: nowrap; }
+  .tl-table td.when{ white-space: nowrap; }
+  .tl-table small{ display: block; font-size: 10.5px; color: var(--ink-faint); }
+  .tl-table tr.tl-income td{ background: var(--ok-bg); }
+  .tl-table tr.tl-stmt td{ background: var(--panel-alt); }
+  .tl-table tr.tl-low td.bank{ color: var(--warn-ink); font-weight: 700; }
+  .tl-table tr.tl-neg td{ background: var(--alert-bg); }
+  .tl-table tr.tl-neg td.bank{ color: var(--alert); font-weight: 700; }
+  .tl-in{ color: var(--deposit); font-weight: 700; }
+  .tl-out{ color: var(--withdraw); font-weight: 700; }
+  .tl-short{ color: var(--alert); font-weight: 700; }
+
+  .tips{ margin: 0; padding: 14px 18px 14px 34px; font-size: 13px; line-height: 1.6; }
+  .tips li{ margin: 0 0 8px; }
+  .tips li:last-child{ margin-bottom: 0; }
+
 </style>
 </head>
 <body>
@@ -802,9 +924,19 @@
               <label for="startingBalance">Starting savings balance</label>
               <input type="number" id="startingBalance" step="0.01" value="500">
             </div>
-            <div class="field">
-              <label for="cushionMultiplier">Cushion multiplier</label>
-              <input type="number" id="cushionMultiplier" step="0.1" value="1">
+            <div class="field cushion-field">
+              <label for="cushionAmount">Minimum balance to keep (cushion), in dollars
+                <button type="button" class="info-btn" id="cushionInfoBtn" aria-label="Fun fact: how mortgage escrow cushions work" aria-expanded="false" aria-controls="cushionInfo">i</button>
+              </label>
+              <input type="number" id="cushionAmount" step="1" min="0" value="150">
+              <div class="info-pop" id="cushionInfo" role="region" aria-label="Fun fact about escrow cushions" hidden>
+                <b>Fun fact: how mortgage escrow cushions work</b>
+                <p>If your mortgage has an escrow account, the rules come from RESPA (the Real Estate Settlement Procedures Act, Regulation X, 12 CFR 1024.17). Your servicer may collect a cushion, but it can be <b>no more than one-sixth (1/6)</b> of the estimated total annual payments from the account. That is about two months of escrow.</p>
+                <p>For your items that cap would be <b id="respaCap">$0.00</b> ($<span id="respaAnnual">0</span> a year ÷ 6). The cushion exists so a bill that lands before the next deposit does not leave the account short.</p>
+                <p>Here you set a fixed dollar cushion instead. A practical range for a personal savings plan is one to two paydays of deposits.</p>
+                <a href="https://www.consumerfinance.gov/rules-policy/regulations/1024/17/" target="_blank" rel="noopener noreferrer">Read the rule (CFPB)</a>
+              </div>
+              <div class="field-note" id="cushionRec"></div>
             </div>
             <div class="field">
               <label for="payFrequency">Pay frequency</label>
@@ -911,7 +1043,7 @@
           </div>
           <div class="legend">
             <span><i class="swatch" style="background:var(--deposit)"></i>Projected balance</span>
-            <span><i class="swatch" style="border-top:2px dashed var(--gold); height:0;"></i>Cushion (min required)</span>
+            <span><i class="swatch" style="border-top:2px dashed var(--gold); height:0;"></i>Your minimum balance</span>
             <span><i class="swatch" style="border-top:2px dashed var(--chart-zero); height:0;"></i>Zero</span>
           </div>
         </div>
@@ -959,7 +1091,7 @@
   <div class="save-status" id="saveStatus2">&nbsp;</div>
 
   <div class="cc-banner" id="ccSampleBanner" hidden>
-    Pre-filled from your budget sheet where I could find the numbers. Card limits and the Venture and Savor dates are placeholders, so replace them with your own. This note goes away on your first edit.
+    Pre-filled with example numbers so you can see how it works. Replace the card balances, limits, pay date and checking balance with your own. This note goes away on your first edit.
   </div>
 
   <div class="grid-2">
@@ -967,17 +1099,25 @@
     <div>
       <div class="section">
         <div class="section-head">
-          <h2>Utilization target</h2>
-          <span class="hint">card rules</span>
+          <h2>Plan rules</h2>
+          <span class="hint">targets and cash</span>
         </div>
         <div class="panel">
           <div class="field-grid">
             <div class="field">
-              <label for="ccLoPct">Low end of target (%)</label>
+              <label for="ccBankBalance">Checking balance today ($)</label>
+              <input type="number" id="ccBankBalance" data-setting="bankBalance" step="0.01" placeholder="0.00">
+            </div>
+            <div class="field">
+              <label for="ccCashBuffer">Keep at least this much in checking ($)</label>
+              <input type="number" id="ccCashBuffer" data-setting="cashBuffer" min="0" step="1">
+            </div>
+            <div class="field">
+              <label for="ccLoPct">Low end of usage target (%)</label>
               <input type="number" id="ccLoPct" data-setting="loPct" min="0" max="100" step="1">
             </div>
             <div class="field">
-              <label for="ccHiPct">High end of target (%)</label>
+              <label for="ccHiPct">High end of usage target (%)</label>
               <input type="number" id="ccHiPct" data-setting="hiPct" min="0" max="100" step="1">
             </div>
             <div class="field">
@@ -985,19 +1125,25 @@
               <input type="number" id="ccAimPct" data-setting="aimPct" min="0" max="100" step="1">
             </div>
             <div class="field">
-              <label for="ccBufferDays">Pay-down lead time (days)</label>
+              <label for="ccBufferDays">Make payments this many days early</label>
               <input type="number" id="ccBufferDays" data-setting="bufferDays" min="0" max="10" step="1">
             </div>
             <div class="field">
-              <label for="ccCashBuffer">Cash to leave untouched each month ($)</label>
-              <input type="number" id="ccCashBuffer" data-setting="cashBuffer" min="0" step="1">
+              <label for="ccHorizon">Forecast length</label>
+              <select id="ccHorizon" data-setting="horizonDays">
+                <option value="45">45 days</option>
+                <option value="60">60 days</option>
+                <option value="90">90 days</option>
+                <option value="120">120 days</option>
+                <option value="180">180 days</option>
+              </select>
             </div>
             <label class="check-field" for="ccIncludeEscrow">
               <input type="checkbox" id="ccIncludeEscrow" data-setting="includeEscrow">
-              Count my escrow savings (from the Escrow Planner tab) as a monthly bill
+              Set aside my escrow savings (from the Escrow Planner tab) from every paycheck
             </label>
           </div>
-          <div class="section-note">Issuers usually report your statement balance to the credit bureaus around the statement date, so that balance is what shows as utilization. Paying the statement balance in full by the due date avoids interest. 10 to 20% is a common guideline, not a guarantee of any score.</div>
+          <div class="section-note">Issuers usually report your statement balance to the credit bureaus around the statement date, so that balance is what shows as usage. Paying the statement balance in full by the due date avoids interest. 10 to 20% is a common guideline, not a guarantee of any score.</div>
         </div>
       </div>
 
@@ -1007,18 +1153,19 @@
           <span class="hint" id="ccCardCountHint">0 cards</span>
         </div>
         <div class="panel">
-          <div class="section-note" style="padding-top:14px;">Keep "Charged this cycle" up to date (everything on the card since its last statement closed). That is what makes "left to spend" and the stop-spending warnings accurate.</div>
+          <div class="section-note" style="padding-top:14px;">Find these on your card's app or latest statement. <b>Current balance</b> is everything you owe right now, including charges made since the last statement. <b>Still owed</b> is the part of the last statement you haven't paid yet (0 if you paid it).</div>
           <div class="table-scroll-x">
-            <table class="items-table" style="min-width:700px;">
+            <table class="items-table" style="min-width:860px;">
               <thead>
                 <tr>
-                  <th style="width:20%">Card</th>
-                  <th style="width:14%">Credit limit</th>
-                  <th style="width:12%" title="Day of the month your statement closes">Statement day</th>
-                  <th style="width:11%" title="Day of the month payment is due">Due day</th>
-                  <th style="width:17%" title="Everything charged since the last statement closed">Charged this cycle</th>
-                  <th style="width:17%" title="Last statement balance you haven't paid yet">Still owed</th>
-                  <th style="width:6%"></th>
+                  <th style="width:17%">Card</th>
+                  <th style="width:12%">Credit limit</th>
+                  <th style="width:10%" title="Day of the month your statement closes">Statement day</th>
+                  <th style="width:9%" title="Day of the month payment is due">Due day</th>
+                  <th style="width:16%" title="The balance shown on your last statement">Last statement balance</th>
+                  <th style="width:13%" title="What is still unpaid from the last statement">Still owed from it</th>
+                  <th style="width:15%" title="Total balance right now, including new charges">Current balance</th>
+                  <th style="width:5%"></th>
                 </tr>
               </thead>
               <tbody id="ccCardsBody"></tbody>
@@ -1032,18 +1179,20 @@
 
       <div class="section">
         <div class="section-head">
-          <h2>Monthly income</h2>
+          <h2>Income</h2>
           <span class="hint" id="ccIncomeHint"></span>
         </div>
         <div class="panel">
+          <div class="section-note" style="padding-top:14px;">The next pay date is what places your paychecks on the timeline, so keep it current. "Twice a month" pays on that day and 15 days later (for example the 1st and 16th).</div>
           <div class="table-scroll-x">
-            <table class="items-table" style="min-width:520px;">
+            <table class="items-table" style="min-width:640px;">
               <thead>
                 <tr>
-                  <th style="width:32%">Source</th>
-                  <th style="width:20%">Amount</th>
-                  <th style="width:24%">How often</th>
-                  <th style="width:18%">Per month</th>
+                  <th style="width:24%">Source</th>
+                  <th style="width:16%">Amount per paycheck</th>
+                  <th style="width:20%">How often</th>
+                  <th style="width:20%">Next pay date</th>
+                  <th style="width:14%">Per month</th>
                   <th style="width:6%"></th>
                 </tr>
               </thead>
@@ -1062,7 +1211,7 @@
           <span class="hint" id="ccExpenseHint"></span>
         </div>
         <div class="panel">
-          <div class="section-note">Enter each expense once per month. Pick the card you pay it with, or leave it on Debit / bank. Leave the day blank for spending that happens all month, like groceries.</div>
+          <div class="section-note" style="padding-top:14px;">Enter each expense once per month. Pick the card you pay it with, or leave it on Debit / bank. Leave the day blank for spending that happens all month, like groceries. It is spread evenly week by week.</div>
           <div class="table-scroll-x">
             <table class="items-table" style="min-width:600px;">
               <thead>
@@ -1085,15 +1234,23 @@
       </div>
     </div>
 
-    <!-- RIGHT: cash plan -->
+    <!-- RIGHT: summary -->
     <div>
       <div class="section">
         <div class="section-head">
-          <h2>Cash plan</h2>
-          <span class="hint">this month</span>
+          <h2>Heads up</h2>
+          <span class="hint">fees and cash</span>
         </div>
         <div class="panel">
           <div class="shortage-banner" id="ccBanner"></div>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-head">
+          <h2>Month at a glance</h2>
+          <span class="hint" id="ccToday"></span>
+        </div>
+        <div class="panel">
           <div class="summary-list" id="ccSummary"></div>
         </div>
       </div>
@@ -1102,19 +1259,46 @@
 
   <div class="section">
     <div class="section-head">
+      <h2>Paycheck by paycheck</h2>
+      <span class="hint">what each paycheck has to cover</span>
+    </div>
+    <div class="period-grid" id="ccPeriods"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
       <h2>Card-by-card plan</h2>
-      <span class="hint" id="ccToday"></span>
+      <span class="hint">next statement</span>
     </div>
     <div class="cc-grid" id="ccPlans"></div>
   </div>
 
   <div class="section">
     <div class="section-head">
-      <h2>Card calendar</h2>
-      <span class="hint">next 75 days</span>
+      <h2>Transaction timeline</h2>
+      <label class="hint" style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+        <input type="checkbox" id="ccShowCharges" data-setting="showCharges"> Show card charges
+      </label>
     </div>
     <div class="panel">
-      <div class="table-scroll-x" id="ccCalendar"></div>
+      <div class="table-scroll-x tl-scroll" id="ccTimeline"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>How this plan avoids card fees</h2>
+      <span class="hint">the rules it follows</span>
+    </div>
+    <div class="panel">
+      <ul class="tips">
+        <li><b>Pay the whole statement balance by the due date.</b> That keeps the interest-free grace period. Carrying even a small balance can start interest on new purchases too.</li>
+        <li><b>Never miss the minimum.</b> A late fee comes from missing the due date, not from owing a balance. If cash is short, still pay at least the minimum shown on your statement, and set autopay for that minimum as a safety net.</li>
+        <li><b>Pay a couple of days early.</b> Payments can take one to three days to post. The plan schedules each payment ahead of the due date by the number of days you set.</li>
+        <li><b>Lower the balance before the statement closes.</b> The balance on the statement date is what gets reported. If it would land above your high target, the plan schedules a pay-down first, as long as that cash is not needed for bills before your next paycheck.</li>
+        <li><b>Watch each card and the total.</b> Usage is looked at per card and across all cards, so one card at 60% can hurt even when the total looks fine.</li>
+        <li><b>Time big purchases for the day after a statement closes.</b> The charge then lands on the next statement, which gives you the longest stretch before it is reported and due.</li>
+      </ul>
     </div>
   </div>
 
@@ -1131,7 +1315,7 @@ const ORDINAL_LABEL = { '1':'1st', '2':'2nd', '3':'3rd', '4':'4th', 'last':'Last
 
 let state = {
   startingBalance: 500,
-  cushionMultiplier: 1,
+  cushionAmount: 150,
   payFrequency: 'biweekly',
   nextPayDate: null,
   forecastStart: null,
@@ -1414,6 +1598,12 @@ async function loadState(){
       const loaded = JSON.parse(raw);
       state = Object.assign({}, state, loaded);
       if(!Array.isArray(state.items)) state.items = [];
+      if(typeof loaded.cushionAmount !== 'number'){
+        // Older saves used a multiplier of one month of escrow. Convert to dollars once.
+        const annual = state.items.reduce((t, it) => t + (Number(it.amount) || 0) * (FREQ_PER_YEAR[it.frequency] || 0), 0);
+        const mult = typeof loaded.cushionMultiplier === 'number' ? loaded.cushionMultiplier : 1;
+        state.cushionAmount = Math.round(annual / 12 * mult * 100) / 100;
+      }
       if(!Array.isArray(state.extraIncome)) state.extraIncome = [];
       recomputeIdCounter();
     }else{
@@ -1603,7 +1793,7 @@ document.getElementById('addIncomeBtn').addEventListener('click', () => {
 function bindSettingsInputs(){
   const map = [
     ['startingBalance', 'startingBalance', 'float'],
-    ['cushionMultiplier', 'cushionMultiplier', 'float'],
+    ['cushionAmount', 'cushionAmount', 'float'],
     ['payFrequency', 'payFrequency', 'string'],
     ['nextPayDate', 'nextPayDate', 'string'],
     ['forecastStart', 'forecastStart', 'string'],
@@ -1624,7 +1814,7 @@ function bindSettingsInputs(){
 
 function populateSettingsInputs(){
   document.getElementById('startingBalance').value = state.startingBalance;
-  document.getElementById('cushionMultiplier').value = state.cushionMultiplier;
+  document.getElementById('cushionAmount').value = state.cushionAmount;
   document.getElementById('payFrequency').value = state.payFrequency;
   document.getElementById('nextPayDate').value = state.nextPayDate;
   document.getElementById('forecastStart').value = state.forecastStart;
@@ -1644,7 +1834,7 @@ function compute(){
   const regularPaysPerYear = FREQ_PER_YEAR[payFreq];
 
   const totalAnnualEscrow = state.items.reduce((sum, it) => sum + (it.amount * FREQ_PER_YEAR[it.frequency]), 0);
-  const cushion = (totalAnnualEscrow / 12) * (state.cushionMultiplier || 0);
+  const cushion = Math.max(0, Number(state.cushionAmount) || 0);
 
   const payDates = occurrencesInWindow(payAnchor, payFreq, start, end)
     .map(d => ({ date: d, label: 'Paycheck deposit' }));
@@ -1704,6 +1894,7 @@ function compute(){
   return {
     start, end, regularPaysPerYear, extraPaysPerYear, totalPaysPerYear, payFreq,
     totalAnnualEscrow, baseDepositPerPay, cushion,
+    recLow: baseDepositPerPay, recHigh: baseDepositPerPay * 2, respaCap: totalAnnualEscrow / 6,
     base, shortage, adjustedDepositPerPay, adjusted,
     numPayDatesGenerated: payDates.length, numExtraDatesGenerated: extraIncomeDates.length
   };
@@ -1711,7 +1902,24 @@ function compute(){
 
 /* ============================= RENDER: SUMMARY ============================= */
 
+function renderCushionHelp(calc){
+  const rec = document.getElementById('cushionRec');
+  if(!rec) return;
+  const low = Math.round(calc.recLow * 100) / 100, high = Math.round(calc.recHigh * 100) / 100;
+  let msg = `<b>Recommended: ${money(low)} to ${money(high)}</b>, which is one to two paydays of deposits (annual escrow ÷ ${calc.totalPaysPerYear} paydays = ${money(calc.baseDepositPerPay)} each). ` +
+    `<button type="button" class="linkish" data-cushion="${low}">Use 1 payday</button> <button type="button" class="linkish" data-cushion="${high}">Use 2 paydays</button>`;
+  rec.classList.remove('warn');
+  if(calc.cushion < low - 0.005 && calc.totalAnnualEscrow > 0){
+    msg += `<br>Your minimum is below one payday of deposits, so a single bill that lands a few days early could push the balance under it.`;
+    rec.classList.add('warn');
+  }
+  rec.innerHTML = msg;
+  document.getElementById('respaCap').textContent = money(calc.respaCap);
+  document.getElementById('respaAnnual').textContent = calc.totalAnnualEscrow.toLocaleString('en-US', { maximumFractionDigits: 2 });
+}
+
 function renderSummary(calc){
+  renderCushionHelp(calc);
   document.getElementById('analysisDate').textContent = formatDateDisplay(new Date());
 
   const banner = document.getElementById('shortageBanner');
@@ -1732,7 +1940,8 @@ function renderSummary(calc){
     ['Total annual escrow', money(calc.totalAnnualEscrow), 'sum of every item\u2019s annual cost'],
     ['Total paydays', payBreakdown, calc.numPayDatesGenerated + calc.numExtraDatesGenerated + ' fall inside this forecast'],
     ['Base deposit per payday', money(calc.baseDepositPerPay), 'annual escrow \u00F7 total paydays/year', 'highlight'],
-    ['Cushion (min required balance)', money(calc.cushion), '(annual escrow \u00F7 12) \u00D7 ' + (state.cushionMultiplier || 0)],
+    ['Your minimum balance (cushion)', money(calc.cushion), 'the fixed amount you chose'],
+    ['Recommended cushion', money(calc.recLow) + ' to ' + money(calc.recHigh), '1 to 2 paydays of deposits'],
     ['Lowest projected balance', money(calc.base.lowest) + ' on ' + formatDateDisplay(calc.base.lowestDate), 'under the base plan', calc.base.lowest < calc.cushion ? 'shortage' : 'ok'],
     ['Shortage', money(calc.shortage), calc.shortage>0 ? 'cushion \u2212 lowest projected balance' : 'none', calc.shortage>0 ? 'shortage':'ok'],
     ['Adjusted deposit per payday', money(calc.adjustedDepositPerPay), 'base + (shortage \u00F7 total paydays/year)', 'highlight'],
@@ -1977,6 +2186,7 @@ window.addEventListener('resize', () => {
 const DEBIT = 'debit';
 const MONTHLY_FACTOR = { weekly: 52/12, biweekly: 26/12, semimonthly: 2, monthly: 1 };
 const INCOME_FREQ_LABEL = { weekly: 'Weekly', biweekly: 'Every 2 weeks', semimonthly: 'Twice a month', monthly: 'Monthly' };
+const EV_ORDER = { income: 0, bill: 1, escrow: 1, charge: 2, pay: 3, paydown: 3, stmt: 4 };
 
 function num(v){ const n = parseFloat(v); return isFinite(n) ? n : 0; }
 function escHtml(s){
@@ -1986,34 +2196,43 @@ function ccAll(){
   const cc = state.cc;
   return cc ? [...(cc.cards||[]), ...(cc.income||[]), ...(cc.expenses||[])] : [];
 }
+function r2(n){ return Math.round(n * 100) / 100; }
+function signed(n){ return (n < 0 ? '−' : '+') + money(Math.abs(n)); }
 
 /* ---------- seed + normalise ---------- */
+
+function nextPayAnchor(){
+  const t = startOfDay(new Date());
+  const a = dayInMonth(t.getFullYear(), t.getMonth(), 1), b = dayInMonth(t.getFullYear(), t.getMonth(), 16);
+  const c = dayInMonth(t.getFullYear(), t.getMonth() + 1, 1);
+  return formatDateInput(a > t ? a : (b > t ? b : c));
+}
 
 function seedCards(){
   const venture = newId(), quick = newId(), savor = newId();
   state.cc = {
     sample: true,
-    settings: { loPct: 10, hiPct: 20, aimPct: 15, bufferDays: 2, cashBuffer: 0, includeEscrow: true },
+    settings: { loPct: 10, hiPct: 20, aimPct: 15, bufferDays: 2, cashBuffer: 100, bankBalance: 900, horizonDays: 90, includeEscrow: true, showCharges: true },
     cards: [
-      { id: venture, name: 'Venture',     limit: 3000, statementDay: 12, dueDay: 7,  cycleCharges: 0, owed: 0 },
-      { id: quick,   name: 'Quicksilver', limit: 1000, statementDay: 6,  dueDay: 1,  cycleCharges: 0, owed: 0 },
-      { id: savor,   name: 'Savor',       limit: 1500, statementDay: 18, dueDay: 13, cycleCharges: 0, owed: 0 }
+      { id: venture, name: 'Venture',     limit: 3000, statementDay: 12, dueDay: 7,  stmtBalance: 420, owed: 420, currentBalance: 610 },
+      { id: quick,   name: 'Quicksilver', limit: 1000, statementDay: 6,  dueDay: 1,  stmtBalance: 180, owed: 180, currentBalance: 240 },
+      { id: savor,   name: 'Savor',       limit: 1500, statementDay: 18, dueDay: 13, stmtBalance: 260, owed: 260, currentBalance: 330 }
     ],
     income: [
-      { id: newId(), name: 'Paycheck', amount: 3600, frequency: 'monthly' }
+      { id: newId(), name: 'Paycheck', amount: 1800, frequency: 'semimonthly', nextDate: nextPayAnchor() }
     ],
     expenses: [
-      { id: newId(), name: 'Rent',                 amount: 535, day: 1,  payWith: DEBIT },
-      { id: newId(), name: 'Electric',             amount: 105, day: 25, payWith: DEBIT },
-      { id: newId(), name: 'Phone',                amount: 145, day: 21, payWith: DEBIT },
-      { id: newId(), name: 'Car loan',             amount: 390, day: 28, payWith: DEBIT },
-      { id: newId(), name: 'Internet',             amount: 90,  day: 23, payWith: quick },
-      { id: newId(), name: 'Car insurance',        amount: 190, day: 15, payWith: savor },
-      { id: newId(), name: 'Renters insurance',    amount: 35,  day: 26, payWith: savor },
-      { id: newId(), name: 'Gym',                  amount: 45,  day: 15, payWith: savor },
-      { id: newId(), name: 'Streaming',            amount: 33,  day: 30, payWith: venture },
-      { id: newId(), name: 'Groceries',            amount: 350, day: '', payWith: venture },
-      { id: newId(), name: 'Gas',                  amount: 100, day: '', payWith: venture }
+      { id: newId(), name: 'Rent',              amount: 535, day: 1,  payWith: DEBIT },
+      { id: newId(), name: 'Electric',          amount: 105, day: 25, payWith: DEBIT },
+      { id: newId(), name: 'Phone',             amount: 145, day: 21, payWith: DEBIT },
+      { id: newId(), name: 'Car loan',          amount: 390, day: 28, payWith: DEBIT },
+      { id: newId(), name: 'Internet',          amount: 90,  day: 23, payWith: quick },
+      { id: newId(), name: 'Car insurance',     amount: 190, day: 15, payWith: savor },
+      { id: newId(), name: 'Renters insurance', amount: 35,  day: 26, payWith: savor },
+      { id: newId(), name: 'Gym',               amount: 45,  day: 15, payWith: savor },
+      { id: newId(), name: 'Streaming',         amount: 33,  day: 30, payWith: venture },
+      { id: newId(), name: 'Groceries',         amount: 350, day: '', payWith: venture },
+      { id: newId(), name: 'Gas',               amount: 100, day: '', payWith: venture }
     ]
   };
 }
@@ -2021,8 +2240,15 @@ function seedCards(){
 function ensureCards(){
   if(!state.cc || typeof state.cc !== 'object') seedCards();
   const cc = state.cc;
-  cc.settings = Object.assign({ loPct: 10, hiPct: 20, aimPct: 15, bufferDays: 2, cashBuffer: 0, includeEscrow: true }, cc.settings || {});
+  cc.settings = Object.assign({ loPct: 10, hiPct: 20, aimPct: 15, bufferDays: 2, cashBuffer: 0, bankBalance: '', horizonDays: 90, includeEscrow: true, showCharges: true }, cc.settings || {});
   ['cards', 'income', 'expenses'].forEach(k => { if(!Array.isArray(cc[k])) cc[k] = []; });
+  // older saves: "charged this cycle" became "current balance", pay dates were added
+  cc.cards.forEach(c => {
+    if(c.currentBalance === undefined) c.currentBalance = r2(num(c.owed) + num(c.cycleCharges));
+    if(c.stmtBalance === undefined) c.stmtBalance = num(c.owed);
+    delete c.cycleCharges;
+  });
+  cc.income.forEach(i => { if(!i.nextDate) i.nextDate = nextPayAnchor(); });
   if(state.activeTab !== 'cards') state.activeTab = 'escrow';
 }
 
@@ -2044,13 +2270,6 @@ function dueAfter(stmt, dueDay){
   if(c <= stmt) c = dayInMonth(stmt.getFullYear(), stmt.getMonth() + 1, dueDay);
   return c;
 }
-function dateInCycle(day, prev, next){
-  const a = dayInMonth(next.getFullYear(), next.getMonth(), day);
-  if(a > prev && a <= next) return a;
-  const b = dayInMonth(next.getFullYear(), next.getMonth() - 1, day);
-  if(b > prev && b <= next) return b;
-  return next;
-}
 function fmtDay(d){
   const sameYear = d.getFullYear() === new Date().getFullYear();
   const opts = { weekday: 'short', month: 'short', day: 'numeric' };
@@ -2059,151 +2278,273 @@ function fmtDay(d){
 }
 function pctText(n){ return (Math.round(n * 10) / 10) + '%'; }
 
-/* ---------- the calculation ---------- */
+function incomeDates(inc, start, end){
+  const anchor = parseDateInput(inc.nextDate);
+  if(!anchor) return [];
+  if(inc.frequency === 'semimonthly'){
+    const d1 = Math.min(31, Math.max(1, anchor.getDate()));
+    const d2 = d1 <= 15 ? d1 + 15 : d1 - 15;
+    const seen = new Set(), out = [];
+    const months = Math.ceil(daysBetween(start, end) / 28) + 3;
+    for(let m = -1; m <= months; m++){
+      const base = new Date(start.getFullYear(), start.getMonth() + m, 1);
+      [d1, d2].forEach(d => {
+        const dt = dayInMonth(base.getFullYear(), base.getMonth(), d);
+        if(dt >= start && dt <= end && !seen.has(+dt)){ seen.add(+dt); out.push(dt); }
+      });
+    }
+    return out.sort((a, b) => a - b);
+  }
+  return occurrencesInWindow(anchor, inc.frequency, start, end);
+}
+
+/* ---------- the forecast ---------- */
 
 function computeCards(){
   const cc = state.cc, st = cc.settings;
   const today = startOfDay(new Date());
+  const horizon = Math.min(365, Math.max(30, Math.round(num(st.horizonDays)) || 90));
+  const end = addDays(today, horizon);
 
   const loP = Math.max(0, Math.min(num(st.loPct), num(st.hiPct)));
   const hiP = Math.max(num(st.loPct), num(st.hiPct));
   const aimP = Math.min(hiP, Math.max(loP, num(st.aimPct)));
   const lead = Math.max(0, Math.round(num(st.bufferDays)));
-  const cashBuffer = Math.max(0, num(st.cashBuffer));
+  const keep = Math.max(0, num(st.cashBuffer));
+  const bankUnknown = st.bankBalance === '' || st.bankBalance == null;
+  const bank0 = num(st.bankBalance);
 
   const incomeMonthly = cc.income.reduce((t, i) => t + num(i.amount) * (MONTHLY_FACTOR[i.frequency] || 1), 0);
-
-  const cardIds = new Set(cc.cards.map(c => c.id));
   const escCalc = lastComputation || compute();
   const escrowMonthly = st.includeEscrow ? (escCalc.adjustedDepositPerPay * escCalc.totalPaysPerYear / 12) : 0;
 
-  let debitExpenses = escrowMonthly;
-  cc.expenses.forEach(e => { if(!cardIds.has(e.payWith)) debitExpenses += num(e.amount); });
-  const ceiling = incomeMonthly - debitExpenses - cashBuffer;
-
-  const cards = cc.cards.map(c => {
-    const L = Math.max(0, num(c.limit));
-    const S = c.statementDay, D = c.dueDay;
-    const next = nextStatementOnOrAfter(S, today);
-    const prev = dayInMonth(next.getFullYear(), next.getMonth() - 1, S);
-    const cycleLen = Math.max(1, daysBetween(prev, next));
-    const daysLeft = Math.max(0, daysBetween(today, next));
-    const due = dueAfter(next, D);
-    const dueLast = dueAfter(prev, D);
-
-    let committed = 0, upcoming = 0;
-    const bills = [];
-    cc.expenses.filter(e => e.payWith === c.id).forEach(e => {
-      const amt = num(e.amount);
-      committed += amt;
-      let up;
-      let date = null;
-      if(e.day !== '' && e.day != null){
-        date = dateInCycle(num(e.day), prev, next);
-        up = date > today ? amt : 0;
-      }else{
-        up = amt * (daysLeft / cycleLen);
-      }
-      upcoming += up;
-      bills.push({ name: e.name, amt, date });
-    });
-
-    const lo$ = L * loP / 100, hi$ = L * hiP / 100, aim$ = L * aimP / 100;
-    const B = Math.max(0, num(c.cycleCharges));
-    const projected = B + upcoming;
-    const roomAim = Math.max(0, aim$ - committed);
-
-    return {
-      id: c.id, name: c.name || 'Card', L, S, D, next, prev, due, dueLast, cycleLen, daysLeft,
-      committed, upcoming, bills, lo$, hi$, aim$, B, projected, roomAim,
-      owed: Math.max(0, num(c.owed))
-    };
-  });
-
-  const committedTotal = cards.reduce((t, c) => t + c.committed, 0);
-  const discAvail = Math.max(0, ceiling - committedTotal);
-  const sumRoom = cards.reduce((t, c) => t + c.roomAim, 0);
-  const scale = sumRoom > 0 ? Math.min(1, discAvail / sumRoom) : 1;
-
-  cards.forEach(c => {
-    c.alloc = c.roomAim * scale;
-    c.cashLimited = c.roomAim > 0 && scale < 0.999;
-    c.planned = c.committed + c.alloc;
-    c.plannedPct = c.L > 0 ? c.planned / c.L * 100 : 0;
-    c.left = c.planned - c.projected;
-    c.perDay = c.daysLeft > 0 ? Math.max(0, c.left) / c.daysLeft : 0;
-
-    if(c.L <= 0){
-      c.status = 'setup'; c.statusText = 'Add a limit';
-    }else if(c.left < -0.5){
-      c.status = 'stop'; c.statusText = 'Over plan';
-    }else if(c.left < 0.5){
-      c.status = 'stop'; c.statusText = 'Stop spending';
-    }else if(c.left <= c.planned * 0.15){
-      c.status = 'near'; c.statusText = 'Nearly at cap';
-    }else{
-      c.status = 'ok'; c.statusText = 'Room to spend';
-    }
-
-    c.payDown = (c.L > 0 && c.projected > c.hi$ + 0.5) ? (c.projected - c.aim$) : 0;
-    const pdDate = addDays(c.next, -lead);
-    c.payDownDate = pdDate < today ? today : pdDate;
-  });
-
-  const plannedTotal = cards.reduce((t, c) => t + c.planned, 0);
-  const limitTotal = cards.reduce((t, c) => t + c.L, 0);
-
-  const warnings = [];
-  if(incomeMonthly <= 0) warnings.push({ level: 'bad', text: 'Add your monthly income so the plan knows how much cash is available.' });
-  if(ceiling < 0 && incomeMonthly > 0){
-    warnings.push({ level: 'bad', text: `Bills paid from your bank account (${money(debitExpenses)}${cashBuffer ? ' plus your ' + money(cashBuffer) + ' buffer' : ''}) are ${money(-ceiling)} more than your income, before any card spending.` });
-  }else if(ceiling >= 0 && committedTotal > ceiling + 0.5){
-    warnings.push({ level: 'bad', text: `Bills on your cards (${money(committedTotal)}) are ${money(committedTotal - ceiling)} more than the cash left after bank-paid bills (${money(ceiling)}). You would carry a balance. Cut expenses or move some to debit.` });
-  }
-  cards.forEach(c => {
-    if(c.L > 0 && c.committed > c.hi$ + 0.5){
-      warnings.push({ level: 'warn', text: `${c.name}: recurring bills alone are ${money(c.committed)} (${pctText(c.committed / c.L * 100)} of its limit), over your ${pctText(hiP)} ceiling. Move about ${money(c.committed - c.aim$)} of bills to another card or pay it down before the statement closes.` });
-    }
-    if(c.cashLimited){
-      warnings.push({ level: 'warn', text: `${c.name}: available cash limits planned use to ${pctText(c.plannedPct)}, below your ${pctText(aimP)} aim.` });
-    }
-    if(c.L <= 0){
-      warnings.push({ level: 'warn', text: `${c.name}: enter a credit limit to get a plan.` });
-    }
-    if(c.payDown > 0){
-      warnings.push({ level: 'warn', text: `${c.name}: charges so far would put the statement at ${money(c.projected)} (${pctText(c.projected / c.L * 100)}). Pay down ${money(c.payDown)} by ${fmtDay(c.payDownDate)} or stop spending on it.` });
-    }
-  });
-
-  // Calendar
-  const horizon = addDays(today, 75);
   const events = [];
-  cards.forEach(c => {
-    if(c.L <= 0) return;
-    if(c.owed > 0 && c.dueLast >= today){
-      events.push({ date: c.dueLast, card: c.name, kind: 'pay', label: 'Pay', what: 'Pay last statement balance in full', amount: money(c.owed) });
-    }
-    if(c.payDown > 0){
-      events.push({ date: c.payDownDate, card: c.name, kind: 'down', label: 'Pay down', what: `Pay down so the statement closes near ${pctText(aimP)} (${money(c.aim$)})`, amount: money(c.payDown) });
-    }
-    for(let k = 0; k < 3; k++){
-      const stmt = k === 0 ? c.next : dayInMonth(c.next.getFullYear(), c.next.getMonth() + k, c.S);
-      const due = dueAfter(stmt, c.D);
-      if(stmt <= horizon){
-        events.push({ date: stmt, card: c.name, kind: 'stmt', label: 'Statement', what: `Statement closes. Have ${money(c.lo$)} to ${money(c.hi$)} on the card (aim ${money(c.aim$)}).`, amount: money(c.aim$) });
+  let seq = 0;
+  const push = (e) => { e.seq = seq++; events.push(e); return e; };
+  const cardIds = new Set(cc.cards.map(c => c.id));
+
+  // income and the escrow transfer taken out of each paycheck
+  cc.income.forEach(inc => {
+    const amt = Math.max(0, num(inc.amount));
+    const factor = MONTHLY_FACTOR[inc.frequency] || 1;
+    const share = incomeMonthly > 0 ? (amt * factor) / incomeMonthly : 0;
+    incomeDates(inc, today, end).forEach(d => {
+      if(amt > 0) push({ kind: 'income', date: d, label: inc.name || 'Paycheck', amount: amt });
+      const e = escrowMonthly * share / factor;
+      if(e > 0.004) push({ kind: 'escrow', date: d, label: 'Escrow savings transfer', amount: e });
+    });
+  });
+
+  // recurring expenses
+  cc.expenses.forEach(x => {
+    const amt = Math.max(0, num(x.amount));
+    if(amt <= 0) return;
+    const onCard = cardIds.has(x.payWith);
+    const kind = onCard ? 'charge' : 'bill';
+    const base = { kind, card: onCard ? x.payWith : null, label: x.name || 'Expense' };
+    if(x.day !== '' && x.day != null){
+      for(let m = 0; m <= Math.ceil(horizon / 28) + 1; m++){
+        const d = dayInMonth(today.getFullYear(), today.getMonth() + m, num(x.day));
+        if(d >= today && d <= end) push(Object.assign({}, base, { date: d, amount: amt }));
       }
-      if(due <= horizon){
-        events.push({ date: due, card: c.name, kind: 'pay', label: 'Due', what: 'Payment due. Pay the statement balance in full.', amount: '≈ ' + money(c.planned) });
+    }else{
+      const weekly = amt * 12 * 7 / 365;
+      for(let k = 6; k <= horizon; k += 7){
+        push(Object.assign({}, base, { date: addDays(today, k), amount: weekly, sub: 'weekly share of monthly spending' }));
       }
     }
   });
-  const order = { down: 0, stmt: 1, pay: 2 };
-  events.sort((a, b) => (a.date - b.date) || (order[a.kind] - order[b.kind]));
+
+  // card state, statements, payments
+  const cs = {};
+  const warnings = [];
+  cc.cards.forEach(c => {
+    const L = Math.max(0, num(c.limit));
+    const owed0 = Math.max(0, num(c.owed));
+    const bal0 = Math.max(num(c.currentBalance), owed0);
+    const first = nextStatementOnOrAfter(c.statementDay, today);
+    const prev = dayInMonth(first.getFullYear(), first.getMonth() - 1, c.statementDay);
+    const dueLast = dueAfter(prev, c.dueDay);
+    const o = {
+      id: c.id, name: c.name || 'Card', L, S: c.statementDay, D: c.dueDay,
+      bal: bal0, stmtOwed: Math.min(owed0, bal0), closedK: -1,
+      lo$: L * loP / 100, hi$: L * hiP / 100, aim$: L * aimP / 100,
+      stmts: [], first, dueLast, overdue: owed0 > 0.005 && dueLast < today,
+      stmtBalance: Math.max(0, num(c.stmtBalance)), startBal: bal0, owed0,
+      committed: 0, bills: []
+    };
+    cs[c.id] = o;
+    if(owed0 > 0.005){
+      push({ kind: 'pay', card: c.id, k: -1, due: dueLast, date: new Date(Math.max(+today, +addDays(dueLast, -lead))), label: 'Pay last statement' });
+    }
+    let s = first, k = 0;
+    while(s <= end){
+      o.stmts.push(s);
+      push({ kind: 'stmt', card: c.id, k, date: s, label: 'Statement closes' });
+      const due = dueAfter(s, c.dueDay);
+      const pdate = new Date(Math.max(+addDays(due, -lead), +addDays(s, 1)));
+      if(pdate <= end) push({ kind: 'pay', card: c.id, k, due, date: pdate, label: 'Pay statement in full' });
+      push({ kind: 'paydown', card: c.id, k, closeDate: s, date: new Date(Math.max(+today, +addDays(s, -lead))), label: 'Pay down before statement closes' });
+      k++;
+      s = dayInMonth(s.getFullYear(), s.getMonth() + 1, c.statementDay);
+    }
+  });
+  cc.expenses.forEach(x => {
+    const o = cs[x.payWith];
+    if(o){ o.committed += num(x.amount); o.bills.push({ name: x.name, amt: num(x.amount), day: x.day }); }
+  });
+
+  events.sort((a, b) => (a.date - b.date) || (EV_ORDER[a.kind] - EV_ORDER[b.kind]) || (a.seq - b.seq));
+  const incomeDays = [...new Set(events.filter(e => e.kind === 'income').map(e => +e.date))].sort((a, b) => a - b);
+  const nextIncomeAfter = (d) => { const f = incomeDays.find(x => x > +d); return f ? new Date(f) : addDays(end, 1); };
+
+  // known cash needs before the next paycheck, so optional pay-downs never starve a bill
+  function reserveUntil(i, until){
+    let need = 0; const counted = new Set();
+    for(let j = i + 1; j < events.length; j++){
+      const e = events[j];
+      if(e.date >= until) break;
+      if(e.kind === 'bill' || e.kind === 'escrow') need += e.amount;
+      else if(e.kind === 'pay' && !e.done && !counted.has(e.card)){
+        const c = cs[e.card];
+        if(e.k <= c.closedK){ need += Math.min(c.stmtOwed, c.bal); counted.add(e.card); }
+      }
+    }
+    return need;
+  }
+
+  let bank = bank0, lowest = bank0, lowestDate = today, firstOverdraft = null, firstBelowKeep = null;
+  const stmtRows = [];
+  events.forEach((e, i) => {
+    const c = e.card ? cs[e.card] : null;
+    if(e.kind === 'income'){ bank += e.amount; e.bankDelta = e.amount; }
+    else if(e.kind === 'bill' || e.kind === 'escrow'){ bank -= e.amount; e.bankDelta = -e.amount; }
+    else if(e.kind === 'charge'){ c.bal += e.amount; }
+    else if(e.kind === 'stmt'){
+      e.reported = c.bal;
+      e.pct = c.L > 0 ? c.bal / c.L * 100 : null;
+      c.stmtOwed = c.bal;
+      c.closedK = e.k;
+      stmtRows.push(e);
+    }
+    else if(e.kind === 'pay'){
+      const owe = Math.min(c.stmtOwed, c.bal);
+      if(owe < 0.005){ e.skip = true; }
+      else{
+        const pay = Math.min(owe, Math.max(0, bank));
+        bank -= pay; c.bal -= pay; c.stmtOwed -= pay;
+        e.amount = pay; e.owe = owe; e.short = owe - pay; e.bankDelta = -pay;
+        if(e.short > 0.5) warnings.push({ level: 'bad', text: `${c.name}: on ${fmtDay(e.date)} checking can cover only ${money(pay)} of the ${money(owe)} statement payment due ${fmtDay(e.due)}. Pay at least the minimum by the due date to avoid a late fee, and expect interest on what is left.` });
+      }
+      e.done = true;
+    }
+    else if(e.kind === 'paydown'){
+      let chargesBetween = 0, mand = 0, mandCounted = false;
+      for(let j = i + 1; j < events.length; j++){
+        const f = events[j];
+        if(f.date > e.closeDate) break;
+        if(f.card !== e.card) continue;
+        if(f.kind === 'charge') chargesBetween += f.amount;
+        else if(f.kind === 'pay' && !f.done && !mandCounted && f.k <= c.closedK){ mand = Math.min(c.stmtOwed, c.bal); mandCounted = true; }
+      }
+      const projected = Math.max(0, c.bal + chargesBetween - mand);
+      e.projected = projected;
+      const wanted = c.L > 0 && projected > c.hi$ + 0.5 ? projected - c.aim$ : 0;
+      const until = nextIncomeAfter(e.date);
+      const avail = Math.max(0, bank - keep - reserveUntil(i, until));
+      const amt = Math.max(0, Math.min(wanted, avail, c.bal));
+      e.wanted = wanted;
+      if(amt < 0.005){ e.skip = true; if(wanted > 0.5) e.short = wanted; }
+      else{ bank -= amt; c.bal -= amt; e.amount = amt; e.bankDelta = -amt; e.short = Math.max(0, wanted - amt); }
+      e.done = true;
+    }
+    e.bankAfter = bank;
+    if(c){ e.cardBal = c.bal; e.cardPct = c.L > 0 ? c.bal / c.L * 100 : null; }
+    if(bank < lowest){ lowest = bank; lowestDate = e.date; }
+    if(bank < -0.005 && !firstOverdraft) firstOverdraft = e.date;
+    if(bank < keep - 0.005 && bank >= -0.005 && !firstBelowKeep) firstBelowKeep = e.date;
+  });
+
+  const shown = events.filter(e => !e.skip);
+
+  // paycheck periods
+  const periods = [];
+  const firstPay = incomeDays.length ? new Date(incomeDays[0]) : null;
+  if(!firstPay || firstPay > today){
+    periods.push({ start: today, income: 0, incomeLabels: [], startBank: bank0, items: [], pre: true });
+  }
+  incomeDays.forEach(d => periods.push({ start: new Date(d), income: 0, incomeLabels: [], startBank: null, items: [], pre: false }));
+  periods.forEach((p, idx) => { p.end = idx + 1 < periods.length ? periods[idx + 1].start : addDays(end, 1); });
+  let prevBank = bank0;
+  shown.forEach(e => {
+    let p = periods[0];
+    for(let k = periods.length - 1; k >= 0; k--){ if(e.date >= periods[k].start){ p = periods[k]; break; } }
+    if(p.startBank === null) p.startBank = prevBank;
+    if(e.kind === 'income'){ p.income += e.amount; p.incomeLabels.push(e.label); }
+    p.items.push(e);
+    p.endBank = e.bankAfter;
+    p.lowBank = p.lowBank === undefined ? e.bankAfter : Math.min(p.lowBank, e.bankAfter);
+    prevBank = e.bankAfter;
+  });
+  periods.forEach(p => { if(p.startBank === null) p.startBank = prevBank; if(p.endBank === undefined) p.endBank = p.startBank; if(p.lowBank === undefined) p.lowBank = p.startBank; });
+
+  // per-card summary for the next statement
+  const cards = cc.cards.map(c => {
+    const o = cs[c.id];
+    const s1 = shown.find(e => e.kind === 'stmt' && e.card === c.id && e.k === 0);
+    const pd = shown.find(e => e.kind === 'paydown' && e.card === c.id && e.k === 0 && e.amount > 0);
+    const pdShort = events.find(e => e.kind === 'paydown' && e.card === c.id && e.k === 0 && e.short > 0.5);
+    const pay1 = shown.find(e => e.kind === 'pay' && e.card === c.id && e.k === 0);
+    const close1 = s1 ? s1.reported : null;
+    const next = o.first;
+    const daysLeft = Math.max(0, daysBetween(today, next));
+    const out = {
+      id: o.id, name: o.name, L: o.L, S: o.S, D: o.D, next, daysLeft,
+      lo$: o.lo$, hi$: o.hi$, aim$: o.aim$, committed: o.committed, bills: o.bills,
+      current: o.startBal, currentPct: o.L > 0 ? o.startBal / o.L * 100 : 0,
+      lastStmt: o.stmtBalance, lastStmtPct: o.L > 0 ? o.stmtBalance / o.L * 100 : 0,
+      owed: o.owed0, overdue: o.overdue, dueLast: o.dueLast,
+      close1, close1Pct: close1 !== null && o.L > 0 ? close1 / o.L * 100 : null,
+      payDown: pd ? pd.amount : 0, payDownDate: pd ? pd.date : null, payDownShort: pdShort ? pdShort.short : 0,
+      due1: pay1 ? pay1.due : dueAfter(next, o.D), pay1Amount: pay1 ? pay1.amount : null, pay1Date: pay1 ? pay1.date : null,
+      bestDay: addDays(next, 1)
+    };
+    if(o.L <= 0){ out.status = 'setup'; out.statusText = 'Add a limit'; out.allowance = 0; }
+    else if(close1 === null){ out.status = 'setup'; out.statusText = 'No statement soon'; out.allowance = 0; }
+    else{
+      out.allowance = Math.max(0, o.hi$ - close1);
+      out.perDay = daysLeft > 0 ? out.allowance / daysLeft : 0;
+      if(close1 > o.hi$ + 0.5){ out.status = 'stop'; out.statusText = 'Over target'; }
+      else if(out.allowance < Math.max(10, o.hi$ * 0.1)){ out.status = 'near'; out.statusText = 'Nearly at cap'; }
+      else{ out.status = 'ok'; out.statusText = 'Room to spend'; }
+    }
+    return out;
+  });
+
+  // warnings
+  if(!incomeDays.length) warnings.unshift({ level: 'bad', text: 'Add an income with a next pay date so paychecks show up on the timeline.' });
+  if(bankUnknown) warnings.push({ level: 'warn', text: 'Enter your checking balance so the cash forecast starts from a real number. It is counted as $0 for now.' });
+  if(firstOverdraft) warnings.unshift({ level: 'bad', text: `Checking would go below $0 on ${fmtDay(firstOverdraft)} (lowest ${money(lowest)} on ${fmtDay(lowestDate)}). That risks overdraft fees and missed bills. Move bills to a later paycheck, trim spending, or add income.` });
+  else if(firstBelowKeep) warnings.push({ level: 'warn', text: `Checking would drop under your ${money(keep)} minimum on ${fmtDay(firstBelowKeep)} (lowest ${money(lowest)} on ${fmtDay(lowestDate)}).` });
+  cards.forEach(c => {
+    if(c.L <= 0){ warnings.push({ level: 'warn', text: `${c.name}: enter a credit limit to get a plan.` }); return; }
+    if(c.overdue) warnings.push({ level: 'bad', text: `${c.name}: the ${money(c.owed)} still owed was due ${fmtDay(c.dueLast)}. Pay at least the minimum right away to stop late fees and interest from building.` });
+    if(c.committed > c.hi$ + 0.5) warnings.push({ level: 'warn', text: `${c.name}: recurring bills alone are ${money(c.committed)} a month (${pctText(c.committed / c.L * 100)} of its limit). Move about ${money(c.committed - c.aim$)} of them to another card, or pay this card down before each statement closes.` });
+    if(c.close1 !== null && c.close1 > c.hi$ + 0.5) warnings.push({ level: 'warn', text: `${c.name}: its ${fmtDay(c.next)} statement is on track to report ${money(c.close1)} (${pctText(c.close1Pct)}), above your ${pctText(hiP)} target${c.payDownShort > 0.5 ? ', and there is not enough spare cash to pay it down' : ''}.` });
+  });
+  warnings.sort((a, b) => (a.level === 'bad' ? 0 : 1) - (b.level === 'bad' ? 0 : 1));
+
+  // month at a glance
+  let bankBillsMonthly = escrowMonthly, cardBillsMonthly = 0;
+  cc.expenses.forEach(x => { if(cardIds.has(x.payWith)) cardBillsMonthly += num(x.amount); else bankBillsMonthly += num(x.amount); });
+  const limitTotal = cards.reduce((t, c) => t + c.L, 0);
+  const closeTotal = cards.reduce((t, c) => t + (c.close1 || 0), 0);
 
   return {
-    today, loP, hiP, aimP, incomeMonthly, debitExpenses, escrowMonthly, cashBuffer, ceiling,
-    cards, committedTotal, plannedTotal, limitTotal, warnings, events,
-    leftover: ceiling - plannedTotal
+    today, end, horizon, loP, hiP, aimP, lead, keep, bank0, bankUnknown, incomeMonthly, escrowMonthly,
+    bankBillsMonthly, cardBillsMonthly, leftMonthly: incomeMonthly - bankBillsMonthly - cardBillsMonthly,
+    events: shown, periods, cards, warnings, lowest, lowestDate, endBank: bank,
+    limitTotal, closeTotal, closeTotalPct: limitTotal > 0 ? closeTotal / limitTotal * 100 : 0
   };
 }
 
@@ -2212,33 +2553,33 @@ function computeCards(){
 function renderCardOutputs(){
   if(!state.cc) return;
   let r;
-  try{ r = computeCards(); }catch(e){ console.error('Card calc error', e); return; }
+  try{ r = computeCards(); }catch(e){ console.error('Card forecast error', e); return; }
+  lastCardResult = r;
 
   document.getElementById('ccToday').textContent = 'as of ' + formatDateDisplay(r.today);
 
   // banner
   const banner = document.getElementById('ccBanner');
-  const bad = r.warnings.filter(w => w.level === 'bad');
+  const bad = r.warnings.some(w => w.level === 'bad');
   if(r.warnings.length){
     banner.className = 'shortage-banner';
-    banner.innerHTML = '<ul class="cc-warn-list">' + r.warnings.map(w => `<li>${bad.includes(w) ? '<b>Debt risk:</b> ' : ''}${escHtml(w.text)}</li>`).join('') + '</ul>';
+    banner.innerHTML = '<ul class="cc-warn-list">' + r.warnings.map(w => `<li>${w.level === 'bad' ? '<b>Fee or debt risk:</b> ' : ''}${escHtml(w.text)}</li>`).join('') + '</ul>';
   }else{
     banner.className = 'shortage-banner none';
-    banner.innerHTML = `<b>On track.</b> Planned card spending of ${money(r.plannedTotal)} can be paid off from this month's cash, with every card landing between ${pctText(r.loP)} and ${pctText(r.hiP)}.`;
+    banner.innerHTML = `<b>On track.</b> Every statement is paid in full ahead of its due date, checking stays above ${money(r.keep)}, and each card reports at or under ${pctText(r.hiP)} for the next ${r.horizon} days.`;
   }
 
-  // summary
-  const util = r.limitTotal > 0 ? r.plannedTotal / r.limitTotal * 100 : 0;
+  // month at a glance
   const rows = [
     ['Monthly income', money(r.incomeMonthly), 'all sources, converted to a month', ''],
-    ['Bills paid from bank', money(r.debitExpenses), r.escrowMonthly > 0 ? 'includes ' + money(r.escrowMonthly) + ' escrow savings' : 'debit / bank expenses', ''],
+    ['Bills paid from checking', money(r.bankBillsMonthly - r.escrowMonthly), 'debit / bank expenses', ''],
   ];
-  if(r.cashBuffer > 0) rows.push(['Cash left untouched', money(r.cashBuffer), 'your buffer', '']);
+  if(r.escrowMonthly > 0) rows.push(['Escrow savings', money(r.escrowMonthly), 'from the Escrow Planner tab', '']);
   rows.push(
-    ['Cash available for cards', money(r.ceiling), 'income − bank bills' + (r.cashBuffer > 0 ? ' − buffer' : ''), r.ceiling < 0 ? 'shortage' : 'highlight'],
-    ['Bills already on cards', money(r.committedTotal), 'recurring charges you assigned', ''],
-    ['Recommended card spending', money(r.plannedTotal), pctText(util) + ' of combined limits', 'highlight'],
-    ['Left after cards are paid off', money(r.leftover), 'cash available − recommended spending', r.leftover < -0.5 ? 'shortage' : 'ok']
+    ['Bills charged to cards', money(r.cardBillsMonthly), 'paid off by the due dates', ''],
+    ['Left each month', money(r.leftMonthly), 'income minus all of the above', r.leftMonthly < 0 ? 'shortage' : 'highlight'],
+    ['Lowest checking balance', money(r.lowest), 'on ' + fmtDay(r.lowestDate), r.lowest < 0 ? 'shortage' : (r.lowest < r.keep ? '' : 'ok')],
+    ['Combined usage at next statements', r.limitTotal > 0 ? pctText(r.closeTotalPct) : '-', money(r.closeTotal) + ' of ' + money(r.limitTotal), r.closeTotalPct > r.hiP ? 'shortage' : 'ok']
   );
   document.getElementById('ccSummary').innerHTML = rows.map(x => `
     <div class="summary-row ${x[3]}">
@@ -2246,107 +2587,173 @@ function renderCardOutputs(){
       <div class="value">${x[1]}</div>
     </div>`).join('');
 
-  // per-card plans
-  const maxPct = Math.max(40, r.hiP * 2);
-  const plans = document.getElementById('ccPlans');
-  if(!r.cards.length){
-    plans.innerHTML = '<div class="panel"><div class="section-note" style="padding-top:14px;">Add a card to see its plan.</div></div>';
-  }else{
-    plans.innerHTML = r.cards.map(c => {
-      const bandLeft = r.loP / maxPct * 100;
-      const bandW = (r.hiP - r.loP) / maxPct * 100;
-      const markPos = Math.min(100, c.plannedPct / maxPct * 100);
-      const billsText = c.bills.length
-        ? c.bills.map(b => `${escHtml(b.name)} ${money(b.amt)}${b.date ? ' (' + b.date.getDate() + ')' : ''}`).join(' · ')
-        : 'No bills assigned to this card.';
+  renderPeriods(r);
+  renderPlans(r);
+  renderTimeline(r);
 
-      let action;
-      if(c.L <= 0){
-        action = `<p class="cc-action">Enter a credit limit to see this card's plan.</p>`;
-      }else if(c.status === 'stop'){
-        action = `<p class="cc-action stop"><b>Stop spending on this card</b> until ${fmtDay(c.next)}. ${c.left < -0.5 ? 'You are ' + money(-c.left) + ' past the plan, so charges after this point will push the statement above target.' : 'You have reached the planned amount.'}</p>`;
-      }else if(c.status === 'near'){
-        action = `<p class="cc-action near"><b>Almost at the cap.</b> ${money(c.left)} left to spend before ${fmtDay(c.next)}${c.daysLeft > 0 ? ' (about ' + money(c.perDay) + ' a day)' : ''}, then stop.</p>`;
-      }else{
-        action = `<p class="cc-action">${money(c.left)} left to spend before ${fmtDay(c.next)}${c.daysLeft > 0 ? ' (about ' + money(c.perDay) + ' a day, ' + money(c.perDay * 7) + ' a week)' : ''}, then stop.</p>`;
-      }
-      let extra = '';
-      if(c.L > 0 && c.payDown > 0){
-        extra = `<p class="cc-action stop"><b>Pay down ${money(c.payDown)} by ${fmtDay(c.payDownDate)}</b> so the statement closes near ${pctText(r.aimP)}. Payments can take a day or two to post.</p>`;
-      }
-
-      return `
-      <div class="cc-card">
-        <div class="cc-card-head">
-          <h3>${escHtml(c.name)}</h3>
-          <span class="pill ${c.status}">${c.statusText}</span>
-        </div>
-        ${c.L > 0 ? `
-        <div class="cc-meter">
-          <div class="meter-track" role="img" aria-label="Planned statement balance ${pctText(c.plannedPct)} of limit; target ${pctText(r.loP)} to ${pctText(r.hiP)}">
-            <div class="meter-band" style="left:${bandLeft}%; width:${bandW}%;"></div>
-            <div class="meter-mark" style="left:${markPos}%;"></div>
-          </div>
-          <div class="meter-scale"><span>0%</span><span>${Math.round(maxPct / 2)}%</span><span>${Math.round(maxPct)}%</span></div>
-          <div class="meter-caption">Shaded area is your ${pctText(r.loP)} to ${pctText(r.hiP)} target. The dark line is where this plan lands: ${pctText(c.plannedPct)}.</div>
-        </div>` : ''}
-        <div class="kv-row"><span class="k">Credit limit</span><span class="v">${money(c.L)}</span></div>
-        <div class="kv-row strong"><span class="k">Statement closes</span><span class="v">${fmtDay(c.next)}<small>${c.daysLeft === 0 ? 'today' : c.daysLeft + (c.daysLeft === 1 ? ' day' : ' days') + ' from now'}</small></span></div>
-        <div class="kv-row strong"><span class="k">Balance to show then</span><span class="v">${money(c.lo$)} to ${money(c.hi$)}<small>aim for ${money(c.aim$)}</small></span></div>
-        <div class="kv-row"><span class="k">Bills on this card</span><span class="v">${money(c.committed)}<small>${c.L > 0 ? pctText(c.committed / c.L * 100) + ' of limit' : ''}</small></span></div>
-        <div class="kv-row"><span class="k">Charged so far + bills still to post</span><span class="v">${money(c.projected)}</span></div>
-        <div class="kv-row strong"><span class="k">Recommended use this cycle</span><span class="v">${money(c.planned)}<small>${c.L > 0 ? pctText(c.plannedPct) + ' of limit' : ''}</small></span></div>
-        <div class="kv-row"><span class="k">Pay the statement by</span><span class="v">${fmtDay(c.due)}<small>≈ ${money(c.planned)}</small></span></div>
-        ${action}
-        ${extra}
-        <div class="cc-bills"><b>Bills here:</b> ${billsText}</div>
-      </div>`;
-    }).join('');
-  }
-
-  // calendar
-  const cal = document.getElementById('ccCalendar');
-  if(!r.events.length){
-    cal.innerHTML = '<div class="section-note" style="padding-top:14px;">Add a card with a limit to see dates here.</div>';
-  }else{
-    cal.innerHTML = `
-      <table class="cal-table">
-        <thead><tr><th style="width:20%">Date</th><th style="width:16%">Card</th><th style="width:14%">Type</th><th>What to do</th><th style="width:14%;text-align:right">Amount</th></tr></thead>
-        <tbody>${r.events.map(ev => `
-          <tr>
-            <td class="when">${fmtDay(ev.date)}</td>
-            <td>${escHtml(ev.card)}</td>
-            <td><span class="cal-kind ${ev.kind}">${ev.label}</span></td>
-            <td>${escHtml(ev.what)}</td>
-            <td class="amt">${ev.amount}</td>
-          </tr>`).join('')}
-        </tbody>
-      </table>`;
-  }
-
-  // escrow note
   const note = document.getElementById('ccEscrowNote');
   note.textContent = state.cc.settings.includeEscrow
-    ? `Escrow savings of ${money(r.escrowMonthly)} a month (from the Escrow Planner tab) is already counted as a bank-paid bill, so don't add it above.`
+    ? `Escrow savings of ${money(r.escrowMonthly)} a month (from the Escrow Planner tab) is taken out of each paycheck on the timeline, so don't add it above.`
     : '';
 }
+
+function renderPeriods(r){
+  const el = document.getElementById('ccPeriods');
+  if(!r.periods.length){ el.innerHTML = '<div class="panel"><div class="section-note" style="padding-top:14px;">Add income with a next pay date to see your paychecks.</div></div>'; return; }
+  el.innerHTML = r.periods.map(p => {
+    const bills = p.items.filter(e => e.kind === 'bill');
+    const escrow = p.items.filter(e => e.kind === 'escrow');
+    const pays = p.items.filter(e => (e.kind === 'pay' || e.kind === 'paydown') && e.amount > 0);
+    const charges = p.items.filter(e => e.kind === 'charge');
+    const stmts = p.items.filter(e => e.kind === 'stmt');
+    const sum = a => a.reduce((t, e) => t + e.amount, 0);
+    const lastDay = addDays(p.end, -1);
+    const span = p.start.getTime() === lastDay.getTime() ? fmtDay(p.start) : fmtDay(p.start) + ' to ' + fmtDay(lastDay);
+    const head = p.pre
+      ? `<h3>Before your next paycheck</h3><span class="span">${span}</span>`
+      : `<h3>${escHtml(p.incomeLabels[0] || 'Paycheck')} on ${fmtDay(p.start)}</h3><span class="pay">+${money(p.income)}</span><span class="span">covers ${span}</span>`;
+    const rowsHtml = [];
+    rowsHtml.push(`<div class="period-row"><span>Checking at the start</span><span class="v">${money(p.startBank)}</span></div>`);
+    if(bills.length) rowsHtml.push(`<div class="period-row"><span>Bills from checking<small>${bills.map(b => escHtml(b.label)).join(', ')}</small></span><span class="v out">−${money(sum(bills))}</span></div>`);
+    if(escrow.length) rowsHtml.push(`<div class="period-row"><span>Escrow savings</span><span class="v out">−${money(sum(escrow))}</span></div>`);
+    if(pays.length) rowsHtml.push(`<div class="period-row"><span>Card payments<small>${pays.map(e => escHtml(cardName(e.card)) + (e.kind === 'paydown' ? ' pay-down' : ' statement') + ' ' + money(e.amount) + ' (' + fmtDay(e.date) + ')').join('<br>')}</small></span><span class="v out">−${money(sum(pays))}</span></div>`);
+    const cls = p.lowBank < -0.005 ? 'neg' : (p.lowBank < r.keep - 0.005 ? 'low' : '');
+    rowsHtml.push(`<div class="period-end ${cls}"><span>Left before the next paycheck<small>${p.lowBank < p.endBank - 0.005 ? 'lowest ' + money(p.lowBank) + ' along the way' : (cls === 'neg' ? 'goes below $0' : (cls === 'low' ? 'under your ' + money(r.keep) + ' minimum' : 'above your ' + money(r.keep) + ' minimum'))}</small></span><span>${money(p.endBank)}</span></div>`);
+    const notes = [];
+    if(charges.length) notes.push(`${money(sum(charges))} goes on cards this period (not cash yet).`);
+    stmts.forEach(s => notes.push(`${escHtml(cardName(s.card))} statement closes ${fmtDay(s.date)} at ${money(s.reported)}${s.pct !== null ? ' (' + pctText(s.pct) + ')' : ''}.`));
+    if(notes.length) rowsHtml.push(`<div class="period-note">${notes.join('<br>')}</div>`);
+    return `<div class="period-card"><div class="period-head">${head}</div>${rowsHtml.join('')}</div>`;
+  }).join('');
+}
+
+function cardName(id){
+  const c = state.cc.cards.find(x => x.id === id);
+  return c ? (c.name || 'Card') : 'Card';
+}
+
+function renderPlans(r){
+  const plans = document.getElementById('ccPlans');
+  if(!r.cards.length){ plans.innerHTML = '<div class="panel"><div class="section-note" style="padding-top:14px;">Add a card to see its plan.</div></div>'; return; }
+  const maxPct = Math.max(40, r.hiP * 2);
+  plans.innerHTML = r.cards.map(c => {
+    const bandLeft = r.loP / maxPct * 100;
+    const bandW = (r.hiP - r.loP) / maxPct * 100;
+    const pctNow = c.close1Pct !== null ? c.close1Pct : c.currentPct;
+    const markPos = Math.min(100, pctNow / maxPct * 100);
+    const billsText = c.bills.length
+      ? c.bills.map(b => `${escHtml(b.name)} ${money(b.amt)}${b.day !== '' && b.day != null ? ' (' + b.day + ')' : ''}`).join(' · ')
+      : 'No bills assigned to this card.';
+
+    let action = '';
+    if(c.L <= 0){
+      action = `<p class="cc-action">Enter a credit limit to see this card's plan.</p>`;
+    }else if(c.close1 === null){
+      action = `<p class="cc-action">The next statement is past the end of your ${r.horizon}-day forecast. Lengthen the forecast to see it.</p>`;
+    }else if(c.status === 'stop'){
+      action = `<p class="cc-action stop"><b>Stop spending on this card</b> until ${fmtDay(addDays(c.next, 1))}. Its statement on ${fmtDay(c.next)} is on track to report ${money(c.close1)} (${pctText(c.close1Pct)}).</p>`;
+    }else if(c.status === 'near'){
+      action = `<p class="cc-action near"><b>Almost at the cap.</b> About ${money(c.allowance)} more can go on this card before ${fmtDay(c.next)} and still report at or under ${pctText(r.hiP)}.</p>`;
+    }else{
+      action = `<p class="cc-action">About <b>${money(c.allowance)}</b> more can go on this card before ${fmtDay(c.next)}${c.daysLeft > 0 ? ' (around ' + money(c.perDay) + ' a day)' : ''} and still report at or under ${pctText(r.hiP)}. Charges after that land on the next statement.</p>`;
+    }
+    let extra = '';
+    if(c.payDown > 0.5){
+      extra = `<p class="cc-action stop"><b>Pay down ${money(c.payDown)} on ${fmtDay(c.payDownDate)}</b> so the statement closes near ${pctText(r.aimP)}. Payments can take a day or two to post.</p>`;
+    }
+    if(c.overdue){
+      extra += `<p class="cc-action stop"><b>Past due:</b> ${money(c.owed)} from the last statement was due ${fmtDay(c.dueLast)}.</p>`;
+    }
+    return `
+    <div class="cc-card">
+      <div class="cc-card-head">
+        <h3>${escHtml(c.name)}</h3>
+        <span class="pill ${c.status}">${c.statusText}</span>
+      </div>
+      ${c.L > 0 ? `
+      <div class="cc-meter">
+        <div class="meter-track" role="img" aria-label="Projected statement ${pctText(pctNow)} of limit; target ${pctText(r.loP)} to ${pctText(r.hiP)}">
+          <div class="meter-band" style="left:${bandLeft}%; width:${bandW}%;"></div>
+          <div class="meter-mark" style="left:${markPos}%;"></div>
+        </div>
+        <div class="meter-scale"><span>0%</span><span>${Math.round(maxPct / 2)}%</span><span>${Math.round(maxPct)}%</span></div>
+        <div class="meter-caption">Shaded area is your ${pctText(r.loP)} to ${pctText(r.hiP)} target. The dark line is where the next statement lands: ${pctText(pctNow)}.</div>
+      </div>` : ''}
+      <div class="kv-row"><span class="k">Credit limit</span><span class="v">${money(c.L)}</span></div>
+      <div class="kv-row"><span class="k">Last reported</span><span class="v">${money(c.lastStmt)}<small>${c.L > 0 ? pctText(c.lastStmtPct) + ' of limit' : ''}</small></span></div>
+      <div class="kv-row"><span class="k">Current balance</span><span class="v">${money(c.current)}<small>${c.L > 0 ? pctText(c.currentPct) + ' of limit' : ''}</small></span></div>
+      <div class="kv-row strong"><span class="k">Next statement closes</span><span class="v">${fmtDay(c.next)}<small>${c.daysLeft === 0 ? 'today' : c.daysLeft + (c.daysLeft === 1 ? ' day' : ' days') + ' from now'}</small></span></div>
+      <div class="kv-row strong"><span class="k">Projected to report</span><span class="v">${c.close1 !== null ? money(c.close1) : '-'}<small>target ${money(c.lo$)} to ${money(c.hi$)}, aim ${money(c.aim$)}</small></span></div>
+      <div class="kv-row"><span class="k">Then pay by</span><span class="v">${c.pay1Date ? fmtDay(c.pay1Date) : fmtDay(c.due1)}<small>due ${fmtDay(c.due1)}${c.pay1Amount !== null ? ' · ' + money(c.pay1Amount) : ''}</small></span></div>
+      <div class="kv-row"><span class="k">Best day for a big purchase</span><span class="v">${fmtDay(c.bestDay)}<small>day after the statement closes</small></span></div>
+      ${action}
+      ${extra}
+      <div class="cc-bills"><b>Bills here:</b> ${billsText}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderTimeline(r){
+  const el = document.getElementById('ccTimeline');
+  const showCharges = state.cc.settings.showCharges !== false;
+  const list = r.events.filter(e => showCharges || e.kind !== 'charge');
+  if(!list.length){ el.innerHTML = '<div class="section-note" style="padding-top:14px;">Nothing to show yet. Add income, expenses and cards.</div>'; return; }
+  const body = [`<tr class="tl-start"><td class="when">${fmtDay(r.today)}</td><td>Starting balance</td><td>Checking</td><td class="amt"></td><td class="amt bank">${money(r.bank0)}</td><td class="amt"></td></tr>`];
+  list.forEach(e => {
+    let cls = '', what = escHtml(e.label), sub = e.sub ? escHtml(e.sub) : '', acct = 'Checking', amt = '', cardCell = '';
+    const cn = e.card ? escHtml(cardName(e.card)) : '';
+    if(e.kind === 'income'){ cls = 'tl-income'; amt = `<span class="tl-in">+${money(e.amount)}</span>`; }
+    else if(e.kind === 'bill' || e.kind === 'escrow'){ amt = `<span class="tl-out">−${money(e.amount)}</span>`; }
+    else if(e.kind === 'charge'){ acct = cn; amt = `<span>${money(e.amount)}</span>`; sub = (sub ? sub + ' · ' : '') + 'charged to card'; }
+    else if(e.kind === 'stmt'){
+      cls = 'tl-stmt'; acct = cn;
+      amt = `<span>${money(e.reported)}</span>`;
+      sub = e.pct !== null ? `reported as ${pctText(e.pct)} of limit${e.pct > r.hiP + 0.05 ? ' (above target)' : ''}` : '';
+    }
+    else if(e.kind === 'pay'){
+      acct = 'Checking → ' + cn;
+      what = e.k === -1 ? 'Pay last statement' : 'Pay statement in full';
+      sub = `due ${fmtDay(e.due)}` + (e.short > 0.5 ? ` · <span class="tl-short">short ${money(e.short)}</span>` : '');
+      amt = `<span class="tl-out">−${money(e.amount)}</span>`;
+    }
+    else if(e.kind === 'paydown'){
+      acct = 'Checking → ' + cn;
+      sub = `so the ${fmtDay(e.closeDate)} statement reports near ${pctText(r.aimP)}`;
+      amt = `<span class="tl-out">−${money(e.amount)}</span>`;
+    }
+    if(e.card){
+      cardCell = `${money(e.cardBal)}${e.cardPct !== null ? '<small>' + pctText(e.cardPct) + ' of limit</small>' : ''}`;
+    }
+    if(e.kind !== 'stmt' && e.bankAfter < -0.005) cls = 'tl-neg';
+    else if(e.kind !== 'stmt' && e.bankAfter < r.keep - 0.005 && e.kind !== 'income') cls += ' tl-low';
+    const showBank = e.bankDelta !== undefined;
+    body.push(`<tr class="${cls}"><td class="when">${fmtDay(e.date)}</td><td>${what}${sub ? '<small>' + sub + '</small>' : ''}</td><td>${acct}</td><td class="amt">${amt}</td><td class="amt bank">${showBank ? money(e.bankAfter) : ''}</td><td class="amt">${cardCell}</td></tr>`);
+  });
+  el.innerHTML = `<table class="tl-table">
+    <thead><tr><th style="width:14%">Date</th><th>What happens</th><th style="width:16%">Account</th><th style="width:13%;text-align:right">Amount</th><th style="width:13%;text-align:right">Checking after</th><th style="width:14%;text-align:right">Card balance after</th></tr></thead>
+    <tbody>${body.join('')}</tbody></table>`;
+}
+
+let lastCardResult = null;
 
 /* ---------- render: inputs ---------- */
 
 function renderCardInputs(){
   const cc = state.cc;
   const body = document.getElementById('ccCardsBody');
+  const f = (c, field, extra) => `data-list="cards" data-id="${c.id}" data-field="${field}" ${extra || ''}`;
   body.innerHTML = cc.cards.length ? cc.cards.map(c => `
     <tr>
-      <td><input type="text" value="${escapeAttr(c.name)}" data-list="cards" data-id="${c.id}" data-field="name"></td>
-      <td class="col-amount"><input type="number" min="0" step="1" value="${c.limit}" data-list="cards" data-id="${c.id}" data-field="limit"></td>
-      <td class="col-amount"><input type="number" min="1" max="31" step="1" value="${c.statementDay}" data-list="cards" data-id="${c.id}" data-field="statementDay"></td>
-      <td class="col-amount"><input type="number" min="1" max="31" step="1" value="${c.dueDay}" data-list="cards" data-id="${c.id}" data-field="dueDay"></td>
-      <td class="col-amount"><input type="number" min="0" step="0.01" value="${c.cycleCharges}" data-list="cards" data-id="${c.id}" data-field="cycleCharges"></td>
-      <td class="col-amount"><input type="number" min="0" step="0.01" value="${c.owed}" data-list="cards" data-id="${c.id}" data-field="owed"></td>
-      <td><button class="remove-btn" data-remove-list="cards" data-remove-id="${c.id}" title="Remove card">×</button></td>
+      <td><input type="text" value="${escapeAttr(c.name)}" ${f(c, 'name')}></td>
+      <td class="col-amount"><input type="number" min="0" step="1" value="${c.limit}" ${f(c, 'limit')}></td>
+      <td class="col-amount"><input type="number" min="1" max="31" step="1" value="${c.statementDay}" ${f(c, 'statementDay')}></td>
+      <td class="col-amount"><input type="number" min="1" max="31" step="1" value="${c.dueDay}" ${f(c, 'dueDay')}></td>
+      <td class="col-amount"><input type="number" min="0" step="0.01" value="${c.stmtBalance}" ${f(c, 'stmtBalance')}></td>
+      <td class="col-amount"><input type="number" min="0" step="0.01" value="${c.owed}" ${f(c, 'owed')}></td>
+      <td class="col-amount"><input type="number" min="0" step="0.01" value="${c.currentBalance}" ${f(c, 'currentBalance')}></td>
+      <td><button class="remove-btn" data-remove-list="cards" data-remove-id="${c.id}" title="Remove card" aria-label="Remove card">×</button></td>
     </tr>`).join('')
-    : '<tr class="empty-row"><td colspan="7">No cards yet. Add one below.</td></tr>';
+    : '<tr class="empty-row"><td colspan="8">No cards yet. Add one below.</td></tr>';
   document.getElementById('ccCardCountHint').textContent = cc.cards.length + (cc.cards.length === 1 ? ' card' : ' cards');
 }
 
@@ -2360,11 +2767,12 @@ function renderIncomeInputs(){
       <td><input type="text" value="${escapeAttr(i.name)}" data-list="income" data-id="${i.id}" data-field="name"></td>
       <td class="col-amount"><input type="number" min="0" step="0.01" value="${i.amount}" data-list="income" data-id="${i.id}" data-field="amount"></td>
       <td><select data-list="income" data-id="${i.id}" data-field="frequency">${opts}</select></td>
+      <td><input type="date" value="${i.nextDate || ''}" data-list="income" data-id="${i.id}" data-field="nextDate"></td>
       <td style="font-size:12.5px; color:var(--ink-soft); text-align:right; padding-right:10px;" data-calc="inc-month" data-id="${i.id}">${money(num(i.amount) * (MONTHLY_FACTOR[i.frequency] || 1))}</td>
-      <td><button class="remove-btn" data-remove-list="income" data-remove-id="${i.id}" title="Remove income">×</button></td>
+      <td><button class="remove-btn" data-remove-list="income" data-remove-id="${i.id}" title="Remove income" aria-label="Remove income">×</button></td>
     </tr>`;
   }).join('')
-    : '<tr class="empty-row"><td colspan="5">No income yet. Add your paycheck below.</td></tr>';
+    : '<tr class="empty-row"><td colspan="6">No income yet. Add your paycheck below.</td></tr>';
 }
 
 function renderExpenseInputs(){
@@ -2378,7 +2786,7 @@ function renderExpenseInputs(){
       <td class="col-amount"><input type="number" min="0" step="0.01" value="${e.amount}" data-list="expenses" data-id="${e.id}" data-field="amount"></td>
       <td class="col-amount"><input type="number" min="1" max="31" step="1" placeholder="any" value="${e.day === '' || e.day == null ? '' : e.day}" data-list="expenses" data-id="${e.id}" data-field="day"></td>
       <td><select data-list="expenses" data-id="${e.id}" data-field="payWith">${payOptions(e.payWith)}</select></td>
-      <td><button class="remove-btn" data-remove-list="expenses" data-remove-id="${e.id}" title="Remove expense">×</button></td>
+      <td><button class="remove-btn" data-remove-list="expenses" data-remove-id="${e.id}" title="Remove expense" aria-label="Remove expense">×</button></td>
     </tr>`).join('')
     : '<tr class="empty-row"><td colspan="5">No expenses yet. Add your bills below.</td></tr>';
 }
@@ -2399,7 +2807,8 @@ function populateCCSettings(){
   const s = state.cc.settings;
   document.querySelectorAll('[data-setting]').forEach(el => {
     const v = s[el.dataset.setting];
-    if(el.type === 'checkbox') el.checked = !!v; else el.value = v;
+    if(el.type === 'checkbox') el.checked = v !== false && !!v;
+    else el.value = (v === undefined || v === null) ? '' : v;
   });
 }
 
@@ -2424,7 +2833,9 @@ function onCCInput(e){
   const t = e.target;
   if(t.dataset.setting){
     const key = t.dataset.setting;
-    state.cc.settings[key] = t.type === 'checkbox' ? t.checked : num(t.value);
+    if(t.type === 'checkbox') state.cc.settings[key] = t.checked;
+    else if(key === 'bankBalance') state.cc.settings[key] = t.value === '' ? '' : num(t.value);
+    else state.cc.settings[key] = num(t.value);
     markCCEdited();
     renderCardOutputs();
     scheduleSave();
@@ -2435,16 +2846,12 @@ function onCCInput(e){
   const item = state.cc[list].find(x => x.id === t.dataset.id);
   if(!item) return;
   const field = t.dataset.field;
-  if(t.type === 'number'){
-    item[field] = t.value === '' ? '' : parseFloat(t.value);
-  }else{
-    item[field] = t.value;
-  }
+  if(t.type === 'number') item[field] = t.value === '' ? '' : parseFloat(t.value);
+  else item[field] = t.value;
   markCCEdited();
   updateCCHints();
   renderCardOutputs();
   scheduleSave();
-  // keep the expense "Paid with" list in step with card names
   if(e.type === 'change' && list === 'cards' && field === 'name') renderExpenseInputs();
 }
 
@@ -2453,9 +2860,7 @@ function onCCClick(e){
   if(!rm) return;
   const list = rm.dataset.removeList, id = rm.dataset.removeId;
   state.cc[list] = state.cc[list].filter(x => x.id !== id);
-  if(list === 'cards'){
-    state.cc.expenses.forEach(x => { if(x.payWith === id) x.payWith = DEBIT; });
-  }
+  if(list === 'cards') state.cc.expenses.forEach(x => { if(x.payWith === id) x.payWith = DEBIT; });
   markCCEdited();
   refreshCCAll();
   scheduleSave();
@@ -2463,9 +2868,9 @@ function onCCClick(e){
 
 function addCCItem(list){
   if(list === 'cards'){
-    state.cc.cards.push({ id: newId(), name: 'New card', limit: 1000, statementDay: 15, dueDay: 10, cycleCharges: 0, owed: 0 });
+    state.cc.cards.push({ id: newId(), name: 'New card', limit: 1000, statementDay: 15, dueDay: 10, stmtBalance: 0, owed: 0, currentBalance: 0 });
   }else if(list === 'income'){
-    state.cc.income.push({ id: newId(), name: 'New income', amount: 0, frequency: 'monthly' });
+    state.cc.income.push({ id: newId(), name: 'New income', amount: 0, frequency: 'biweekly', nextDate: nextPayAnchor() });
   }else{
     state.cc.expenses.push({ id: newId(), name: 'New expense', amount: 0, day: '', payWith: DEBIT });
   }
@@ -2506,6 +2911,30 @@ function initCards(){
 }
 
 
+
+/* ============================= CUSHION INFO + QUICK FILL ============================= */
+
+function initCushionHelp(){
+  const btn = document.getElementById('cushionInfoBtn');
+  const pop = document.getElementById('cushionInfo');
+  function setOpen(open){
+    pop.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  btn.addEventListener('click', (e) => { e.preventDefault(); setOpen(pop.hidden); });
+  document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && !pop.hidden){ setOpen(false); btn.focus(); } });
+  document.addEventListener('click', (e) => {
+    if(!pop.hidden && !pop.contains(e.target) && e.target !== btn) setOpen(false);
+  });
+  document.getElementById('cushionRec').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cushion]');
+    if(!b) return;
+    state.cushionAmount = parseFloat(b.dataset.cushion) || 0;
+    document.getElementById('cushionAmount').value = state.cushionAmount;
+    recalcAndRender();
+    scheduleSave();
+  });
+}
 
 /* ============================= THEME (light / dark) ============================= */
 
@@ -2557,6 +2986,7 @@ function initTheme(){
   recalcAndRender();
   initCards();
   initTheme();
+  initCushionHelp();
 })();
 </script>
 </body>
