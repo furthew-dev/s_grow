@@ -874,6 +874,21 @@
   .tips li{ margin: 0 0 8px; }
   .tips li:last-child{ margin-bottom: 0; }
 
+
+/* ---- expense splits ---- */
+.split-btn{ padding: 5px 10px; font-size: 12.5px; white-space: nowrap; }
+.split-row > td{ padding: 0 10px 12px; background: var(--panel-alt); }
+.split-box{ border: 1px solid var(--rule); border-radius: 6px; padding: 12px; background: var(--panel); }
+.split-title{ font-size: 12.5px; color: var(--ink-soft); margin-bottom: 10px; line-height: 1.45; }
+.split-line{ display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.items-table .split-line input, .items-table .split-line select{ width: auto; flex: 0 0 auto; max-width: 100%; text-align: left; }
+.items-table .split-line input[type=number]{ text-align: right; }
+.items-table .split-line .remove-btn{ flex: 0 0 auto; }
+.split-row > td{ white-space: normal; }
+.split-word{ font-size: 13px; color: var(--ink-soft); }
+.split-empty{ font-size: 13px; color: var(--ink-soft); margin-bottom: 8px; }
+.split-foot{ display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 4px; }
+.split-sum{ font-size: 12.5px; color: var(--ink-soft); }
 </style>
 </head>
 <body>
@@ -1212,15 +1227,16 @@
           <span class="hint" id="ccExpenseHint"></span>
         </div>
         <div class="panel">
-          <div class="section-note" style="padding-top:14px;">Enter each expense once per month. Pick the card you pay it with, or leave it on Debit / bank. Leave the day blank for spending that happens all month, like groceries. It is spread evenly week by week.</div>
+          <div class="section-note" style="padding-top:14px;">Enter each expense once per month. Pick the card you pay it with, or leave it on Debit / bank. Leave the day blank for spending that happens all month, like groceries. It is spread evenly week by week. Press <b>Split</b> to break one expense into set amounts on set dates, like $200 on the Thursday after each paycheck.</div>
           <div class="table-scroll-x">
-            <table class="items-table" style="min-width:600px;">
+            <table class="items-table" style="min-width:680px;">
               <thead>
                 <tr>
                   <th style="width:30%">Expense</th>
                   <th style="width:16%">Per month</th>
                   <th style="width:12%">Day</th>
-                  <th style="width:36%">Paid with</th>
+                  <th style="width:28%">Paid with</th>
+                  <th style="width:10%"></th>
                   <th style="width:6%"></th>
                 </tr>
               </thead>
@@ -2195,9 +2211,32 @@ function escHtml(s){
 }
 function ccAll(){
   const cc = state.cc;
-  return cc ? [...(cc.cards||[]), ...(cc.income||[]), ...(cc.expenses||[])] : [];
+  return cc ? [...(cc.cards||[]), ...(cc.income||[]), ...(cc.expenses||[]), ...(cc.expenses||[]).flatMap(x => x.splits || [])] : [];
 }
 function r2(n){ return Math.round(n * 100) / 100; }
+const WEEKDAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const ccSplitOpen = new Set();
+
+function splitIncome(sp){
+  const list = state.cc.income;
+  return list.find(i => i.id === sp.incomeId) || list[0] || null;
+}
+// first chosen weekday strictly after a pay date (1 to 7 days later)
+function weekdayAfter(date, weekday){
+  const diff = ((weekday - date.getDay() + 7) % 7) || 7;
+  return addDays(date, diff);
+}
+function expMonthly(x){
+  if(!Array.isArray(x.splits) || !x.splits.length) return num(x.amount);
+  return x.splits.reduce((t, sp) => {
+    const a = num(sp.amount);
+    if(sp.when === 'afterPay'){
+      const inc = splitIncome(sp);
+      return t + (inc ? a * (MONTHLY_FACTOR[inc.frequency] || 1) : 0);
+    }
+    return t + a;
+  }, 0);
+}
 function signed(n){ return (n < 0 ? '−' : '+') + money(Math.abs(n)); }
 
 /* ---------- seed + normalise ---------- */
@@ -2337,11 +2376,32 @@ function computeCards(){
 
   // recurring expenses
   cc.expenses.forEach(x => {
-    const amt = Math.max(0, num(x.amount));
-    if(amt <= 0) return;
     const onCard = cardIds.has(x.payWith);
     const kind = onCard ? 'charge' : 'bill';
     const base = { kind, card: onCard ? x.payWith : null, label: x.name || 'Expense' };
+    if(Array.isArray(x.splits) && x.splits.length){
+      x.splits.forEach(sp => {
+        const a = Math.max(0, num(sp.amount));
+        if(a <= 0) return;
+        if(sp.when === 'afterPay'){
+          const inc = splitIncome(sp);
+          if(!inc) return;
+          const wd = Math.min(6, Math.max(0, Math.round(num(sp.weekday))));
+          incomeDates(inc, addDays(today, -7), end).forEach(pd => {
+            const d = weekdayAfter(pd, wd);
+            if(d >= today && d <= end) push(Object.assign({}, base, { date: d, amount: a, sub: WEEKDAYS[wd] + ' after ' + (inc.name || 'paycheck') }));
+          });
+        }else{
+          for(let m = 0; m <= Math.ceil(horizon / 28) + 1; m++){
+            const d = dayInMonth(today.getFullYear(), today.getMonth() + m, num(sp.day) || 1);
+            if(d >= today && d <= end) push(Object.assign({}, base, { date: d, amount: a }));
+          }
+        }
+      });
+      return;
+    }
+    const amt = Math.max(0, num(x.amount));
+    if(amt <= 0) return;
     if(x.day !== '' && x.day != null){
       for(let m = 0; m <= Math.ceil(horizon / 28) + 1; m++){
         const d = dayInMonth(today.getFullYear(), today.getMonth() + m, num(x.day));
@@ -2391,7 +2451,7 @@ function computeCards(){
   });
   cc.expenses.forEach(x => {
     const o = cs[x.payWith];
-    if(o){ o.committed += num(x.amount); o.bills.push({ name: x.name, amt: num(x.amount), day: x.day }); }
+    if(o){ const m = expMonthly(x); o.committed += m; o.bills.push({ name: x.name, amt: m, day: (x.splits && x.splits.length) ? '' : x.day }); }
   });
 
   // cards paid down on every payday
@@ -2560,7 +2620,7 @@ function computeCards(){
 
   // month at a glance
   let bankBillsMonthly = escrowMonthly, cardBillsMonthly = 0;
-  cc.expenses.forEach(x => { if(cardIds.has(x.payWith)) cardBillsMonthly += num(x.amount); else bankBillsMonthly += num(x.amount); });
+  cc.expenses.forEach(x => { if(cardIds.has(x.payWith)) cardBillsMonthly += expMonthly(x); else bankBillsMonthly += expMonthly(x); });
   const limitTotal = cards.reduce((t, c) => t + c.L, 0);
   const closeTotal = cards.reduce((t, c) => t + (c.close1 || 0), 0);
 
@@ -2811,21 +2871,66 @@ function renderExpenseInputs(){
   const body = document.getElementById('ccExpenseBody');
   const payOptions = (sel) => `<option value="${DEBIT}" ${sel === DEBIT || !cc.cards.some(c => c.id === sel) ? 'selected' : ''}>Debit / bank</option>` +
     cc.cards.map(c => `<option value="${c.id}" ${sel === c.id ? 'selected' : ''}>${escHtml(c.name || 'Card')}</option>`).join('');
-  body.innerHTML = cc.expenses.length ? cc.expenses.map(e => `
+  const incOptions = (sel) => cc.income.map(i => `<option value="${i.id}" ${sel === i.id ? 'selected' : ''}>${escHtml(i.name || 'Income')}</option>`).join('');
+  const sd = (e, sp, field) => `data-list="expenses" data-id="${e.id}" data-split="${sp.id}" data-field="${field}"`;
+  const splitDetail = (e) => {
+    const splits = e.splits || [];
+    const rowsHtml = splits.map(sp => {
+      const afterPay = sp.when === 'afterPay';
+      const whenCell = afterPay
+        ? `<select ${sd(e, sp, 'weekday')} aria-label="Weekday">${WEEKDAYS.map((w, k) => `<option value="${k}" ${num(sp.weekday) === k ? 'selected' : ''}>${w}</option>`).join('')}</select>
+           <span class="split-word">after</span>
+           <select ${sd(e, sp, 'incomeId')} aria-label="Which paycheck">${incOptions(sp.incomeId)}</select>`
+        : `<span class="split-word">day</span><input type="number" min="1" max="31" step="1" value="${sp.day === '' || sp.day == null ? '' : sp.day}" ${sd(e, sp, 'day')} aria-label="Day of month" style="width:70px;">`;
+      return `<div class="split-line">
+        <input type="number" min="0" step="0.01" value="${sp.amount}" ${sd(e, sp, 'amount')} aria-label="Split amount" style="width:100px;">
+        <span class="split-word">on</span>
+        <select ${sd(e, sp, 'when')} aria-label="When"><option value="day" ${afterPay ? '' : 'selected'}>a day of the month</option><option value="afterPay" ${afterPay ? 'selected' : ''}>a weekday after paycheck</option></select>
+        ${whenCell}
+        <button class="remove-btn" data-remove-split="${sp.id}" data-remove-id="${e.id}" title="Remove this split" aria-label="Remove this split">\u00D7</button>
+      </div>`;
+    }).join('');
+    return `<tr class="split-row"><td colspan="6">
+      <div class="split-box">
+        <div class="split-title">Split <b>${escHtml(e.name || 'expense')}</b> into set amounts on set dates. While a split is set up, it replaces the Per month amount and Day above when the forecast runs.</div>
+        ${rowsHtml || '<div class="split-empty">No splits yet.</div>'}
+        <div class="split-foot">
+          <button class="btn ghost" data-add-split="${e.id}">+ Add split</button>
+          <span class="split-sum" data-split-sum="${e.id}"></span>
+        </div>
+      </div></td></tr>`;
+  };
+  body.innerHTML = cc.expenses.length ? cc.expenses.map(e => {
+    const n = (e.splits || []).length;
+    return `
     <tr>
       <td><input type="text" value="${escapeAttr(e.name)}" data-list="expenses" data-id="${e.id}" data-field="name"></td>
       <td class="col-amount"><input type="number" min="0" step="0.01" value="${e.amount}" data-list="expenses" data-id="${e.id}" data-field="amount"></td>
       <td class="col-amount"><input type="number" min="1" max="31" step="1" placeholder="any" value="${e.day === '' || e.day == null ? '' : e.day}" data-list="expenses" data-id="${e.id}" data-field="day"></td>
       <td><select data-list="expenses" data-id="${e.id}" data-field="payWith">${payOptions(e.payWith)}</select></td>
-      <td><button class="remove-btn" data-remove-list="expenses" data-remove-id="${e.id}" title="Remove expense" aria-label="Remove expense">×</button></td>
-    </tr>`).join('')
-    : '<tr class="empty-row"><td colspan="5">No expenses yet. Add your bills below.</td></tr>';
+      <td><button class="btn ghost split-btn" data-toggle-split="${e.id}" aria-expanded="${ccSplitOpen.has(e.id) ? 'true' : 'false'}">${n ? 'Split (' + n + ')' : 'Split'}</button></td>
+      <td><button class="remove-btn" data-remove-list="expenses" data-remove-id="${e.id}" title="Remove expense" aria-label="Remove expense">\u00D7</button></td>
+    </tr>${ccSplitOpen.has(e.id) ? splitDetail(e) : ''}`;
+  }).join('')
+    : '<tr class="empty-row"><td colspan="6">No expenses yet. Add your bills below.</td></tr>';
+  updateSplitSums();
+}
+
+function updateSplitSums(){
+  state.cc.expenses.forEach(e => {
+    const el = document.querySelector(`[data-split-sum="${e.id}"]`);
+    if(!el) return;
+    const m = expMonthly(e), budget = num(e.amount);
+    const off = Math.abs(m - budget) > 1;
+    el.textContent = 'Splits add up to about ' + money(m) + ' a month' + (off ? ' (your Per month budget says ' + money(budget) + ')' : '');
+    el.style.color = off ? 'var(--warn-ink)' : '';
+  });
 }
 
 function updateCCHints(){
   const cc = state.cc;
   const inc = cc.income.reduce((t, i) => t + num(i.amount) * (MONTHLY_FACTOR[i.frequency] || 1), 0);
-  const exp = cc.expenses.reduce((t, e) => t + num(e.amount), 0);
+  const exp = cc.expenses.reduce((t, e) => t + expMonthly(e), 0);
   document.getElementById('ccIncomeHint').textContent = money(inc) + ' / month';
   document.getElementById('ccExpenseHint').textContent = money(exp) + ' / month';
   cc.income.forEach(i => {
@@ -2877,6 +2982,23 @@ function onCCInput(e){
   const item = state.cc[list].find(x => x.id === t.dataset.id);
   if(!item) return;
   const field = t.dataset.field;
+  if(t.dataset.split){
+    const sp = (item.splits || []).find(z => z.id === t.dataset.split);
+    if(!sp) return;
+    if(t.type === 'number') sp[field] = t.value === '' ? '' : parseFloat(t.value);
+    else if(field === 'weekday') sp[field] = parseInt(t.value, 10);
+    else sp[field] = t.value;
+    markCCEdited();
+    if(field === 'when' && e.type === 'change'){
+      if(sp.when === 'afterPay'){ if(sp.weekday === undefined || sp.weekday === '') sp.weekday = 4; if(!sp.incomeId && state.cc.income[0]) sp.incomeId = state.cc.income[0].id; }
+      renderExpenseInputs();
+    }
+    updateSplitSums();
+    updateCCHints();
+    renderCardOutputs();
+    scheduleSave();
+    return;
+  }
   if(t.type === 'checkbox') item[field] = t.checked;
   else if(t.type === 'number') item[field] = t.value === '' ? '' : parseFloat(t.value);
   else item[field] = t.value;
@@ -2888,6 +3010,38 @@ function onCCInput(e){
 }
 
 function onCCClick(e){
+  const tg = e.target.closest('[data-toggle-split]');
+  if(tg){
+    const id = tg.dataset.toggleSplit;
+    if(ccSplitOpen.has(id)) ccSplitOpen.delete(id); else{
+      ccSplitOpen.add(id);
+      const x = state.cc.expenses.find(z => z.id === id);
+      if(x && (!x.splits || !x.splits.length)){
+        const inc = state.cc.income[0];
+        const perMonth = inc ? (MONTHLY_FACTOR[inc.frequency] || 1) : 1;
+        x.splits = [ { id: newId(), amount: r2(num(x.amount) / perMonth), when: inc ? 'afterPay' : 'day', day: 1, weekday: 4, incomeId: inc ? inc.id : '' } ];
+        markCCEdited(); scheduleSave();
+      }
+    }
+    refreshCCAll();
+    return;
+  }
+  const ad = e.target.closest('[data-add-split]');
+  if(ad){
+    const x = state.cc.expenses.find(z => z.id === ad.dataset.addSplit);
+    if(x){
+      const inc = state.cc.income[0];
+      (x.splits = x.splits || []).push({ id: newId(), amount: 0, when: inc ? 'afterPay' : 'day', day: 1, weekday: 4, incomeId: inc ? inc.id : '' });
+      markCCEdited(); refreshCCAll(); scheduleSave();
+    }
+    return;
+  }
+  const rs = e.target.closest('[data-remove-split]');
+  if(rs){
+    const x = state.cc.expenses.find(z => z.id === rs.dataset.removeId);
+    if(x){ x.splits = (x.splits || []).filter(z => z.id !== rs.dataset.removeSplit); markCCEdited(); refreshCCAll(); scheduleSave(); }
+    return;
+  }
   const rm = e.target.closest('[data-remove-list]');
   if(!rm) return;
   const list = rm.dataset.removeList, id = rm.dataset.removeId;
