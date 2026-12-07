@@ -1155,7 +1155,7 @@
         <div class="panel">
           <div class="section-note" style="padding-top:14px;">Find these on your card's app or latest statement. <b>Current balance</b> is everything you owe right now, including charges made since the last statement. <b>Still owed</b> is the part of the last statement you haven't paid yet (0 if you paid it).</div>
           <div class="table-scroll-x">
-            <table class="items-table" style="min-width:860px;">
+            <table class="items-table" style="min-width:940px;">
               <thead>
                 <tr>
                   <th style="width:17%">Card</th>
@@ -1165,6 +1165,7 @@
                   <th style="width:16%" title="The balance shown on your last statement">Last statement balance</th>
                   <th style="width:13%" title="What is still unpaid from the last statement">Still owed from it</th>
                   <th style="width:15%" title="Total balance right now, including new charges">Current balance</th>
+                  <th style="width:11%" title="Pay this card down on every payday, so the balance stays low">Pay every paycheck</th>
                   <th style="width:5%"></th>
                 </tr>
               </thead>
@@ -2186,7 +2187,7 @@ window.addEventListener('resize', () => {
 const DEBIT = 'debit';
 const MONTHLY_FACTOR = { weekly: 52/12, biweekly: 26/12, semimonthly: 2, monthly: 1 };
 const INCOME_FREQ_LABEL = { weekly: 'Weekly', biweekly: 'Every 2 weeks', semimonthly: 'Twice a month', monthly: 'Monthly' };
-const EV_ORDER = { income: 0, bill: 1, escrow: 1, charge: 2, pay: 3, paydown: 3, stmt: 4 };
+const EV_ORDER = { income: 0, bill: 1, escrow: 1, charge: 2, pay: 3, paydown: 3, cycle: 3, stmt: 4 };
 
 function num(v){ const n = parseFloat(v); return isFinite(n) ? n : 0; }
 function escHtml(s){
@@ -2393,18 +2394,26 @@ function computeCards(){
     if(o){ o.committed += num(x.amount); o.bills.push({ name: x.name, amt: num(x.amount), day: x.day }); }
   });
 
+  // cards paid down on every payday
+  cc.cards.forEach(c => {
+    if(!c.payEach) return;
+    events.filter(e => e.kind === 'income').forEach(inc => {
+      push({ kind: 'cycle', card: c.id, date: inc.date, label: 'Pay card balance' });
+    });
+  });
+
   events.sort((a, b) => (a.date - b.date) || (EV_ORDER[a.kind] - EV_ORDER[b.kind]) || (a.seq - b.seq));
   const incomeDays = [...new Set(events.filter(e => e.kind === 'income').map(e => +e.date))].sort((a, b) => a - b);
   const nextIncomeAfter = (d) => { const f = incomeDays.find(x => x > +d); return f ? new Date(f) : addDays(end, 1); };
 
   // known cash needs before the next paycheck, so optional pay-downs never starve a bill
-  function reserveUntil(i, until){
+  function reserveUntil(i, until, skipCard){
     let need = 0; const counted = new Set();
     for(let j = i + 1; j < events.length; j++){
       const e = events[j];
       if(e.date >= until) break;
       if(e.kind === 'bill' || e.kind === 'escrow') need += e.amount;
-      else if(e.kind === 'pay' && !e.done && !counted.has(e.card)){
+      else if(e.kind === 'pay' && !e.done && e.card !== skipCard && !counted.has(e.card)){
         const c = cs[e.card];
         if(e.k <= c.closedK){ need += Math.min(c.stmtOwed, c.bal); counted.add(e.card); }
       }
@@ -2418,7 +2427,22 @@ function computeCards(){
     const c = e.card ? cs[e.card] : null;
     if(e.kind === 'income'){ bank += e.amount; e.bankDelta = e.amount; }
     else if(e.kind === 'bill' || e.kind === 'escrow'){ bank -= e.amount; e.bankDelta = -e.amount; }
-    else if(e.kind === 'charge'){ c.bal += e.amount; }
+    else if(e.kind === 'charge'){
+      c.bal += e.amount;
+      if(c.bal > (c.peak || 0)){ c.peak = c.bal; c.peakDate = e.date; }
+    }
+    else if(e.kind === 'cycle'){
+      const until = nextIncomeAfter(e.date);
+      const avail = Math.max(0, bank - keep - reserveUntil(i, until, e.card));
+      const amt = Math.max(0, Math.min(c.bal, avail));
+      e.wanted = c.bal;
+      if(amt < 0.005){ e.skip = true; }
+      else{
+        bank -= amt; c.bal -= amt; c.stmtOwed = Math.max(0, c.stmtOwed - amt);
+        e.amount = amt; e.bankDelta = -amt; e.short = Math.max(0, c.bal);
+      }
+      e.done = true;
+    }
     else if(e.kind === 'stmt'){
       e.reported = c.bal;
       e.pct = c.L > 0 ? c.bal / c.L * 100 : null;
@@ -2499,7 +2523,7 @@ function computeCards(){
     const daysLeft = Math.max(0, daysBetween(today, next));
     const out = {
       id: o.id, name: o.name, L: o.L, S: o.S, D: o.D, next, daysLeft,
-      lo$: o.lo$, hi$: o.hi$, aim$: o.aim$, committed: o.committed, bills: o.bills,
+      lo$: o.lo$, hi$: o.hi$, aim$: o.aim$, committed: o.committed, bills: o.bills, payEach: !!c.payEach, peak: o.peak || 0, peakDate: o.peakDate || null,
       current: o.startBal, currentPct: o.L > 0 ? o.startBal / o.L * 100 : 0,
       lastStmt: o.stmtBalance, lastStmtPct: o.L > 0 ? o.stmtBalance / o.L * 100 : 0,
       owed: o.owed0, overdue: o.overdue, dueLast: o.dueLast,
@@ -2528,7 +2552,8 @@ function computeCards(){
   cards.forEach(c => {
     if(c.L <= 0){ warnings.push({ level: 'warn', text: `${c.name}: enter a credit limit to get a plan.` }); return; }
     if(c.overdue) warnings.push({ level: 'bad', text: `${c.name}: the ${money(c.owed)} still owed was due ${fmtDay(c.dueLast)}. Pay at least the minimum right away to stop late fees and interest from building.` });
-    if(c.committed > c.hi$ + 0.5) warnings.push({ level: 'warn', text: `${c.name}: recurring bills alone are ${money(c.committed)} a month (${pctText(c.committed / c.L * 100)} of its limit). Move about ${money(c.committed - c.aim$)} of them to another card, or pay this card down before each statement closes.` });
+    if(c.L > 0 && c.peak > c.L + 0.5) warnings.push({ level: 'bad', text: `${c.name}: spending could reach ${money(c.peak)} on ${fmtDay(c.peakDate)}, over its ${money(c.L)} limit. Over-limit fees and declined cards are likely. Spread those charges across more cards or pay the card down before then.` });
+    if(!c.payEach && c.committed > c.hi$ + 0.5) warnings.push({ level: 'warn', text: `${c.name}: recurring bills alone are ${money(c.committed)} a month (${pctText(c.committed / c.L * 100)} of its limit). Move about ${money(c.committed - c.aim$)} of them to another card, or pay this card down before each statement closes.` });
     if(c.close1 !== null && c.close1 > c.hi$ + 0.5) warnings.push({ level: 'warn', text: `${c.name}: its ${fmtDay(c.next)} statement is on track to report ${money(c.close1)} (${pctText(c.close1Pct)}), above your ${pctText(hiP)} target${c.payDownShort > 0.5 ? ', and there is not enough spare cash to pay it down' : ''}.` });
   });
   warnings.sort((a, b) => (a.level === 'bad' ? 0 : 1) - (b.level === 'bad' ? 0 : 1));
@@ -2602,7 +2627,7 @@ function renderPeriods(r){
   el.innerHTML = r.periods.map(p => {
     const bills = p.items.filter(e => e.kind === 'bill');
     const escrow = p.items.filter(e => e.kind === 'escrow');
-    const pays = p.items.filter(e => (e.kind === 'pay' || e.kind === 'paydown') && e.amount > 0);
+    const pays = p.items.filter(e => (e.kind === 'pay' || e.kind === 'paydown' || e.kind === 'cycle') && e.amount > 0);
     const charges = p.items.filter(e => e.kind === 'charge');
     const stmts = p.items.filter(e => e.kind === 'stmt');
     const sum = a => a.reduce((t, e) => t + e.amount, 0);
@@ -2615,7 +2640,7 @@ function renderPeriods(r){
     rowsHtml.push(`<div class="period-row"><span>Checking at the start</span><span class="v">${money(p.startBank)}</span></div>`);
     if(bills.length) rowsHtml.push(`<div class="period-row"><span>Bills from checking<small>${bills.map(b => escHtml(b.label)).join(', ')}</small></span><span class="v out">−${money(sum(bills))}</span></div>`);
     if(escrow.length) rowsHtml.push(`<div class="period-row"><span>Escrow savings</span><span class="v out">−${money(sum(escrow))}</span></div>`);
-    if(pays.length) rowsHtml.push(`<div class="period-row"><span>Card payments<small>${pays.map(e => escHtml(cardName(e.card)) + (e.kind === 'paydown' ? ' pay-down' : ' statement') + ' ' + money(e.amount) + ' (' + fmtDay(e.date) + ')').join('<br>')}</small></span><span class="v out">−${money(sum(pays))}</span></div>`);
+    if(pays.length) rowsHtml.push(`<div class="period-row"><span>Card payments<small>${pays.map(e => escHtml(cardName(e.card)) + (e.kind === 'paydown' ? ' pay-down' : (e.kind === 'cycle' ? ' balance' : ' statement')) + ' ' + money(e.amount) + ' (' + fmtDay(e.date) + ')').join('<br>')}</small></span><span class="v out">−${money(sum(pays))}</span></div>`);
     const cls = p.lowBank < -0.005 ? 'neg' : (p.lowBank < r.keep - 0.005 ? 'low' : '');
     rowsHtml.push(`<div class="period-end ${cls}"><span>Left before the next paycheck<small>${p.lowBank < p.endBank - 0.005 ? 'lowest ' + money(p.lowBank) + ' along the way' : (cls === 'neg' ? 'goes below $0' : (cls === 'low' ? 'under your ' + money(r.keep) + ' minimum' : 'above your ' + money(r.keep) + ' minimum'))}</small></span><span>${money(p.endBank)}</span></div>`);
     const notes = [];
@@ -2687,6 +2712,7 @@ function renderPlans(r){
       <div class="kv-row"><span class="k">Best day for a big purchase</span><span class="v">${fmtDay(c.bestDay)}<small>day after the statement closes</small></span></div>
       ${action}
       ${extra}
+      ${c.payEach ? `<p class="cc-action"><b>Paid down every paycheck.</b> The most that sits on this card at once is about ${money(c.peak)} (${c.L > 0 ? pctText(c.peak / c.L * 100) + ' of its limit' : ''}).</p>` : ''}
       <div class="cc-bills"><b>Bills here:</b> ${billsText}</div>
     </div>`;
   }).join('');
@@ -2714,6 +2740,11 @@ function renderTimeline(r){
       what = e.k === -1 ? 'Pay last statement' : 'Pay statement in full';
       sub = `due ${fmtDay(e.due)}` + (e.short > 0.5 ? ` · <span class="tl-short">short ${money(e.short)}</span>` : '');
       amt = `<span class="tl-out">−${money(e.amount)}</span>`;
+    }
+    else if(e.kind === 'cycle'){
+      acct = 'Checking \u2192 ' + cn;
+      sub = e.short > 0.5 ? `could only cover part; ${money(e.short)} still on the card` : 'every-paycheck pay-down keeps the balance low';
+      amt = `<span class="tl-out">\u2212${money(e.amount)}</span>`;
     }
     else if(e.kind === 'paydown'){
       acct = 'Checking → ' + cn;
@@ -2750,9 +2781,10 @@ function renderCardInputs(){
       <td class="col-amount"><input type="number" min="0" step="0.01" value="${c.stmtBalance}" ${f(c, 'stmtBalance')}></td>
       <td class="col-amount"><input type="number" min="0" step="0.01" value="${c.owed}" ${f(c, 'owed')}></td>
       <td class="col-amount"><input type="number" min="0" step="0.01" value="${c.currentBalance}" ${f(c, 'currentBalance')}></td>
+      <td style="text-align:center;"><input type="checkbox" ${c.payEach ? 'checked' : ''} ${f(c, 'payEach')} aria-label="Pay ${escapeAttr(c.name)} every paycheck"></td>
       <td><button class="remove-btn" data-remove-list="cards" data-remove-id="${c.id}" title="Remove card" aria-label="Remove card">×</button></td>
     </tr>`).join('')
-    : '<tr class="empty-row"><td colspan="8">No cards yet. Add one below.</td></tr>';
+    : '<tr class="empty-row"><td colspan="9">No cards yet. Add one below.</td></tr>';
   document.getElementById('ccCardCountHint').textContent = cc.cards.length + (cc.cards.length === 1 ? ' card' : ' cards');
 }
 
@@ -2845,7 +2877,8 @@ function onCCInput(e){
   const item = state.cc[list].find(x => x.id === t.dataset.id);
   if(!item) return;
   const field = t.dataset.field;
-  if(t.type === 'number') item[field] = t.value === '' ? '' : parseFloat(t.value);
+  if(t.type === 'checkbox') item[field] = t.checked;
+  else if(t.type === 'number') item[field] = t.value === '' ? '' : parseFloat(t.value);
   else item[field] = t.value;
   markCCEdited();
   updateCCHints();
@@ -2867,7 +2900,7 @@ function onCCClick(e){
 
 function addCCItem(list){
   if(list === 'cards'){
-    state.cc.cards.push({ id: newId(), name: 'New card', limit: 1000, statementDay: 15, dueDay: 10, stmtBalance: 0, owed: 0, currentBalance: 0 });
+    state.cc.cards.push({ id: newId(), name: 'New card', limit: 1000, statementDay: 15, dueDay: 10, stmtBalance: 0, owed: 0, currentBalance: 0, payEach: false });
   }else if(list === 'income'){
     state.cc.income.push({ id: newId(), name: 'New income', amount: 0, frequency: 'biweekly', nextDate: nextPayAnchor() });
   }else{
