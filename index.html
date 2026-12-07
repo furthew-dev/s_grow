@@ -877,18 +877,44 @@
 
 /* ---- expense splits ---- */
 .split-btn{ padding: 5px 10px; font-size: 12.5px; white-space: nowrap; }
-.split-row > td{ padding: 0 10px 12px; background: var(--panel-alt); }
-.split-box{ border: 1px solid var(--rule); border-radius: 6px; padding: 12px; background: var(--panel); }
-.split-title{ font-size: 12.5px; color: var(--ink-soft); margin-bottom: 10px; line-height: 1.45; }
-.split-line{ display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
-.items-table .split-line input, .items-table .split-line select{ width: auto; flex: 0 0 auto; max-width: 100%; text-align: left; }
-.items-table .split-line input[type=number]{ text-align: right; }
-.items-table .split-line .remove-btn{ flex: 0 0 auto; }
-.split-row > td{ white-space: normal; }
-.split-word{ font-size: 13px; color: var(--ink-soft); }
+.split-row > td{ padding: 0 10px 14px; background: var(--panel-alt); white-space: normal; }
+.split-box{ border: 1px solid var(--rule); border-radius: 6px; padding: 14px; background: var(--panel); }
+.split-title{ font-size: 13px; color: var(--ink-soft); margin-bottom: 12px; line-height: 1.45; }
+.split-item{ position: relative; display: grid; grid-template-columns: 28px 1fr auto; gap: 6px 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--rule); }
+.split-num{ width: 24px; height: 24px; border-radius: 50%; background: var(--accent-fill); color: var(--on-fill); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 18px; }
+.split-fields{ display: flex; flex-wrap: wrap; gap: 10px 14px; }
+.split-f{ display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: var(--ink-soft); }
+.split-f span{ font-weight: 600; letter-spacing: .01em; }
+.items-table .split-f input, .items-table .split-f select{ width: auto; min-width: 110px; border: 1px solid var(--rule-strong); background: var(--input-bg); border-radius: 4px; padding: 7px 9px; text-align: left; }
+.items-table .split-f input[type=number]{ text-align: right; max-width: 120px; }
+.split-item .remove-btn{ margin-top: 18px; }
+.split-preview{ grid-column: 2 / -1; font-size: 12.5px; color: var(--ink-soft); }
+.split-preview b{ color: var(--ink); font-weight: 600; }
 .split-empty{ font-size: 13px; color: var(--ink-soft); margin-bottom: 8px; }
-.split-foot{ display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 4px; }
+.split-foot{ display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--rule); }
 .split-sum{ font-size: 12.5px; color: var(--ink-soft); }
+.items-table input:disabled{ opacity: .6; cursor: not-allowed; }
+
+/* stacked tables on small screens: no sideways scrolling */
+@media (max-width: 860px){
+  .table-scroll-x{ overflow-x: visible; }
+  .stack-table{ min-width: 0 !important; display: block; }
+  .stack-table thead{ display: none; }
+  .stack-table tbody{ display: block; }
+  .stack-table tbody tr{ display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; padding: 14px 12px; border-bottom: 1px solid var(--rule); position: relative; }
+  .stack-table tbody td{ display: block; padding: 0; border: 0; min-width: 0; text-align: left; }
+  .stack-table tbody td[data-label]::before{ content: attr(data-label); display: block; font-size: 11.5px; font-weight: 600; color: var(--ink-soft); margin-bottom: 3px; }
+  .stack-table tbody td:first-child{ grid-column: 1 / -1; }
+  .stack-table .col-amount input{ text-align: left; }
+  .stack-table tbody td:not([data-label]){ position: absolute; top: 10px; right: 10px; }
+  .stack-table tr.split-row{ display: block; padding: 0; }
+  .stack-table tr.split-row > td{ display: block; position: static; padding: 0 8px 12px; }
+  .stack-table tr.empty-row{ display: block; }
+  .split-item{ grid-template-columns: 1fr auto; }
+  .split-num{ display: none; }
+  .split-preview{ grid-column: 1 / -1; }
+  .split-item .remove-btn{ margin-top: 18px; }
+}
 </style>
 </head>
 <body>
@@ -1161,94 +1187,6 @@
           <div class="section-note">Issuers usually report your statement balance to the credit bureaus around the statement date, so that balance is what shows as usage. Paying the statement balance in full by the due date avoids interest. 10 to 20% is a common guideline, not a guarantee of any score.</div>
         </div>
       </div>
-
-      <div class="section">
-        <div class="section-head">
-          <h2>Your cards</h2>
-          <span class="hint" id="ccCardCountHint">0 cards</span>
-        </div>
-        <div class="panel">
-          <div class="section-note" style="padding-top:14px;">Find these on your card's app or latest statement. <b>Current balance</b> is everything you owe right now, including charges made since the last statement. <b>Still owed</b> is the part of the last statement you haven't paid yet (0 if you paid it).</div>
-          <div class="table-scroll-x">
-            <table class="items-table" style="min-width:940px;">
-              <thead>
-                <tr>
-                  <th style="width:17%">Card</th>
-                  <th style="width:12%">Credit limit</th>
-                  <th style="width:10%" title="Day of the month your statement closes">Statement day</th>
-                  <th style="width:9%" title="Day of the month payment is due">Due day</th>
-                  <th style="width:16%" title="The balance shown on your last statement">Last statement balance</th>
-                  <th style="width:13%" title="What is still unpaid from the last statement">Still owed from it</th>
-                  <th style="width:15%" title="Total balance right now, including new charges">Current balance</th>
-                  <th style="width:11%" title="Pay this card down on every payday, so the balance stays low">Pay every paycheck</th>
-                  <th style="width:5%"></th>
-                </tr>
-              </thead>
-              <tbody id="ccCardsBody"></tbody>
-            </table>
-          </div>
-          <div class="add-row">
-            <button class="btn ghost" id="ccAddCard">+ Add card</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="section">
-        <div class="section-head">
-          <h2>Income</h2>
-          <span class="hint" id="ccIncomeHint"></span>
-        </div>
-        <div class="panel">
-          <div class="section-note" style="padding-top:14px;">The next pay date is what places your paychecks on the timeline, so keep it current. "Twice a month" pays on that day and 15 days later (for example the 1st and 16th).</div>
-          <div class="table-scroll-x">
-            <table class="items-table" style="min-width:640px;">
-              <thead>
-                <tr>
-                  <th style="width:24%">Source</th>
-                  <th style="width:16%">Amount per paycheck</th>
-                  <th style="width:20%">How often</th>
-                  <th style="width:20%">Next pay date</th>
-                  <th style="width:14%">Per month</th>
-                  <th style="width:6%"></th>
-                </tr>
-              </thead>
-              <tbody id="ccIncomeBody"></tbody>
-            </table>
-          </div>
-          <div class="add-row">
-            <button class="btn ghost" id="ccAddIncome">+ Add income</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="section">
-        <div class="section-head">
-          <h2>Monthly expenses</h2>
-          <span class="hint" id="ccExpenseHint"></span>
-        </div>
-        <div class="panel">
-          <div class="section-note" style="padding-top:14px;">Enter each expense once per month. Pick the card you pay it with, or leave it on Debit / bank. Leave the day blank for spending that happens all month, like groceries. It is spread evenly week by week. Press <b>Split</b> to break one expense into set amounts on set dates, like $200 on the Thursday after each paycheck.</div>
-          <div class="table-scroll-x">
-            <table class="items-table" style="min-width:680px;">
-              <thead>
-                <tr>
-                  <th style="width:30%">Expense</th>
-                  <th style="width:16%">Per month</th>
-                  <th style="width:12%">Day</th>
-                  <th style="width:28%">Paid with</th>
-                  <th style="width:10%"></th>
-                  <th style="width:6%"></th>
-                </tr>
-              </thead>
-              <tbody id="ccExpenseBody"></tbody>
-            </table>
-          </div>
-          <div class="add-row">
-            <button class="btn ghost" id="ccAddExpense">+ Add expense</button>
-          </div>
-          <div class="section-note" id="ccEscrowNote" style="padding-top:10px;"></div>
-        </div>
-      </div>
     </div>
 
     <!-- RIGHT: summary -->
@@ -1271,6 +1209,94 @@
           <div class="summary-list" id="ccSummary"></div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>Your cards</h2>
+      <span class="hint" id="ccCardCountHint">0 cards</span>
+    </div>
+    <div class="panel">
+      <div class="section-note" style="padding-top:14px;">Find these on your card's app or latest statement. <b>Current balance</b> is everything you owe right now, including charges made since the last statement. <b>Still owed</b> is the part of the last statement you haven't paid yet (0 if you paid it).</div>
+      <div class="table-scroll-x">
+        <table class="items-table stack-table" style="min-width:940px;">
+          <thead>
+            <tr>
+              <th style="width:17%">Card</th>
+              <th style="width:12%">Credit limit</th>
+              <th style="width:10%" title="Day of the month your statement closes">Statement day</th>
+              <th style="width:9%" title="Day of the month payment is due">Due day</th>
+              <th style="width:16%" title="The balance shown on your last statement">Last statement balance</th>
+              <th style="width:13%" title="What is still unpaid from the last statement">Still owed from it</th>
+              <th style="width:15%" title="Total balance right now, including new charges">Current balance</th>
+              <th style="width:11%" title="Pay this card down on every payday, so the balance stays low">Pay every paycheck</th>
+              <th style="width:5%"></th>
+            </tr>
+          </thead>
+          <tbody id="ccCardsBody"></tbody>
+        </table>
+      </div>
+      <div class="add-row">
+        <button class="btn ghost" id="ccAddCard">+ Add card</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>Income</h2>
+      <span class="hint" id="ccIncomeHint"></span>
+    </div>
+    <div class="panel">
+      <div class="section-note" style="padding-top:14px;">The next pay date is what places your paychecks on the timeline, so keep it current. "Twice a month" pays on that day and 15 days later (for example the 1st and 16th).</div>
+      <div class="table-scroll-x">
+        <table class="items-table stack-table" style="min-width:640px;">
+          <thead>
+            <tr>
+              <th style="width:24%">Source</th>
+              <th style="width:16%">Amount per paycheck</th>
+              <th style="width:20%">How often</th>
+              <th style="width:20%">Next pay date</th>
+              <th style="width:14%">Per month</th>
+              <th style="width:6%"></th>
+            </tr>
+          </thead>
+          <tbody id="ccIncomeBody"></tbody>
+        </table>
+      </div>
+      <div class="add-row">
+        <button class="btn ghost" id="ccAddIncome">+ Add income</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>Monthly expenses</h2>
+      <span class="hint" id="ccExpenseHint"></span>
+    </div>
+    <div class="panel">
+      <div class="section-note" style="padding-top:14px;">Enter each expense once per month. Pick the card you pay it with, or leave it on Debit / bank. Leave the day blank for spending that happens all month, like groceries. It is spread evenly week by week. Press <b>Split</b> to break one expense into set amounts on set dates, like $200 on the Thursday after each paycheck.</div>
+      <div class="table-scroll-x">
+        <table class="items-table stack-table" style="min-width:680px;">
+          <thead>
+            <tr>
+              <th style="width:30%">Expense</th>
+              <th style="width:16%">Per month</th>
+              <th style="width:12%">Day</th>
+              <th style="width:28%">Paid with</th>
+              <th style="width:10%"></th>
+              <th style="width:6%"></th>
+            </tr>
+          </thead>
+          <tbody id="ccExpenseBody"></tbody>
+        </table>
+      </div>
+      <div class="add-row">
+        <button class="btn ghost" id="ccAddExpense">+ Add expense</button>
+      </div>
+      <div class="section-note" id="ccEscrowNote" style="padding-top:10px;"></div>
     </div>
   </div>
 
@@ -2226,6 +2252,30 @@ function weekdayAfter(date, weekday){
   const diff = ((weekday - date.getDay() + 7) % 7) || 7;
   return addDays(date, diff);
 }
+function splitDates(sp, from, to){
+  const out = [];
+  if(sp.when === 'afterPay'){
+    const inc = splitIncome(sp);
+    if(!inc) return out;
+    const wd = Math.min(6, Math.max(0, Math.round(num(sp.weekday))));
+    incomeDates(inc, addDays(from, -7), to).forEach(pd => {
+      const d = weekdayAfter(pd, wd);
+      if(d >= from && d <= to) out.push(d);
+    });
+  }else{
+    const months = Math.ceil(daysBetween(from, to) / 28) + 1;
+    for(let m = 0; m <= months; m++){
+      const d = dayInMonth(from.getFullYear(), from.getMonth() + m, num(sp.day) || 1);
+      if(d >= from && d <= to) out.push(d);
+    }
+  }
+  return out.sort((a, b) => a - b);
+}
+function regularIncome(){
+  const list = state.cc.income.slice();
+  list.sort((a, b) => (MONTHLY_FACTOR[b.frequency] || 0) - (MONTHLY_FACTOR[a.frequency] || 0));
+  return list[0] || null;
+}
 function expMonthly(x){
   if(!Array.isArray(x.splits) || !x.splits.length) return num(x.amount);
   return x.splits.reduce((t, sp) => {
@@ -2383,20 +2433,11 @@ function computeCards(){
       x.splits.forEach(sp => {
         const a = Math.max(0, num(sp.amount));
         if(a <= 0) return;
-        if(sp.when === 'afterPay'){
-          const inc = splitIncome(sp);
-          if(!inc) return;
-          const wd = Math.min(6, Math.max(0, Math.round(num(sp.weekday))));
-          incomeDates(inc, addDays(today, -7), end).forEach(pd => {
-            const d = weekdayAfter(pd, wd);
-            if(d >= today && d <= end) push(Object.assign({}, base, { date: d, amount: a, sub: WEEKDAYS[wd] + ' after ' + (inc.name || 'paycheck') }));
-          });
-        }else{
-          for(let m = 0; m <= Math.ceil(horizon / 28) + 1; m++){
-            const d = dayInMonth(today.getFullYear(), today.getMonth() + m, num(sp.day) || 1);
-            if(d >= today && d <= end) push(Object.assign({}, base, { date: d, amount: a }));
-          }
-        }
+        const inc = sp.when === 'afterPay' ? splitIncome(sp) : null;
+        const wd = Math.min(6, Math.max(0, Math.round(num(sp.weekday))));
+        splitDates(sp, today, end).forEach(d => {
+          push(Object.assign({}, base, { date: d, amount: a, sub: inc ? WEEKDAYS[wd] + ' after ' + (inc.name || 'paycheck') : undefined }));
+        });
       });
       return;
     }
@@ -2834,14 +2875,14 @@ function renderCardInputs(){
   const f = (c, field, extra) => `data-list="cards" data-id="${c.id}" data-field="${field}" ${extra || ''}`;
   body.innerHTML = cc.cards.length ? cc.cards.map(c => `
     <tr>
-      <td><input type="text" value="${escapeAttr(c.name)}" ${f(c, 'name')}></td>
-      <td class="col-amount"><input type="number" min="0" step="1" value="${c.limit}" ${f(c, 'limit')}></td>
-      <td class="col-amount"><input type="number" min="1" max="31" step="1" value="${c.statementDay}" ${f(c, 'statementDay')}></td>
-      <td class="col-amount"><input type="number" min="1" max="31" step="1" value="${c.dueDay}" ${f(c, 'dueDay')}></td>
-      <td class="col-amount"><input type="number" min="0" step="0.01" value="${c.stmtBalance}" ${f(c, 'stmtBalance')}></td>
-      <td class="col-amount"><input type="number" min="0" step="0.01" value="${c.owed}" ${f(c, 'owed')}></td>
-      <td class="col-amount"><input type="number" min="0" step="0.01" value="${c.currentBalance}" ${f(c, 'currentBalance')}></td>
-      <td style="text-align:center;"><input type="checkbox" ${c.payEach ? 'checked' : ''} ${f(c, 'payEach')} aria-label="Pay ${escapeAttr(c.name)} every paycheck"></td>
+      <td data-label="Card"><input type="text" value="${escapeAttr(c.name)}" ${f(c, 'name')}></td>
+      <td class="col-amount" data-label="Credit limit"><input type="number" min="0" step="1" value="${c.limit}" ${f(c, 'limit')}></td>
+      <td class="col-amount" data-label="Statement day"><input type="number" min="1" max="31" step="1" value="${c.statementDay}" ${f(c, 'statementDay')}></td>
+      <td class="col-amount" data-label="Due day"><input type="number" min="1" max="31" step="1" value="${c.dueDay}" ${f(c, 'dueDay')}></td>
+      <td class="col-amount" data-label="Last statement balance"><input type="number" min="0" step="0.01" value="${c.stmtBalance}" ${f(c, 'stmtBalance')}></td>
+      <td class="col-amount" data-label="Still owed from it"><input type="number" min="0" step="0.01" value="${c.owed}" ${f(c, 'owed')}></td>
+      <td class="col-amount" data-label="Current balance"><input type="number" min="0" step="0.01" value="${c.currentBalance}" ${f(c, 'currentBalance')}></td>
+      <td style="text-align:center;" data-label="Pay every paycheck"><input type="checkbox" ${c.payEach ? 'checked' : ''} ${f(c, 'payEach')} aria-label="Pay ${escapeAttr(c.name)} every paycheck"></td>
       <td><button class="remove-btn" data-remove-list="cards" data-remove-id="${c.id}" title="Remove card" aria-label="Remove card">×</button></td>
     </tr>`).join('')
     : '<tr class="empty-row"><td colspan="9">No cards yet. Add one below.</td></tr>';
@@ -2855,11 +2896,11 @@ function renderIncomeInputs(){
     const opts = Object.keys(INCOME_FREQ_LABEL).map(f => `<option value="${f}" ${i.frequency === f ? 'selected' : ''}>${INCOME_FREQ_LABEL[f]}</option>`).join('');
     return `
     <tr>
-      <td><input type="text" value="${escapeAttr(i.name)}" data-list="income" data-id="${i.id}" data-field="name"></td>
-      <td class="col-amount"><input type="number" min="0" step="0.01" value="${i.amount}" data-list="income" data-id="${i.id}" data-field="amount"></td>
-      <td><select data-list="income" data-id="${i.id}" data-field="frequency">${opts}</select></td>
-      <td><input type="date" value="${i.nextDate || ''}" data-list="income" data-id="${i.id}" data-field="nextDate"></td>
-      <td style="font-size:12.5px; color:var(--ink-soft); text-align:right; padding-right:10px;" data-calc="inc-month" data-id="${i.id}">${money(num(i.amount) * (MONTHLY_FACTOR[i.frequency] || 1))}</td>
+      <td data-label="Source"><input type="text" value="${escapeAttr(i.name)}" data-list="income" data-id="${i.id}" data-field="name"></td>
+      <td class="col-amount" data-label="Amount per paycheck"><input type="number" min="0" step="0.01" value="${i.amount}" data-list="income" data-id="${i.id}" data-field="amount"></td>
+      <td data-label="How often"><select data-list="income" data-id="${i.id}" data-field="frequency">${opts}</select></td>
+      <td data-label="Next pay date"><input type="date" value="${i.nextDate || ''}" data-list="income" data-id="${i.id}" data-field="nextDate"></td>
+      <td data-label="Per month" style="font-size:12.5px; color:var(--ink-soft); text-align:right; padding-right:10px;" data-calc="inc-month" data-id="${i.id}">${money(num(i.amount) * (MONTHLY_FACTOR[i.frequency] || 1))}</td>
       <td><button class="remove-btn" data-remove-list="income" data-remove-id="${i.id}" title="Remove income" aria-label="Remove income">×</button></td>
     </tr>`;
   }).join('')
@@ -2875,27 +2916,29 @@ function renderExpenseInputs(){
   const sd = (e, sp, field) => `data-list="expenses" data-id="${e.id}" data-split="${sp.id}" data-field="${field}"`;
   const splitDetail = (e) => {
     const splits = e.splits || [];
-    const rowsHtml = splits.map(sp => {
+    const items = splits.map((sp, idx) => {
       const afterPay = sp.when === 'afterPay';
-      const whenCell = afterPay
-        ? `<select ${sd(e, sp, 'weekday')} aria-label="Weekday">${WEEKDAYS.map((w, k) => `<option value="${k}" ${num(sp.weekday) === k ? 'selected' : ''}>${w}</option>`).join('')}</select>
-           <span class="split-word">after</span>
-           <select ${sd(e, sp, 'incomeId')} aria-label="Which paycheck">${incOptions(sp.incomeId)}</select>`
-        : `<span class="split-word">day</span><input type="number" min="1" max="31" step="1" value="${sp.day === '' || sp.day == null ? '' : sp.day}" ${sd(e, sp, 'day')} aria-label="Day of month" style="width:70px;">`;
-      return `<div class="split-line">
-        <input type="number" min="0" step="0.01" value="${sp.amount}" ${sd(e, sp, 'amount')} aria-label="Split amount" style="width:100px;">
-        <span class="split-word">on</span>
-        <select ${sd(e, sp, 'when')} aria-label="When"><option value="day" ${afterPay ? '' : 'selected'}>a day of the month</option><option value="afterPay" ${afterPay ? 'selected' : ''}>a weekday after paycheck</option></select>
-        ${whenCell}
-        <button class="remove-btn" data-remove-split="${sp.id}" data-remove-id="${e.id}" title="Remove this split" aria-label="Remove this split">\u00D7</button>
+      const detail = afterPay
+        ? `<label class="split-f"><span>Weekday</span><select ${sd(e, sp, 'weekday')}>${WEEKDAYS.map((w, k) => `<option value="${k}" ${num(sp.weekday) === k ? 'selected' : ''}>${w}</option>`).join('')}</select></label>
+           <label class="split-f"><span>After each pay date of</span><select ${sd(e, sp, 'incomeId')}>${incOptions((splitIncome(sp) || {}).id)}</select></label>`
+        : `<label class="split-f"><span>Day of the month</span><input type="number" min="1" max="31" step="1" value="${sp.day === '' || sp.day == null ? '' : sp.day}" ${sd(e, sp, 'day')}></label>`;
+      return `<div class="split-item">
+        <div class="split-num">${idx + 1}</div>
+        <div class="split-fields">
+          <label class="split-f"><span>Amount ($)</span><input type="number" min="0" step="0.01" value="${sp.amount}" ${sd(e, sp, 'amount')}></label>
+          <label class="split-f"><span>Spend it</span><select ${sd(e, sp, 'when')}><option value="afterPay" ${afterPay ? 'selected' : ''}>On a weekday after a paycheck</option><option value="day" ${afterPay ? '' : 'selected'}>On a day of the month</option></select></label>
+          ${detail}
+        </div>
+        <button class="remove-btn" data-remove-split="${sp.id}" data-remove-id="${e.id}" title="Remove this split" aria-label="Remove split ${idx + 1}">\u00D7</button>
+        <div class="split-preview" data-split-preview="${sp.id}"></div>
       </div>`;
     }).join('');
     return `<tr class="split-row"><td colspan="6">
       <div class="split-box">
-        <div class="split-title">Split <b>${escHtml(e.name || 'expense')}</b> into set amounts on set dates. While a split is set up, it replaces the Per month amount and Day above when the forecast runs.</div>
-        ${rowsHtml || '<div class="split-empty">No splits yet.</div>'}
+        <div class="split-title"><b>${escHtml(e.name || 'Expense')}</b>: choose exactly when this money is spent. The Per month amount and Day above are not used while splits are set.</div>
+        ${items || '<div class="split-empty">No splits yet.</div>'}
         <div class="split-foot">
-          <button class="btn ghost" data-add-split="${e.id}">+ Add split</button>
+          <button class="btn ghost" data-add-split="${e.id}">+ Add another split</button>
           <span class="split-sum" data-split-sum="${e.id}"></span>
         </div>
       </div></td></tr>`;
@@ -2904,11 +2947,11 @@ function renderExpenseInputs(){
     const n = (e.splits || []).length;
     return `
     <tr>
-      <td><input type="text" value="${escapeAttr(e.name)}" data-list="expenses" data-id="${e.id}" data-field="name"></td>
-      <td class="col-amount"><input type="number" min="0" step="0.01" value="${e.amount}" data-list="expenses" data-id="${e.id}" data-field="amount"></td>
-      <td class="col-amount"><input type="number" min="1" max="31" step="1" placeholder="any" value="${e.day === '' || e.day == null ? '' : e.day}" data-list="expenses" data-id="${e.id}" data-field="day"></td>
-      <td><select data-list="expenses" data-id="${e.id}" data-field="payWith">${payOptions(e.payWith)}</select></td>
-      <td><button class="btn ghost split-btn" data-toggle-split="${e.id}" aria-expanded="${ccSplitOpen.has(e.id) ? 'true' : 'false'}">${n ? 'Split (' + n + ')' : 'Split'}</button></td>
+      <td data-label="Expense"><input type="text" value="${escapeAttr(e.name)}" data-list="expenses" data-id="${e.id}" data-field="name"></td>
+      <td class="col-amount" data-label="Per month"><input type="number" min="0" step="0.01" value="${n ? r2(expMonthly(e)) : e.amount}" ${n ? 'disabled title="Worked out from the splits"' : ''} data-list="expenses" data-id="${e.id}" data-field="amount"></td>
+      <td class="col-amount" data-label="Day"><input type="number" min="1" max="31" step="1" placeholder="${n ? 'split' : 'any'}" value="${n || e.day === '' || e.day == null ? '' : e.day}" ${n ? 'disabled' : ''} data-list="expenses" data-id="${e.id}" data-field="day"></td>
+      <td data-label="Paid with"><select data-list="expenses" data-id="${e.id}" data-field="payWith">${payOptions(e.payWith)}</select></td>
+      <td data-label="Split"><button class="btn ghost split-btn" data-toggle-split="${e.id}" aria-expanded="${ccSplitOpen.has(e.id) ? 'true' : 'false'}">${n ? 'Split (' + n + ')' : 'Split'}</button></td>
       <td><button class="remove-btn" data-remove-list="expenses" data-remove-id="${e.id}" title="Remove expense" aria-label="Remove expense">\u00D7</button></td>
     </tr>${ccSplitOpen.has(e.id) ? splitDetail(e) : ''}`;
   }).join('')
@@ -2917,13 +2960,21 @@ function renderExpenseInputs(){
 }
 
 function updateSplitSums(){
+  const today = startOfDay(new Date());
   state.cc.expenses.forEach(e => {
     const el = document.querySelector(`[data-split-sum="${e.id}"]`);
     if(!el) return;
-    const m = expMonthly(e), budget = num(e.amount);
-    const off = Math.abs(m - budget) > 1;
-    el.textContent = 'Splits add up to about ' + money(m) + ' a month' + (off ? ' (your Per month budget says ' + money(budget) + ')' : '');
-    el.style.color = off ? 'var(--warn-ink)' : '';
+    const m = expMonthly(e);
+    const perYear = (e.splits || []).some(sp => sp.when === 'afterPay');
+    el.textContent = 'Adds up to about ' + money(m) + ' a month' + (perYear ? ' (paycheck splits repeat every pay date)' : '');
+    (e.splits || []).forEach(sp => {
+      const pv = document.querySelector(`[data-split-preview="${sp.id}"]`);
+      if(!pv) return;
+      const ds = splitDates(sp, today, addDays(today, 150)).slice(0, 4);
+      pv.innerHTML = ds.length
+        ? '<b>Next dates:</b> ' + ds.map(d => fmtDay(d)).join(' \u00B7 ')
+        : (sp.when === 'afterPay' ? 'Add an income with a next pay date to see dates.' : 'Enter a day from 1 to 31.');
+    });
   });
 }
 
@@ -2990,11 +3041,13 @@ function onCCInput(e){
     else sp[field] = t.value;
     markCCEdited();
     if(field === 'when' && e.type === 'change'){
-      if(sp.when === 'afterPay'){ if(sp.weekday === undefined || sp.weekday === '') sp.weekday = 4; if(!sp.incomeId && state.cc.income[0]) sp.incomeId = state.cc.income[0].id; }
+      if(sp.when === 'afterPay'){ if(sp.weekday === undefined || sp.weekday === '') sp.weekday = 4; if(!sp.incomeId && regularIncome()) sp.incomeId = regularIncome().id; }
       renderExpenseInputs();
     }
     updateSplitSums();
     updateCCHints();
+    const pm = document.querySelector(`input[data-list="expenses"][data-id="${item.id}"][data-field="amount"]`);
+    if(pm && pm.disabled) pm.value = r2(expMonthly(item));
     renderCardOutputs();
     scheduleSave();
     return;
@@ -3017,7 +3070,7 @@ function onCCClick(e){
       ccSplitOpen.add(id);
       const x = state.cc.expenses.find(z => z.id === id);
       if(x && (!x.splits || !x.splits.length)){
-        const inc = state.cc.income[0];
+        const inc = regularIncome();
         const perMonth = inc ? (MONTHLY_FACTOR[inc.frequency] || 1) : 1;
         x.splits = [ { id: newId(), amount: r2(num(x.amount) / perMonth), when: inc ? 'afterPay' : 'day', day: 1, weekday: 4, incomeId: inc ? inc.id : '' } ];
         markCCEdited(); scheduleSave();
@@ -3030,7 +3083,7 @@ function onCCClick(e){
   if(ad){
     const x = state.cc.expenses.find(z => z.id === ad.dataset.addSplit);
     if(x){
-      const inc = state.cc.income[0];
+      const inc = regularIncome();
       (x.splits = x.splits || []).push({ id: newId(), amount: 0, when: inc ? 'afterPay' : 'day', day: 1, weekday: 4, incomeId: inc ? inc.id : '' });
       markCCEdited(); refreshCCAll(); scheduleSave();
     }
