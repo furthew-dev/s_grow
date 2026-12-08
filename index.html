@@ -1315,6 +1315,79 @@ tr.row-dragging{ background: color-mix(in srgb, var(--gold, #b4540a) 18%, var(--
 .sync-chip{ padding: 3px 10px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--c-escrow) 55%, transparent); background: transparent; color: var(--c-escrow); font-family: var(--font-body); font-size: 12px; font-weight: 700; cursor: pointer; }
 .sync-chip:hover{ background: color-mix(in srgb, var(--c-escrow) 14%, transparent); }
 @media (max-width: 860px){ .sort-hint{ margin-left: 0; flex-basis: 100%; } }
+
+/* phone: compact list, item details screen */
+.pg-compact{ display: none; }
+.pgd[hidden]{ display: none; }
+.pgd{ position: fixed; inset: 0; z-index: 900; isolation: isolate; --rc: var(--ink); }
+.pgd.pg-t-escrow, .pg-ci.pg-t-escrow{ --rc: var(--c-escrow); } .pgd.pg-t-cardPay, .pg-ci.pg-t-cardPay{ --rc: var(--c-pay); }
+.pgd.pg-t-cardUse, .pg-ci.pg-t-cardUse{ --rc: var(--c-use); } .pgd.pg-t-bill, .pg-ci.pg-t-bill{ --rc: var(--c-bill); }
+.pgd.pg-t-other, .pg-ci.pg-t-other, .pgd.pg-t-fromSavings, .pg-ci.pg-t-fromSavings{ --rc: var(--c-other); }
+.pgd.pg-t-fromEscrow, .pg-ci.pg-t-fromEscrow{ --rc: var(--c-escrow); }
+.pgd-backdrop{ position: absolute; inset: 0; background: rgba(10,18,14,.45); opacity: 0; transition: opacity .28s; }
+.pgd.open .pgd-backdrop{ opacity: 1; }
+.pgd-panel{ position: absolute; top: 0; right: 0; bottom: 0; width: min(540px, 100vw); display: flex; flex-direction: column; background: color-mix(in srgb, var(--paper-panel, #fff) 96%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: -14px 0 40px rgba(0,0,0,.28); border-left: 1px solid var(--glass-edge, var(--rule)); transform: translateX(104%); transition: transform .3s cubic-bezier(.22,.8,.3,1); color: var(--ink); }
+.pgd.open .pgd-panel{ transform: translateX(0); }
+.pgd-head{ display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 3px solid var(--rc); background: color-mix(in srgb, var(--rc) 10%, transparent); }
+.pgd-back{ flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--glass-edge, var(--rule)); background: var(--glass-strong, transparent); font-size: 26px; line-height: 1; cursor: pointer; color: var(--ink); }
+.pgd-title{ flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pgd-title b{ font-size: 17px; color: var(--rc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pgd-title small{ font-size: 12.5px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pgd-nav{ flex: 0 0 auto; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-soft); }
+.pgd-nav button{ width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--glass-edge, var(--rule)); background: var(--glass-strong, transparent); cursor: pointer; font-size: 12px; color: var(--ink); }
+.pgd-nav button:disabled{ opacity: .35; cursor: default; }
+.pgd-body{ flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 14px 14px 22px; display: flex; flex-direction: column; gap: 12px; }
+.pgd-body.nav-next{ animation: pgdNext .28s ease both; } .pgd-body.nav-prev{ animation: pgdPrev .28s ease both; }
+@keyframes pgdNext{ from{ opacity: 0; transform: translateY(34px); } to{ opacity: 1; transform: none; } }
+@keyframes pgdPrev{ from{ opacity: 0; transform: translateY(-34px); } to{ opacity: 1; transform: none; } }
+.pgd-hint{ padding: 8px 14px calc(8px + env(safe-area-inset-bottom)); font-size: 11.5px; color: var(--ink-soft); text-align: center; border-top: 1px solid var(--rule); }
+.pgd-card, .pgd-unit{ border-radius: 16px; padding: 12px; background: var(--glass-strong, transparent); border: 1px solid var(--glass-edge, var(--rule)); box-shadow: var(--glass-shadow, none); }
+.pgd-card{ display: flex; flex-direction: column; gap: 10px; border-left: 5px solid var(--rc); }
+.pgd-f{ display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+.pgd-f input, .pgd-f select{ font-size: 16px; }
+.pgd-two{ display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pgd-effect, .pgd-note{ font-size: 12.5px; color: var(--ink-soft); line-height: 1.4; }
+.pgd-sec{ font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--rc); margin: 4px 2px -4px; }
+.pgd-unit{ display: flex; flex-direction: column; gap: 8px; }
+.pgd-unit.is-sub{ border-left: 4px dashed var(--c-use); }
+.pgd-sub-head{ display: grid; grid-template-columns: 1fr 104px auto; gap: 8px; align-items: end; }
+.pgd-mini{ display: flex; flex-direction: column; gap: 3px; font-size: 11px; font-weight: 600; color: var(--ink-soft); }
+.pgd-figs{ display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--ink-soft); }
+.pgd-figs b{ color: var(--ink); }
+.pgd-left.under{ color: var(--c-pay); font-weight: 700; margin-left: auto; } .pgd-left.over{ color: var(--c-bill); font-weight: 700; margin-left: auto; }
+.pgd-bar{ height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--rule) 55%, transparent); overflow: hidden; }
+.pgd-bar i{ display: block; height: 100%; width: 0; border-radius: 999px; background: var(--rc); transition: width .35s ease; }
+.pgd-bar i.full{ background: var(--c-use); } .pgd-bar i.over{ background: var(--c-bill); }
+.pgd-tx-list{ display: flex; flex-direction: column; gap: 8px; }
+.pgd-tx{ display: grid; grid-template-columns: 128px 1fr 92px auto; gap: 6px; align-items: center; }
+.pgd-tx input{ font-size: 15px; min-width: 0; }
+.pgd-wide{ align-self: flex-start; margin-top: 0; }
+.pgd-del{ align-self: center; margin-top: 6px; color: var(--c-bill); border-color: color-mix(in srgb, var(--c-bill) 50%, transparent); }
+body.pgd-lock{ overflow: hidden; }
+.pg-open-btn{ flex: 0 0 auto; width: 28px; height: 30px; border-radius: 9px; border: 1px solid var(--glass-edge, var(--rule)); background: transparent; color: var(--ink-soft); font-size: 18px; line-height: 1; cursor: pointer; }
+.pg-open-btn:hover{ background: color-mix(in srgb, var(--rule) 45%, transparent); color: var(--ink); }
+.pg-ci{ display: flex; align-items: center; gap: 4px; padding: 4px 8px 4px 0; margin: 0 0 8px; border-radius: 16px; background: var(--glass-strong, transparent); border: 1px solid var(--glass-edge, var(--rule)); border-left: 5px solid var(--rc, var(--rule)); box-shadow: var(--glass-shadow, none); }
+.pg-ci.row-dragging{ background: color-mix(in srgb, var(--gold, #b4540a) 18%, var(--paper, #fff)); }
+.pg-ci-main{ flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 6px 10px 12px; border: 0; background: transparent; font-family: var(--font-body); color: var(--ink); text-align: left; cursor: pointer; }
+.pg-ci-ico{ flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; background: color-mix(in srgb, var(--rc) 14%, transparent); }
+.pg-ci-txt{ flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pg-ci-txt b{ font-size: 14.5px; color: var(--rc); }
+.pg-ci-txt small{ font-size: 12.5px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1em; }
+.pg-ci-amt{ font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums; }
+.pg-ci-chev{ font-size: 22px; color: var(--ink-soft); }
+.pg-ci-empty{ padding: 14px; font-size: 13px; color: var(--ink-soft); }
+.pg-compact{ padding: 4px 14px 0; }
+@media (max-width: 860px){
+  .pg-compact{ display: block; }
+  #tab-plans .pg-table-wrap{ display: none; }
+  .pgd-panel{ width: 100vw; border-left: 0; }
+  .pgd-tx{ grid-template-columns: 1fr 1fr auto; }
+  .pgd-tx input[type=text]{ grid-column: 1 / -1; grid-row: 2; }
+  .pgd-tx input[type=date]{ grid-column: 1; grid-row: 1; }
+  .pgd-tx input[type=number]{ grid-column: 2; grid-row: 1; }
+  .pgd-tx .remove-btn{ grid-column: 3; grid-row: 1; }
+}
+@media (prefers-reduced-motion: reduce){ .pgd-panel, .pgd-backdrop{ transition: none; } .pgd-body.nav-next, .pgd-body.nav-prev{ animation: none; } }
 </style>
 </head>
 <body>
@@ -2754,7 +2827,7 @@ function escHtml(s){
 }
 function ccAll(){
   const cc = state.cc;
-  return cc ? [...(state.alchemy||[]), ...(cc.cards||[]), ...(cc.income||[]), ...(cc.expenses||[]), ...(cc.expenses||[]).flatMap(x => x.splits || []), ...((state.budget && state.budget.plans) || []).flatMap(p => [p, ...(p.income || []), ...(p.lines || []), ...(p.lines || []).flatMap(l => l.subs || [])])] : [];
+  return cc ? [...(state.alchemy||[]), ...(cc.cards||[]), ...(cc.income||[]), ...(cc.expenses||[]), ...(cc.expenses||[]).flatMap(x => x.splits || []), ...((state.budget && state.budget.plans) || []).flatMap(p => [p, ...(p.income || []), ...(p.lines || []), ...(p.lines || []).flatMap(l => l.subs || []), ...(p.lines || []).flatMap(l => [...(l.txns || []), ...(l.subs || []).flatMap(x => x.txns || [])])])] : [];
 }
 function r2(n){ return Math.round(n * 100) / 100; }
 const WEEKDAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -3958,7 +4031,7 @@ function endDrag(cancel){
 document.addEventListener('pointerdown', (e) => {
   const g = e.target.closest && e.target.closest('.grip'); if(!g) return;
   if(e.pointerType === 'mouse' && e.button !== 0) return;
-  const row = g.closest('tr[data-rid]'); if(!row) return;
+  const row = g.closest('[data-rid]'); if(!row) return;
   e.preventDefault();
   dragPending = { kind: g.dataset.grip, row, tb: row.parentElement, pid: e.pointerId, y: e.clientY, timer: 0 };
   if(e.pointerType === 'mouse') beginDrag();
@@ -4018,6 +4091,248 @@ function syncToEscrow(id){
   });
   if(list.length){ renderItems(); recalcAndRender(); renderAlchemy(); scheduleSave(); }
 }
+
+/* ---------- item details screen (swipe in, swipe up/down for next/previous) and transactions ---------- */
+
+const PG_ICON_DEFAULT = { escrow: '🏦', cardPay: '💳', cardUse: '🛍️', bill: '🧾', fromSavings: '💰', fromEscrow: '🏦', other: '⭐' };
+let pgDetailId = '', pgDetailOpener = null, pgDetailTimer = 0;
+function pgIsMobile(){ return window.matchMedia('(max-width: 860px)').matches; }
+function sumTxns(x){ return r2((x.txns || []).reduce((t, y) => t + num(y.amount), 0)); }
+function syncActuals(l){
+  if(Array.isArray(l.subs) && l.subs.length){
+    l.subs.forEach(x => { if(x.txns && x.txns.length) x.actual = sumTxns(x); });
+    syncLineFromSubs(l);
+  }else if(l.txns && l.txns.length) l.actual = sumTxns(l);
+}
+function txNoun(l){ return l.type === 'cardUse' ? 'Charged' : (l.type === 'cardPay' ? 'Paid' : 'Spent'); }
+function compactWhat(l){
+  const t = PLAN_TYPES[l.type] || PLAN_TYPES.other;
+  if(t.hasCard){
+    const c = cardById(l.cardId), n = c ? (c.name || 'Card') : 'Pick a card';
+    const k = (l.subs || []).length;
+    return n + (k ? ' · ' + k + ' item' + (k === 1 ? '' : 's') : '');
+  }
+  return l.label || '';
+}
+function compactListHtml(plan){
+  if(!plan.lines.length) return '<div class="pg-ci-empty">Nothing planned yet. Use the buttons below to add what this paycheck should cover.</div>';
+  return plan.lines.map(l => {
+    const t = PLAN_TYPES[l.type] || PLAN_TYPES.other;
+    return `<div class="pg-ci pg-t-${l.type}" data-rid="${l.id}">
+      <button type="button" class="pg-ci-main" data-pg-open="${l.id}" aria-label="Open ${escapeAttr(t.label)} details">
+        <span class="pg-ci-ico">${l.icon || PG_ICON_DEFAULT[l.type] || '⭐'}</span>
+        <span class="pg-ci-txt"><b>${t.label}</b><small data-pg-ci-what="${l.id}">${escHtml(compactWhat(l))}</small></span>
+        <span class="pg-ci-amt" data-pg-ci-amt="${l.id}">${money(num(l.amount))}</span>
+        <span class="pg-ci-chev" aria-hidden="true">›</span>
+      </button>${gripHtml('line')}</div>`;
+  }).join('');
+}
+function updateCompact(plan){
+  plan.lines.forEach(l => {
+    const a = document.querySelector(`[data-pg-ci-amt="${l.id}"]`); if(a) a.textContent = money(num(l.amount));
+    const w = document.querySelector(`[data-pg-ci-what="${l.id}"]`); if(w) w.textContent = compactWhat(l);
+  });
+}
+function pgDetailEl(){
+  let ov = document.getElementById('pgDetail');
+  if(ov) return ov;
+  ov = document.createElement('div');
+  ov.id = 'pgDetail'; ov.className = 'pgd tab-pane'; ov.hidden = true;
+  ov.innerHTML = `<div class="pgd-backdrop" data-pgd-close="1"></div>
+    <section class="pgd-panel" role="dialog" aria-modal="true" aria-label="Item details">
+      <header class="pgd-head">
+        <button type="button" class="pgd-back" data-pgd-close="1" aria-label="Back to the plan">‹</button>
+        <div class="pgd-title"><b id="pgdTitle"></b><small id="pgdSub"></small></div>
+        <div class="pgd-nav"><button type="button" data-pgd-nav="-1" aria-label="Previous item">▲</button><span id="pgdPos"></span><button type="button" data-pgd-nav="1" aria-label="Next item">▼</button></div>
+      </header>
+      <div class="pgd-body" id="pgdBody"></div>
+      <div class="pgd-hint">Swipe up or down for the next or previous item. Swipe right to go back.</div>
+    </section>`;
+  document.body.appendChild(ov);
+  ov.addEventListener('input', onPlansInput);
+  ov.addEventListener('change', onPlansInput);
+  ov.addEventListener('click', onPgDetailClick);
+  let st = null;
+  ov.addEventListener('touchstart', (e) => {
+    if(e.touches.length !== 1){ st = null; return; }
+    const t = e.touches[0], body = document.getElementById('pgdBody');
+    st = { x: t.clientX, y: t.clientY, at: Date.now(), ctl: !!e.target.closest('input, select, textarea, button, .ico-pop'),
+      top: body.scrollTop <= 1, bottom: body.scrollTop + body.clientHeight >= body.scrollHeight - 3 };
+  }, { passive: true });
+  ov.addEventListener('touchend', (e) => {
+    if(!st || st.ctl){ st = null; return; }
+    const t = e.changedTouches[0], dx = t.clientX - st.x, dy = t.clientY - st.y, quick = Date.now() - st.at < 800;
+    const s = st; st = null;
+    if(!quick) return;
+    if(dx > 90 && dx > Math.abs(dy) * 1.6){ closePgDetail(); return; }
+    if(Math.abs(dy) > 70 && Math.abs(dy) > Math.abs(dx) * 1.6){
+      if(dy < 0 && s.bottom) pgNavDetail(1);
+      else if(dy > 0 && s.top) pgNavDetail(-1);
+    }
+  }, { passive: true });
+  return ov;
+}
+function pgUnitHtml(l, u, isSub){
+  const noun = txNoun(l);
+  const rows = (u.txns || []).map(x => {
+    const at = `data-dt-tx="${x.id}" data-unit="${u.id}" data-line="${l.id}"`;
+    return `<div class="pgd-tx">
+      <input type="date" value="${x.date || ''}" ${at} data-field="date" aria-label="Date">
+      <input type="text" placeholder="Note (optional)" value="${escapeAttr(x.label)}" ${at} data-field="label" aria-label="Note">
+      <input type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="${x.amount === '' || x.amount == null ? '' : x.amount}" ${at} data-field="amount" aria-label="Amount">
+      <button type="button" class="remove-btn" data-dt-rm-tx="${x.id}" data-unit="${u.id}" data-line="${l.id}" aria-label="Remove transaction">×</button>
+    </div>`;
+  }).join('');
+  const head = isSub ? `<div class="pgd-sub-head"><div class="pg-what">${icoBtn('sub', u.id, l.id, u.icon)}<div class="pg-what-main"><input type="text" placeholder="e.g. Groceries" value="${escapeAttr(u.label)}" data-pg-sub="${u.id}" data-of="${l.id}" data-field="label" aria-label="What it's for"></div></div>
+      <label class="pgd-mini">Planned ($)<input type="number" min="0" step="0.01" inputmode="decimal" value="${u.amount}" data-pg-sub="${u.id}" data-of="${l.id}" data-field="amount"></label>
+      <button type="button" class="remove-btn" data-pg-rm-sub="${u.id}" data-of="${l.id}" aria-label="Remove this item">×</button></div>` : '';
+  return `<div class="pgd-unit ${isSub ? 'is-sub' : ''}">
+    ${head}
+    <div class="pgd-figs"><span>Planned <b data-dt-planned="${u.id}"></b></span><span>${noun} <b data-dt-spent="${u.id}"></b></span><span class="pgd-left" data-dt-left="${u.id}"></span></div>
+    <div class="pgd-bar"><i data-dt-bar="${u.id}"></i></div>
+    <div class="pgd-tx-list">${rows}</div>
+    <button type="button" class="pg-sub-add" data-dt-add-tx="${u.id}" data-line="${l.id}">+ Add a transaction${(u.txns || []).length ? '' : ' (' + noun.toLowerCase() + ' amount)'}</button>
+  </div>`;
+}
+function pgDetailBodyHtml(plan, l){
+  const t = PLAN_TYPES[l.type] || PLAN_TYPES.other;
+  const hasSubs = l.type === 'cardUse' && (l.subs || []).length > 0;
+  const cardOpts = state.cc.cards.map(c => `<option value="${c.id}" ${l.cardId === c.id ? 'selected' : ''}>${escHtml(c.name || 'Card')}</option>`).join('');
+  const typeOpts = Object.keys(PLAN_TYPES).map(k => `<option value="${k}" ${l.type === k ? 'selected' : ''}>${PLAN_TYPES[k].label}</option>`).join('');
+  const li = (f) => `data-pg-line="${l.id}" data-field="${f}"`;
+  const effect = {
+    cardUse: 'A purchase on the card. It raises the card balance and no cash leaves checking now.',
+    cardPay: 'A payment from checking to the card. It lowers the card balance.',
+    fromSavings: 'Paid out of your savings, so it does not come out of this paycheck.',
+    fromEscrow: 'Paid out of your escrow savings, so it does not come out of this paycheck.'
+  }[l.type] || 'Money that leaves checking.';
+  const whatMain = t.hasCard ? `<select ${li('cardId')} aria-label="Card">${cardOpts}</select>` : `<input type="text" placeholder="${l.type === 'other' ? 'e.g. Savings, gas, fun money' : 'e.g. Rent'}" value="${escapeAttr(l.label)}" ${li('label')} aria-label="What it is">`;
+  let html = `<div class="pgd-card pg-t-${l.type}">
+    <label class="pgd-f">Type<select ${li('type')}>${typeOpts}</select></label>
+    <div class="pgd-f">${t.hasCard ? 'Card' : 'What it is'}<div class="pg-what">${icoBtn('line', l.id, '', l.icon)}<div class="pg-what-main">${whatMain}</div></div></div>
+    <div class="pgd-two">
+      <label class="pgd-f">Planned ($)<input type="number" min="0" step="0.01" inputmode="decimal" value="${l.amount}" ${li('amount')} ${hasSubs ? 'disabled' : ''}></label>
+      <label class="pgd-f">${l.type === 'cardPay' ? 'Pay by' : 'Date (optional)'}<input type="date" value="${l.date || ''}" ${li('date')}></label>
+    </div>
+    <div class="pgd-effect">${escHtml(effect)}</div>
+    ${hasSubs ? '<div class="pgd-note">The planned amount adds up from the items below.</div>' : ''}
+  </div>`;
+  if(hasSubs){
+    html += '<div class="pgd-sec">What this card spending is for</div>';
+    html += l.subs.map(x => pgUnitHtml(l, x, true)).join('');
+    html += `<button type="button" class="pg-sub-add pgd-wide" data-pg-add-sub="${l.id}">+ Add another item</button>`;
+  }else{
+    html += `<div class="pgd-sec">${txNoun(l) === 'Charged' ? 'Charges' : (txNoun(l) === 'Paid' ? 'Payments' : 'Transactions')}</div>`;
+    html += pgUnitHtml(l, l, false);
+    if(l.type === 'cardUse') html += `<button type="button" class="pg-sub-add pgd-wide" data-pg-add-sub="${l.id}" title="Split this spending into things like Groceries or Electric bill">+ Break into items (groceries, bills...)</button>`;
+  }
+  html += `<button type="button" class="btn ghost pgd-del" data-pg-rm-line="${l.id}">Remove this item</button>`;
+  return html;
+}
+function renderPgDetail(animDir){
+  const ov = pgDetailEl(), plan = selectedPlan();
+  const l = plan && plan.lines.find(x => x.id === pgDetailId);
+  if(!l){ closePgDetail(); return; }
+  const t = PLAN_TYPES[l.type] || PLAN_TYPES.other, i = plan.lines.indexOf(l);
+  const body = document.getElementById('pgdBody'), keep = body.scrollTop;
+  ov.className = 'pgd tab-pane pg-t-' + l.type + (ov.classList.contains('open') ? ' open' : '');
+  document.getElementById('pgdTitle').textContent = (l.icon || PG_ICON_DEFAULT[l.type] || '') + '  ' + t.label;
+  document.getElementById('pgdSub').textContent = compactWhat(l);
+  document.getElementById('pgdPos').textContent = (i + 1) + ' of ' + plan.lines.length;
+  ov.querySelector('[data-pgd-nav="-1"]').disabled = i <= 0;
+  ov.querySelector('[data-pgd-nav="1"]').disabled = i >= plan.lines.length - 1;
+  body.innerHTML = pgDetailBodyHtml(plan, l);
+  body.classList.remove('nav-next', 'nav-prev');
+  if(animDir){ void body.offsetWidth; body.classList.add(animDir > 0 ? 'nav-next' : 'nav-prev'); body.scrollTop = 0; }
+  else body.scrollTop = keep;
+  updateDetailDerived();
+}
+function updateDetailDerived(){
+  const plan = selectedPlan(); if(!plan || !pgDetailId) return;
+  const l = plan.lines.find(x => x.id === pgDetailId); if(!l) return;
+  const units = (l.type === 'cardUse' && (l.subs || []).length) ? l.subs : [l];
+  units.forEach(u => {
+    const planned = num(u.amount), spent = (u.txns && u.txns.length) ? sumTxns(u) : (hasActual(u) ? num(u.actual) : 0);
+    const set = (k, v) => { const el = document.querySelector(`[data-dt-${k}="${u.id}"]`); if(el) el.textContent = v; return el; };
+    set('planned', money(planned)); set('spent', money(spent));
+    const left = planned - spent, le = set('left', spent > 0 || planned > 0 ? (left >= 0 ? money(left) + ' left' : money(-left) + ' over') : '');
+    if(le) le.className = 'pgd-left ' + (left < -0.005 ? 'over' : 'under');
+    const bar = document.querySelector(`[data-dt-bar="${u.id}"]`);
+    if(bar){ const pct = planned > 0 ? Math.min(100, spent / planned * 100) : (spent > 0 ? 100 : 0); bar.style.width = pct + '%'; bar.className = spent > planned + 0.005 ? 'over' : (pct >= 99.5 ? 'full' : ''); }
+  });
+  const top = document.querySelector(`#pgdBody [data-pg-line="${l.id}"][data-field="amount"]`);
+  if(top && top.disabled) top.value = l.amount;
+  document.getElementById('pgdSub').textContent = compactWhat(l);
+}
+function openPgDetail(id, opener){
+  const ov = pgDetailEl();
+  pgDetailId = id; pgDetailOpener = opener || document.activeElement;
+  clearTimeout(pgDetailTimer);
+  ov.hidden = false; renderPgDetail(0);
+  void ov.offsetWidth; ov.classList.add('open');
+  document.body.classList.add('pgd-lock');
+  try{ if(!(history.state && history.state.pgd)) history.pushState({ pgd: 1 }, ''); }catch(_){}
+  const back = ov.querySelector('.pgd-back'); if(back) back.focus({ preventScroll: true });
+}
+function closePgDetail(fromPop){
+  const ov = document.getElementById('pgDetail');
+  if(!ov || ov.hidden){ pgDetailId = ''; return; }
+  pgDetailId = '';
+  ov.classList.remove('open');
+  document.body.classList.remove('pgd-lock');
+  pgDetailTimer = setTimeout(() => { ov.hidden = true; }, 300);
+  if(fromPop !== true){ try{ if(history.state && history.state.pgd) history.back(); }catch(_){} }
+  if(pgDetailOpener && pgDetailOpener.isConnected){ try{ pgDetailOpener.focus({ preventScroll: true }); }catch(_){} }
+  pgDetailOpener = null;
+}
+function pgNavDetail(dir){
+  const plan = selectedPlan(); if(!plan || !pgDetailId) return;
+  const i = plan.lines.findIndex(x => x.id === pgDetailId), n = i + dir;
+  if(n < 0 || n >= plan.lines.length) return;
+  pgDetailId = plan.lines[n].id; renderPgDetail(dir);
+}
+function pgUnitOf(lineId, unitId){
+  const plan = selectedPlan(); const l = plan && plan.lines.find(x => x.id === lineId); if(!l) return {};
+  return { l, u: unitId === l.id ? l : (l.subs || []).find(x => x.id === unitId) };
+}
+function onPgDetailClick(e){
+  const q = (s) => e.target.closest(s); let b;
+  if(q('[data-pgd-close]')){ closePgDetail(); return; }
+  if((b = q('[data-pgd-nav]'))){ pgNavDetail(parseInt(b.dataset.pgdNav, 10)); return; }
+  if((b = q('[data-dt-add-tx]'))){
+    const { l, u } = pgUnitOf(b.dataset.line, b.dataset.dtAddTx); if(!u) return;
+    if(!Array.isArray(u.txns)) u.txns = [];
+    if(!u.txns.length && hasActual(u)) u.txns.push({ id: newId(), label: 'Earlier total', amount: num(u.actual), date: '' });
+    const tx = { id: newId(), label: '', amount: '', date: formatDateInput(startOfDay(new Date())) };
+    u.txns.push(tx); syncActuals(l);
+    renderPlanEditor(); scheduleSave();
+    const el = document.querySelector(`#pgdBody [data-dt-tx="${tx.id}"][data-field="amount"]`); if(el) el.focus();
+    return;
+  }
+  if((b = q('[data-dt-rm-tx]'))){
+    const { l, u } = pgUnitOf(b.dataset.line, b.dataset.unit); if(!u) return;
+    u.txns = (u.txns || []).filter(x => x.id !== b.dataset.dtRmTx);
+    if(!u.txns.length) u.actual = '';
+    syncActuals(l); renderPlanEditor(); scheduleSave(); return;
+  }
+  onPlansClick(e);
+}
+function onPgTxInput(t){
+  const { l, u } = pgUnitOf(t.dataset.line, t.dataset.unit); if(!u) return;
+  const tx = (u.txns || []).find(x => x.id === t.dataset.dtTx); if(!tx) return;
+  const f = t.dataset.field;
+  tx[f] = t.type === 'number' ? (t.value === '' ? '' : parseFloat(t.value)) : t.value;
+  syncActuals(l);
+  const tableAct = document.querySelector(`[data-pg-line="${l.id}"][data-field="actual"]`); if(tableAct) tableAct.value = l.actual === '' ? '' : l.actual;
+  updatePlanDerived(); scheduleSave();
+}
+document.addEventListener('keydown', (e) => {
+  if(!pgDetailId) return;
+  const pop = document.getElementById('icoPop');
+  if(e.key === 'Escape' && !(pop && !pop.hidden)){ closePgDetail(); return; }
+  if((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !e.target.closest('input, select, textarea')){ e.preventDefault(); pgNavDetail(e.key === 'ArrowDown' ? 1 : -1); }
+});
+window.addEventListener('popstate', () => { if(pgDetailId) closePgDetail(true); });
 
 /* ---------- Alchemy: recurring bills that fill each plan ---------- */
 
@@ -4334,15 +4649,15 @@ function renderPlanEditor(){
       <td class="col-amount" data-label="Planned ($)"><input type="number" min="0" step="0.01" value="${l.amount}" ${li(l, 'amount')} ${hasSubs ? 'disabled title="Adds up from the items listed below"' : ''}></td>
       <td data-label="Effect">${fxChip(l)}</td>
       <td data-label="${l.type === 'cardPay' ? 'Pay by' : 'Date'}"><input type="date" title="${dateTitle}" value="${l.date || ''}" ${li(l, 'date')}></td>
-      <td class="col-amount" data-label="${l.type === 'cardUse' ? 'Charged so far ($)' : 'Spent so far ($)'}"><input type="number" min="0" step="0.01" placeholder="-" value="${l.actual === '' || l.actual == null ? '' : l.actual}" ${li(l, 'actual')} ${hasSubs ? 'disabled title="Adds up from the items listed below"' : ''}></td>
+      <td class="col-amount" data-label="${l.type === 'cardUse' ? 'Charged so far ($)' : 'Spent so far ($)'}"><input type="number" min="0" step="0.01" placeholder="-" value="${l.actual === '' || l.actual == null ? '' : l.actual}" ${li(l, 'actual')} ${hasSubs ? 'disabled title="Adds up from the items listed below"' : ((l.txns || []).length ? 'disabled title="Adds up from the transactions in Details"' : '')}></td>
       <td data-label="Left" class="pg-left" data-pg-left="${l.id}"></td>
-      <td><div class="end-cell">${gripHtml('line')}<button class="remove-btn" data-pg-rm-line="${l.id}" title="Remove" aria-label="Remove line">\u00D7</button></div></td>
+      <td><div class="end-cell">${gripHtml('line')}<button type="button" class="pg-open-btn" data-pg-open="${l.id}" title="Open details and transactions" aria-label="Open details">\u203A</button><button class="remove-btn" data-pg-rm-line="${l.id}" title="Remove" aria-label="Remove line">\u00D7</button></div></td>
     </tr>` + (subsOpen ? l.subs.map(x => `<tr class="pg-row pg-sub-row pg-t-cardUse">
       <td class="pg-sub-mark" aria-hidden="true">\u21B3</td>
       <td data-label="What it's for"><div class="pg-what">${icoBtn('sub', x.id, l.id, x.icon)}<div class="pg-what-main"><input type="text" placeholder="e.g. Electric bill" value="${escapeAttr(x.label)}" data-pg-sub="${x.id}" data-of="${l.id}" data-field="label"></div></div></td>
       <td class="col-amount" data-label="Planned ($)"><input type="number" min="0" step="0.01" value="${x.amount}" data-pg-sub="${x.id}" data-of="${l.id}" data-field="amount"></td>
       <td class="pg-sub-gap"></td><td class="pg-sub-gap"></td>
-      <td class="col-amount" data-label="Charged so far ($)"><input type="number" min="0" step="0.01" placeholder="-" value="${x.actual === '' || x.actual == null ? '' : x.actual}" data-pg-sub="${x.id}" data-of="${l.id}" data-field="actual"></td>
+      <td class="col-amount" data-label="Charged so far ($)"><input type="number" min="0" step="0.01" placeholder="-" value="${x.actual === '' || x.actual == null ? '' : x.actual}" data-pg-sub="${x.id}" data-of="${l.id}" data-field="actual" ${(x.txns || []).length ? 'disabled title="Adds up from the transactions in Details"' : ''}></td>
       <td data-label="Left" class="pg-left" data-pg-left="${x.id}"></td>
       <td><button class="remove-btn" data-pg-rm-sub="${x.id}" data-of="${l.id}" title="Remove" aria-label="Remove item">\u00D7</button></td>
     </tr>`).join('') + `<tr class="pg-row pg-sub-row pg-sub-foot pg-t-cardUse"><td></td><td colspan="7"><button class="pg-sub-add" data-pg-add-sub="${l.id}">+ Add another item for ${escHtml((cardById(l.cardId) || {}).name || 'this card')}</button></td></tr>` : '');
@@ -4390,12 +4705,13 @@ function renderPlanEditor(){
       <div class="pg-subhead">2. Where it goes</div>
       <div class="pg-help">Add each item and the amount you plan to set aside. Later, type what you really spent in <b>Spent so far</b> to see if you stayed on plan. <b>Card spending</b> is money you plan to charge to a card, so it isn't taken from this paycheck. It will need a card payment in a later paycheck.</div>
       <div class="sort-tools"><span>Auto sort:</span><button type="button" class="btn ghost sm" data-pg-sort="date">By date</button><button type="button" class="btn ghost sm" data-pg-sort="type">By type</button><span class="sort-hint">or drag the ⋮⋮ handle to rearrange</span></div>
-      <div class="table-scroll-x"><table class="items-table stack-table" style="min-width:1020px;">
+      <div class="table-scroll-x pg-table-wrap"><table class="items-table stack-table" style="min-width:1020px;">
         <thead><tr>
           <th style="width:13%">Type</th><th style="width:17%">What</th><th style="width:11%">Planned ($)</th>
-          <th style="width:15%">Effect</th><th style="width:14%">Date / pay by</th><th style="width:12%">Spent so far ($)</th><th style="width:9%">Left</th><th style="width:8%"></th>
+          <th style="width:13%">Effect</th><th style="width:14%">Date / pay by</th><th style="width:12%">Spent so far ($)</th><th style="width:9%">Left</th><th style="width:10%"></th>
         </tr></thead>
         <tbody>${lineRows}</tbody></table></div>
+      <div class="pg-compact" id="pgCompact">${compactListHtml(plan)}</div>
       <div class="pg-actions">
         <button class="btn ghost" data-pg-add="escrow">+ Escrow</button>
         <button class="btn ghost" data-pg-add="cardPay">+ Card payment</button>
@@ -4411,6 +4727,7 @@ function renderPlanEditor(){
   </div>`;
   setupCollapsibles(host);
   updatePlanDerived();
+  if(pgDetailId) renderPgDetail(0);
 }
 
 function alchemyStrip(plan){
@@ -4435,6 +4752,7 @@ function updatePlanDerived(){
   if(!plan) return;
   const r = report[plan.id]; if(!r) return;
   const t = r.t;
+  updateCompact(plan); if(pgDetailId) updateDetailDerived();
 
   const sum = document.getElementById('pgSummary');
   if(sum){
@@ -4573,6 +4891,7 @@ function onPlansInput(e){
     return;
   }
   const plan = selectedPlan(); if(!plan) return;
+  if(t.dataset.dtTx){ onPgTxInput(t); return; }
   const field = t.dataset.field;
   if(t.dataset.pgPlan){
     const k = t.dataset.pgPlan;
@@ -4632,13 +4951,14 @@ function onPlansClick(e){
     renderCardInputs(); renderCardOutputs(); updatePlanDerived(); scheduleSave(); return;
   }
   const plan = selectedPlan();
+  if((b = q('[data-pg-open]'))){ openPgDetail(b.dataset.pgOpen, b); return; }
   if((b = q('[data-pg-gosettings]'))){ const tb = document.querySelector('[data-tab="settings"]'); if(tb) tb.click(); return; }
   if((b = q('[data-pg-alch]')) && plan){
     const n = applyAlchemy(plan);
     pgAlchNote = n ? `Added ${n} recurring bill${n === 1 ? '' : 's'} from Alchemy.` : '';
     renderPlanEditor(); scheduleSave(); return;
   }
-  if((b = q('[data-pg-add]')) && plan){ pgNewLineId = newLine(plan, b.dataset.pgAdd).id; renderPlanEditor(); scheduleSave(); return; }
+  if((b = q('[data-pg-add]')) && plan){ pgNewLineId = newLine(plan, b.dataset.pgAdd).id; renderPlanEditor(); scheduleSave(); if(pgIsMobile()) openPgDetail(pgNewLineId); return; }
   if((b = q('[data-pg-add-inc]')) && plan){ plan.income.push({ id: newId(), label: 'Bonus', amount: 0 }); renderPlanEditor(); scheduleSave(); return; }
   if((b = q('[data-pg-sort]')) && plan){ sortPlanLines(b.dataset.pgSort); return; }
   if((b = q('[data-pg-toggle-subs]')) && plan){
@@ -4653,11 +4973,12 @@ function onPlansClick(e){
       if(!Array.isArray(l.subs)) l.subs = [];
       const first = !l.subs.length;
       const sub = { id: newId(), label: '', amount: first ? (l.amount === '' ? 0 : num(l.amount)) : 0, actual: first ? (hasActual(l) ? l.actual : '') : '' };
+      if(first){ sub.txns = Array.isArray(l.txns) ? l.txns : []; l.txns = []; }
       l.subs.push(sub);
       syncLineFromSubs(l);
       pgNewLineId = '';
       renderPlanEditor(); scheduleSave();
-      const el = document.querySelector(`[data-pg-sub="${sub.id}"][data-field="label"]`); if(el) el.focus();
+      const el = document.querySelector(`${pgDetailId ? '#pgdBody ' : ''}[data-pg-sub="${sub.id}"][data-field="label"]`); if(el) el.focus();
     }
     return;
   }
