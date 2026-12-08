@@ -58,7 +58,7 @@
 
   *{ box-sizing: border-box; min-width: 0; }
 
-  html, body{ overflow-x: hidden; width: 100%; }
+  html, body{ overflow-x: hidden; overflow-x: clip; width: 100%; }
 
   body{
     margin:0;
@@ -992,6 +992,242 @@
 .pg-left{ font-size: 12.5px; }
 @media (max-width: 860px){ .stack-table td.pg-left{ text-align: left; } }
 
+
+/* ================= Paycheck Plans: glass look ================= */
+.tab-pane{
+  --c-escrow:#1f5f9e; --c-pay:#1b7a4c; --c-use:#b4540a; --c-bill:#b4233f; --c-other:#6d3fb0;
+  --glass: color-mix(in srgb, var(--paper-panel) 66%, transparent);
+  --glass-strong: color-mix(in srgb, var(--paper-panel) 84%, transparent);
+  --glass-edge: color-mix(in srgb, #ffffff 55%, var(--rule));
+  --glass-shadow: 0 12px 34px rgba(30,59,44,.10), inset 0 1px 0 rgba(255,255,255,.6);
+  position: relative; isolation: isolate;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .tab-pane{
+    --c-escrow:#8ec2f5; --c-pay:#74d9a6; --c-use:#f7ac66; --c-bill:#f595a9; --c-other:#c9aaf4;
+    --glass-edge: rgba(255,255,255,.14); --glass-shadow: 0 14px 38px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+}
+:root[data-theme="dark"] .tab-pane{
+  --c-escrow:#8ec2f5; --c-pay:#74d9a6; --c-use:#f7ac66; --c-bill:#f595a9; --c-other:#c9aaf4;
+  --glass-edge: rgba(255,255,255,.14); --glass-shadow: 0 14px 38px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.tab-pane::before{
+  content: ""; position: absolute; inset: -10px -20px; z-index: -1; pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 140px); mask-image: linear-gradient(to bottom, transparent 0, #000 140px);
+  background:
+    radial-gradient(520px 340px at 6% 2%, color-mix(in srgb, var(--c-pay) 30%, transparent), transparent 70%),
+    radial-gradient(560px 380px at 96% 10%, color-mix(in srgb, var(--c-use) 26%, transparent), transparent 70%),
+    radial-gradient(620px 440px at 55% 55%, color-mix(in srgb, var(--c-escrow) 20%, transparent), transparent 72%),
+    radial-gradient(520px 380px at 8% 92%, color-mix(in srgb, var(--c-other) 18%, transparent), transparent 70%);
+}
+.tab-pane .panel{
+  background: var(--glass); -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid var(--glass-edge); border-radius: 22px; box-shadow: var(--glass-shadow); overflow: hidden;
+}
+.tab-pane .section-head{ border-bottom: 0; position: relative; }
+.tab-pane .section-head::after{ content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--c-pay), var(--c-escrow), var(--c-other), var(--c-use)); opacity: .75; }
+.tab-pane .section-head h2{ letter-spacing: .01em; }
+.tab-pane input[type=text], .tab-pane input[type=number], .tab-pane input[type=date], .tab-pane select{
+  border-radius: 12px; border: 1px solid color-mix(in srgb, var(--rule-strong) 70%, transparent);
+  background: color-mix(in srgb, var(--input-bg) 78%, transparent); transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.tab-pane input:focus, .tab-pane select:focus{ border-color: var(--c-escrow); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-escrow) 25%, transparent); outline: none; }
+.tab-pane .btn{ border-radius: 999px; transition: transform .12s, box-shadow .15s, background .15s; }
+.tab-pane .btn:hover{ transform: translateY(-1px); box-shadow: 0 6px 14px rgba(0,0,0,.14); }
+.tab-pane .btn:active{ transform: translateY(0); }
+.tab-pane .remove-btn{ border-radius: 10px; }
+.tab-pane .pill{ border-radius: 999px; }
+
+/* cards at a glance */
+#tab-plans .pg-card{ border-radius: 18px; background: var(--glass-strong); border: 1px solid var(--glass-edge); box-shadow: 0 6px 18px rgba(0,0,0,.06); transition: transform .18s, box-shadow .18s; }
+#tab-plans .pg-card:hover{ transform: translateY(-2px); box-shadow: 0 12px 26px rgba(0,0,0,.12); }
+#tab-plans .pg-card.need{ border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 10px 24px rgba(166,124,61,.18); }
+#tab-plans .pg-chip{ border-radius: 16px; background: var(--glass-strong); transition: transform .15s, box-shadow .15s, background .15s; }
+#tab-plans .pg-chip:hover{ transform: translateY(-2px); box-shadow: 0 8px 18px rgba(0,0,0,.12); }
+#tab-plans .pg-chip.active{ background: linear-gradient(135deg, var(--accent-fill), color-mix(in srgb, var(--accent-fill) 70%, var(--c-escrow))); box-shadow: 0 8px 20px rgba(0,0,0,.2); }
+
+/* sticky totals */
+#tab-plans .pg-strip{
+  position: sticky; top: 8px; z-index: 30; margin: 10px 14px 6px; padding: 12px; gap: 10px;
+  border-radius: 20px; background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--glass-edge); box-shadow: 0 14px 34px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.5);
+  display: flex; flex-wrap: wrap;
+}
+#tab-plans .pg-stat{ border-radius: 14px; border: 1px solid transparent; position: relative; overflow: hidden; transition: background .25s, border-color .25s; flex: 1 1 130px; padding: 9px 12px; }
+#tab-plans .pg-stat[hidden]{ display: none; }
+#tab-plans .pg-stat .k{ font-size: 10.5px; }
+#tab-plans .pg-stat .v{ font-size: 22px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; display: inline-block; }
+#tab-plans .pg-stat .v.txt{ font-size: 17px; }
+#tab-plans .pg-stat.in{ background: color-mix(in srgb, var(--c-pay) 12%, transparent); border-color: color-mix(in srgb, var(--c-pay) 30%, transparent); }
+#tab-plans .pg-stat.in .v{ color: var(--c-pay); }
+#tab-plans .pg-stat.set{ background: color-mix(in srgb, var(--c-escrow) 12%, transparent); border-color: color-mix(in srgb, var(--c-escrow) 30%, transparent); }
+#tab-plans .pg-stat.set .v{ color: var(--c-escrow); }
+#tab-plans .pg-stat.assign{ flex: 1.4 1 170px; background: color-mix(in srgb, var(--c-other) 14%, transparent); border-color: color-mix(in srgb, var(--c-other) 36%, transparent); }
+#tab-plans .pg-stat.assign .v{ color: var(--c-other); font-size: 26px; }
+#tab-plans .pg-stat.assign.ok{ background: color-mix(in srgb, var(--c-pay) 16%, transparent); border-color: var(--c-pay); }
+#tab-plans .pg-stat.assign.ok .v{ color: var(--c-pay); }
+#tab-plans .pg-stat.assign.bad{ background: color-mix(in srgb, var(--c-bill) 16%, transparent); border-color: var(--c-bill); }
+#tab-plans .pg-stat.assign.bad .v{ color: var(--c-bill); }
+#tab-plans .pg-stat.spent{ background: color-mix(in srgb, var(--c-use) 12%, transparent); border-color: color-mix(in srgb, var(--c-use) 30%, transparent); }
+#tab-plans .pg-stat.spent .v{ color: var(--c-use); }
+#tab-plans .pg-stat.left.ok{ background: color-mix(in srgb, var(--c-pay) 12%, transparent); }
+#tab-plans .pg-stat.left.ok .v{ color: var(--c-pay); }
+#tab-plans .pg-stat.left.bad{ background: color-mix(in srgb, var(--c-bill) 14%, transparent); }
+#tab-plans .pg-stat.left.bad .v{ color: var(--c-bill); }
+#tab-plans .pg-stat.chk{ background: var(--panel-alt); }
+#tab-plans .pg-stat.chk.ok .v{ color: var(--c-pay); }
+#tab-plans .pg-stat.chk.warn{ background: color-mix(in srgb, var(--c-use) 14%, transparent); }
+#tab-plans .pg-stat.chk.warn .v{ color: var(--c-use); }
+#tab-plans .pg-stat.chk.bad{ background: color-mix(in srgb, var(--c-bill) 14%, transparent); }
+#tab-plans .pg-stat.chk.bad .v{ color: var(--c-bill); }
+.pg-bar{ flex: 1 0 100%; height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--rule) 70%, transparent); overflow: hidden; }
+.pg-bar i{ display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--c-pay), var(--c-escrow)); transition: width .55s cubic-bezier(.2,.8,.2,1), background .3s; }
+.pg-bar i.full{ background: linear-gradient(90deg, var(--c-pay), var(--c-pay)); }
+.pg-bar i.over{ background: linear-gradient(90deg, var(--c-use), var(--c-bill)); }
+@keyframes pgBump{ 0%{ transform: scale(1); } 35%{ transform: scale(1.09); } 100%{ transform: scale(1); } }
+.pg-stat .v.bump{ animation: pgBump .5s ease; }
+
+/* warnings */
+#tab-plans .pg-warn-list li{ border-radius: 14px; border-left: 4px solid currentColor; }
+#tab-plans .pg-ok{ border-radius: 14px; }
+
+/* plan rows, colour coded */
+#tab-plans .pg-row{ --rc: var(--c-other); background: color-mix(in srgb, var(--rc) 7%, transparent); transition: background .2s; }
+#tab-plans .pg-row:hover{ background: color-mix(in srgb, var(--rc) 13%, transparent); }
+#tab-plans .pg-row td:first-child{ box-shadow: inset 5px 0 0 var(--rc); }
+#tab-plans .pg-t-escrow{ --rc: var(--c-escrow); }
+#tab-plans .pg-t-cardPay{ --rc: var(--c-pay); }
+#tab-plans .pg-t-cardUse{ --rc: var(--c-use); }
+#tab-plans .pg-t-bill{ --rc: var(--c-bill); }
+#tab-plans .pg-t-other{ --rc: var(--c-other); }
+#tab-plans .pg-row td:first-child select{ color: var(--rc); font-weight: 700; }
+@keyframes pgIn{ from{ opacity: 0; transform: translateY(8px); } to{ opacity: 1; transform: none; } }
+#tab-plans .pg-enter{ animation: pgIn .35s ease; }
+.fx{ display: inline-flex; flex-direction: column; gap: 1px; border-radius: 12px; padding: 5px 10px; font-size: 12.5px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.fx small{ font-size: 10.5px; font-weight: 500; opacity: .85; }
+.fx.use{ color: var(--c-use); background: color-mix(in srgb, var(--c-use) 16%, transparent); }
+.fx.pay{ color: var(--c-pay); background: color-mix(in srgb, var(--c-pay) 16%, transparent); }
+.fx.cash{ color: var(--ink-soft); background: color-mix(in srgb, var(--rule) 55%, transparent); }
+#tab-plans .pg-left.under{ color: var(--c-pay); }
+#tab-plans .pg-left.over{ color: var(--c-bill); }
+#tab-plans .pg-actions .btn[data-pg-add="escrow"]{ border-color: var(--c-escrow); color: var(--c-escrow); }
+#tab-plans .pg-actions .btn[data-pg-add="cardPay"]{ border-color: var(--c-pay); color: var(--c-pay); }
+#tab-plans .pg-actions .btn[data-pg-add="cardUse"]{ border-color: var(--c-use); color: var(--c-use); }
+#tab-plans .pg-actions .btn[data-pg-add="bill"]{ border-color: var(--c-bill); color: var(--c-bill); }
+#tab-plans .pg-actions .btn[data-pg-add="other"]{ border-color: var(--c-other); color: var(--c-other); }
+#tab-plans .pg-actions .btn[data-pg-add]:hover{ background: color-mix(in srgb, currentColor 12%, transparent); }
+.pg-legend{ display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 8px; }
+
+/* card outlook */
+.pg-watch-grid{ display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.pg-watch-card{ border-radius: 18px; padding: 14px; background: var(--glass-strong); border: 1px solid var(--glass-edge); box-shadow: 0 6px 18px rgba(0,0,0,.06); }
+.pg-watch-card .top{ display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.pg-watch-card .top b{ font-size: 15px; }
+.pg-watch-card .after{ font-size: 18px; font-weight: 700; color: var(--c-pay); font-variant-numeric: tabular-nums; }
+.pg-watch-card .after small{ font-size: 11.5px; font-weight: 600; color: var(--ink-soft); }
+.pg-watch-card.warn .after{ color: var(--c-use); }
+.pg-watch-card.bad .after{ color: var(--c-bill); }
+.pg-eq{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.pg-eq .step{ display: flex; flex-direction: column; gap: 2px; border-radius: 12px; padding: 6px 8px; background: color-mix(in srgb, var(--rule) 40%, transparent); font-size: 13px; min-width: 0; }
+.pg-eq .step em{ font-style: normal; font-size: 10.5px; color: var(--ink-soft); font-weight: 600; }
+.pg-eq .step b{ font-variant-numeric: tabular-nums; }
+.pg-eq .step.pay{ background: color-mix(in srgb, var(--c-pay) 15%, transparent); color: var(--c-pay); }
+.pg-eq .step.pay em{ color: var(--c-pay); }
+.pg-eq .step.use{ background: color-mix(in srgb, var(--c-use) 15%, transparent); color: var(--c-use); }
+.pg-eq .step.use em{ color: var(--c-use); }
+.pg-eq .step.end{ background: color-mix(in srgb, var(--c-escrow) 14%, transparent); color: var(--c-escrow); }
+.pg-eq .step.end em{ color: var(--c-escrow); }
+.pg-meter{ margin-top: 10px; height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--rule) 70%, transparent); overflow: hidden; }
+.pg-meter i{ display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--c-pay), var(--c-escrow)); transition: width .5s cubic-bezier(.2,.8,.2,1); }
+.pg-watch-card.warn .pg-meter i{ background: linear-gradient(90deg, var(--c-use), #e7b84a); }
+.pg-watch-card.bad .pg-meter i{ background: linear-gradient(90deg, var(--c-use), var(--c-bill)); }
+
+@media (max-width: 860px){
+  #tab-plans .pg-strip{ top: 4px; margin: 8px 8px 6px; padding: 8px; gap: 6px; border-radius: 16px; }
+  #tab-plans .pg-stat{ flex: 1 1 calc(50% - 6px); padding: 6px 9px; }
+  #tab-plans .pg-stat .v{ font-size: 17px; } #tab-plans .pg-stat.assign .v{ font-size: 20px; }
+  #tab-plans .pg-stat .s{ display: none; }
+  #tab-plans .pg-stat.assign{ flex: 1 1 100%; }
+  .pg-eq{ grid-template-columns: repeat(2, 1fr); }
+  #tab-plans .stack-table .pg-row td:first-child{ box-shadow: none; }
+  #tab-plans .stack-table tr.pg-row{ border-left: 5px solid var(--rc); border-radius: 12px; margin: 6px 0; }
+}
+@media (prefers-reduced-motion: reduce){
+  #tab-plans *, #tab-plans *::before{ animation: none !important; transition: none !important; }
+}
+
+#tab-plans .panel{ overflow: visible; }
+.tab-pane:not([hidden]){ animation: pgFade .4s ease; }
+@keyframes pgFade{ from{ opacity: 0; transform: translateY(8px); } to{ opacity: 1; transform: none; } }
+
+/* tab bar */
+.tab-btn{ border-radius: 14px 14px 0 0; transition: background .2s, transform .15s; }
+.tab-btn.active{ background: linear-gradient(135deg, var(--accent-fill), color-mix(in srgb, var(--accent-fill) 72%, #3b82c4)); }
+
+/* escrow + credit cards tabs */
+.tab-pane .summary-row{ position: relative; border-bottom-color: color-mix(in srgb, var(--rule) 60%, transparent); transition: background .2s; }
+.tab-pane .summary-row:hover{ background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.tab-pane .summary-row::before{ content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px; border-radius: 0 4px 4px 0; background: color-mix(in srgb, var(--rule-strong) 60%, transparent); }
+.tab-pane .summary-row.highlight::before{ background: var(--c-escrow); }
+.tab-pane .summary-row.ok::before{ background: var(--c-pay); }
+.tab-pane .summary-row.shortage::before{ background: var(--c-bill); }
+.tab-pane .summary-row .value{ font-variant-numeric: tabular-nums; display: inline-block; }
+.tab-pane .summary-row.highlight .value{ color: var(--c-escrow); }
+.tab-pane .summary-row.ok .value{ color: var(--c-pay); }
+.tab-pane .summary-row.shortage .value{ color: var(--c-bill); }
+.summary-row .value.bump{ animation: pgBump .5s ease; }
+.tab-pane .shortage-banner{ border-radius: 16px; border-left-width: 5px; box-shadow: 0 6px 16px rgba(0,0,0,.06); }
+.tab-pane .shortage-banner.none{ border-color: var(--c-pay); }
+.tab-pane .cc-card, .tab-pane .period-card{
+  border-radius: 20px; background: var(--glass-strong); border: 1px solid var(--glass-edge); overflow: hidden;
+  box-shadow: 0 8px 22px rgba(0,0,0,.07); transition: transform .2s, box-shadow .2s;
+}
+.tab-pane .cc-card:hover, .tab-pane .period-card:hover{ transform: translateY(-3px); box-shadow: 0 16px 32px rgba(0,0,0,.13); }
+.tab-pane .cc-card-head{ background: linear-gradient(90deg, color-mix(in srgb, var(--c-pay) 14%, transparent), color-mix(in srgb, var(--c-escrow) 10%, transparent)); }
+.tab-pane .period-head{ background: linear-gradient(90deg, color-mix(in srgb, var(--c-escrow) 14%, transparent), color-mix(in srgb, var(--c-other) 10%, transparent)); }
+.tab-pane .pill{ border-radius: 999px; }
+.tab-pane .meter-track{ border-radius: 99px; overflow: hidden; }
+.tab-pane .meter-band{ background: color-mix(in srgb, var(--c-pay) 28%, transparent); border-color: var(--c-pay); }
+.tab-pane .meter-mark{ background: var(--c-escrow); border-radius: 3px; }
+.tab-pane .cc-action{ border-radius: 12px; }
+.tab-pane .tl-table tr{ transition: background .15s; }
+.tab-pane .tl-table tbody tr:hover{ background: color-mix(in srgb, var(--c-escrow) 9%, transparent); }
+.tab-pane .tl-in{ color: var(--c-pay); font-weight: 700; }
+.tab-pane .tl-out{ color: var(--c-bill); font-weight: 700; }
+.tab-pane .tl-income td:first-child{ box-shadow: inset 4px 0 0 var(--c-pay); }
+.tab-pane .tl-stmt td:first-child{ box-shadow: inset 4px 0 0 var(--c-use); }
+.tab-pane .tl-neg td:first-child{ box-shadow: inset 4px 0 0 var(--c-bill); }
+.tab-pane .chart-wrap{ border-radius: 16px; }
+.tab-pane .period-end{ border-radius: 12px; }
+.tab-pane .tips{ border-radius: 16px; }
+.tab-pane .items-table tbody tr{ transition: background .15s; }
+.tab-pane .items-table tbody tr:not(.split-row):not(.pg-row):hover{ background: color-mix(in srgb, var(--c-escrow) 7%, transparent); }
+
+/* ---- settings tab ---- */
+.st-intro{ padding: 16px 18px 6px; font-size: 13.5px; color: var(--ink-soft); line-height: 1.55; }
+.st-grid{ display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; padding: 12px 16px 16px; }
+.st-card{ border-radius: 18px; padding: 16px; background: var(--glass-strong); border: 1px solid var(--glass-edge); box-shadow: 0 6px 18px rgba(0,0,0,.06); display: flex; flex-direction: column; gap: 6px; }
+.st-card h3{ margin: 0 0 2px; font-size: 16px; }
+.st-card.dl h3{ color: var(--c-escrow); }
+.st-card.up h3{ color: var(--c-pay); }
+.st-card p{ margin: 0 0 8px; font-size: 13px; color: var(--ink-soft); line-height: 1.5; }
+.st-actions{ display: flex; flex-wrap: wrap; gap: 8px; }
+.st-now{ margin-top: 10px; font-size: 12.5px; color: var(--ink-soft); line-height: 1.5; }
+.st-file{ display: inline-flex; align-items: center; justify-content: center; position: relative; cursor: pointer; align-self: flex-start; padding: 10px 18px; border-radius: 999px; border: 2px dashed var(--c-pay); color: var(--c-pay); font-weight: 700; font-size: 13.5px; transition: background .15s, transform .12s; }
+.st-file:hover{ background: color-mix(in srgb, var(--c-pay) 12%, transparent); transform: translateY(-1px); }
+.st-file input{ position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.st-file:focus-within{ box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-pay) 30%, transparent); }
+.st-found{ margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--c-pay) 12%, transparent); border: 1px solid color-mix(in srgb, var(--c-pay) 40%, transparent); font-size: 13px; line-height: 1.6; color: var(--ink); }
+.st-found b{ color: var(--c-pay); }
+.st-found .st-actions{ margin-top: 10px; }
+.st-warn{ margin-top: 8px; font-size: 12.5px; color: var(--warn-ink); }
+.st-msg{ margin: 0 16px 16px; padding: 0; font-size: 13.5px; }
+.st-msg.show{ padding: 10px 14px; border-radius: 14px; }
+.st-msg.ok{ background: color-mix(in srgb, var(--c-pay) 14%, transparent); color: var(--c-pay); font-weight: 600; }
+.st-msg.bad{ background: color-mix(in srgb, var(--c-bill) 14%, transparent); color: var(--c-bill); font-weight: 600; }
+
 </style>
 </head>
 <body>
@@ -1021,6 +1257,7 @@
     <button class="tab-btn active" role="tab" data-tab="escrow" aria-selected="true">Escrow Planner</button>
     <button class="tab-btn" role="tab" data-tab="cards" aria-selected="false">Credit Cards</button>
     <button class="tab-btn" role="tab" data-tab="plans" aria-selected="false">Paycheck Plans</button>
+    <button class="tab-btn" role="tab" data-tab="settings" aria-selected="false">Settings</button>
   </div>
 </div>
 
@@ -1465,6 +1702,55 @@
   </div>
 
   <div id="pgEditor"></div>
+
+</div>
+</div>
+
+<div class="tab-pane" id="tab-settings" hidden>
+<div class="wrap">
+
+  <div class="save-status">&nbsp;</div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>Back up and move to another device</h2>
+      <span class="hint">keep one plan on every device</span>
+    </div>
+    <div class="panel">
+      <div class="st-intro">Your plans live in this browser on this device. To carry them to another phone or computer, download a backup here, then open this page on the other device and restore it in the same place. Everything comes along: escrow items, cards, income, expenses, paycheck plans and settings.</div>
+      <div class="st-grid">
+        <div class="st-card dl">
+          <h3>1. Download a backup</h3>
+          <p>The <b>JSON</b> backup is the most reliable way to move your plan between devices. The <b>CSV</b> backup holds the same information and opens in Excel or Google Sheets if you want to look through it.</p>
+          <div class="st-actions">
+            <button class="btn" id="stDownloadJson">Download backup (JSON)</button>
+            <button class="btn ghost" id="stDownloadCsv">Download as CSV</button>
+          </div>
+          <div class="st-now" id="stNow"></div>
+        </div>
+        <div class="st-card up">
+          <h3>2. Restore on this device</h3>
+          <p>Choose a backup file (JSON or CSV) saved from any device. You'll see what's inside before anything is replaced.</p>
+          <label class="st-file">
+            <input type="file" id="stFile" accept=".json,.csv,application/json,text/csv">
+            <span>Choose a backup file</span>
+          </label>
+          <div id="stPreview"></div>
+        </div>
+      </div>
+      <div class="st-msg" id="stMsg" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>This device</h2>
+      <span class="hint">where your data is kept</span>
+    </div>
+    <div class="panel">
+      <div class="st-intro" id="stStorage"></div>
+    </div>
+  </div>
 
 </div>
 </div>
@@ -2116,6 +2402,7 @@ function renderSummary(calc){
       <div class="value">${r[1]}</div>
     </div>
   `).join('');
+  animateSummary(list, 'escrow');
 }
 
 /* ============================= RENDER: FORECAST TABLE ============================= */
@@ -2460,7 +2747,7 @@ function ensureCards(){
     delete c.cycleCharges;
   });
   cc.income.forEach(i => { if(!i.nextDate) i.nextDate = nextPayAnchor(); });
-  if(state.activeTab !== 'cards' && state.activeTab !== 'plans') state.activeTab = 'escrow';
+  if(!['cards', 'plans', 'settings'].includes(state.activeTab)) state.activeTab = 'escrow';
 }
 
 /* ---------- date helpers ---------- */
@@ -2833,6 +3120,7 @@ function renderCardOutputs(){
       <div class="label">${x[0]}<span class="sub">${x[2]}</span></div>
       <div class="value">${x[1]}</div>
     </div>`).join('');
+  animateSummary(document.getElementById('ccSummary'), 'cc');
 
   renderPeriods(r);
   renderPlans(r);
@@ -3244,10 +3532,11 @@ function addCCItem(list){
 /* ---------- tabs ---------- */
 
 function setTab(name, persist){
-  state.activeTab = (name === 'cards' || name === 'plans') ? name : 'escrow';
+  state.activeTab = ['cards', 'plans', 'settings'].includes(name) ? name : 'escrow';
   document.getElementById('tab-escrow').hidden = state.activeTab !== 'escrow';
   document.getElementById('tab-cards').hidden = state.activeTab !== 'cards';
   document.getElementById('tab-plans').hidden = state.activeTab !== 'plans';
+  document.getElementById('tab-settings').hidden = state.activeTab !== 'settings';
   document.querySelectorAll('.tab-btn').forEach(b => {
     const on = b.dataset.tab === state.activeTab;
     b.classList.toggle('active', on);
@@ -3256,6 +3545,7 @@ function setTab(name, persist){
   if(state.activeTab === 'escrow' && lastComputation) renderChart(lastComputation);
   if(state.activeTab === 'cards') renderCardOutputs();
   if(state.activeTab === 'plans') renderPlans();
+  if(state.activeTab === 'settings') renderSettings();
   if(persist) scheduleSave();
 }
 
@@ -3290,6 +3580,8 @@ function setHtmlIfChanged(el, html){
 }
 let pgEditCard = null;
 let pgDateTouched = false;
+let pgNewLineId = '';
+const pgPrevStat = {};
 
 /* ---------- card helpers shared with the Credit Cards tab ---------- */
 
@@ -3418,8 +3710,9 @@ function newLine(plan, type){
 
 /* ---------- calculations ---------- */
 
+function hasActual(l){ return l.actual !== '' && l.actual != null && num(l.actual) > 0.004; }
 function lineActualOrPlanned(l){
-  return (l.actual !== '' && l.actual != null) ? num(l.actual) : num(l.amount);
+  return hasActual(l) ? num(l.actual) : num(l.amount);
 }
 function planTotals(plan){
   const income = plan.income.reduce((t, i) => t + num(i.amount), 0);
@@ -3427,7 +3720,7 @@ function planTotals(plan){
   let planned = 0, plannedCards = 0, spent = 0, projected = 0, anyActual = false;
   plan.lines.forEach(l => {
     const t = PLAN_TYPES[l.type] || PLAN_TYPES.other;
-    const has = l.actual !== '' && l.actual != null;
+    const has = hasActual(l);
     if(has) anyActual = true;
     if(t.cash){ planned += num(l.amount); if(has) spent += num(l.actual); projected += lineActualOrPlanned(l); }
     else plannedCards += num(l.amount);
@@ -3478,11 +3771,12 @@ function budgetReport(){
 
     // running card balances across the plans that aren't finished yet
     if(!plan.done){
-      const touched = new Set();
-      plan.lines.forEach(l => {
+      const touched = new Set(), startBal = {}, paid = {}, charged = {};
+      plan.lines.slice().sort((a, b) => (a.type === 'cardPay' ? 0 : 1) - (b.type === 'cardPay' ? 0 : 1)).forEach(l => {
         if(!l.cardId || !(l.cardId in running)) return;
-        if(l.type === 'cardUse'){ running[l.cardId] += num(l.amount); touched.add(l.cardId); }
-        else if(l.type === 'cardPay'){ running[l.cardId] = Math.max(0, running[l.cardId] - lineActualOrPlanned(l)); touched.add(l.cardId); }
+        if(!touched.has(l.cardId)){ startBal[l.cardId] = running[l.cardId]; paid[l.cardId] = 0; charged[l.cardId] = 0; }
+        if(l.type === 'cardUse'){ const a = lineActualOrPlanned(l); running[l.cardId] += a; charged[l.cardId] += a; touched.add(l.cardId); }
+        else if(l.type === 'cardPay'){ const a = lineActualOrPlanned(l); const eff = Math.min(a, running[l.cardId]); running[l.cardId] -= eff; paid[l.cardId] += a; touched.add(l.cardId); }
       });
       touched.forEach(id => {
         const card = cardById(id); if(!card) return;
@@ -3491,7 +3785,7 @@ function budgetReport(){
         let level = '';
         if(L > 0 && bal > L + 0.005){ level = 'bad'; warns.push({ level: 'bad', text: `${card.name}: after this plan the balance would be ${money(bal)}, over its ${money(L)} limit. Cut the card spending or add a payment.` }); }
         else if(L > 0 && bal > L * hiP / 100 + 0.5){ level = 'warn'; warns.push({ level: 'warn', text: `${card.name}: after this plan the balance would be ${money(bal)} (${pctText(pct)} of its limit). If a statement closes then, it reports above your ${pctText(hiP)} target. Paying it down before the statement date keeps it lower.` }); }
-        watch.push({ name: card.name, bal, pct, level });
+        watch.push({ name: card.name, bal, pct, level, start: startBal[id], paid: paid[id], charged: charged[id], limit: L });
       });
     }
     if(t.plannedCards > 0.005 && !plan.done) warns.push({ level: 'info', text: `${money(t.plannedCards)} planned on cards isn't paid from this paycheck. Keep that money in the next paycheck's card payment so it can be repaid on time.` });
@@ -3585,22 +3879,29 @@ function renderPlanEditor(){
       <td><button class="remove-btn" data-pg-rm-inc="${i.id}" title="Remove" aria-label="Remove income line">×</button></td>
     </tr>`).join('') || '<tr class="empty-row"><td colspan="3">No income yet. Add the paycheck below.</td></tr>';
 
+  const fxChip = (l) => {
+    if(l.type === 'cardUse') return '<span class="fx use" title="A purchase on the card. It raises the card balance and no cash leaves checking now.">Charge on card<small>raises balance</small></span>';
+    if(l.type === 'cardPay') return '<span class="fx pay" title="A payment from checking to the card. It lowers the card balance.">Payment to card<small>lowers balance</small></span>';
+    return '<span class="fx cash" title="Money that leaves checking.">From checking<small>cash out</small></span>';
+  };
   const lineRows = plan.lines.map(l => {
     const t = PLAN_TYPES[l.type] || PLAN_TYPES.other;
     const what = t.hasCard
       ? `<select ${li(l, 'cardId')}>${cardOpts(l.cardId)}</select>`
       : `<input type="text" placeholder="${l.type === 'other' ? 'e.g. Savings, gas, fun money' : 'e.g. Rent'}" value="${escapeAttr(l.label)}" ${li(l, 'label')}>`;
     const dateTitle = l.type === 'cardPay' ? 'Pay by (the due date)' : 'Date (optional)';
-    return `<tr>
+    return `<tr class="pg-row pg-t-${l.type} ${l.id === pgNewLineId ? 'pg-enter' : ''}">
       <td data-label="Type"><select ${li(l, 'type')}>${typeOpts(l.type)}</select></td>
       <td data-label="What">${what}</td>
       <td class="col-amount" data-label="Planned ($)"><input type="number" min="0" step="0.01" value="${l.amount}" ${li(l, 'amount')}></td>
+      <td data-label="Effect">${fxChip(l)}</td>
       <td data-label="${l.type === 'cardPay' ? 'Pay by' : 'Date'}"><input type="date" title="${dateTitle}" value="${l.date || ''}" ${li(l, 'date')}></td>
       <td class="col-amount" data-label="${t.cash ? 'Spent so far ($)' : 'Charged so far ($)'}"><input type="number" min="0" step="0.01" placeholder="-" value="${l.actual === '' || l.actual == null ? '' : l.actual}" ${li(l, 'actual')}></td>
       <td data-label="Left" class="pg-left" data-pg-left="${l.id}"></td>
-      <td><button class="remove-btn" data-pg-rm-line="${l.id}" title="Remove" aria-label="Remove line">×</button></td>
+      <td><button class="remove-btn" data-pg-rm-line="${l.id}" title="Remove" aria-label="Remove line">\u00D7</button></td>
     </tr>`;
-  }).join('') || '<tr class="empty-row"><td colspan="7">Nothing planned yet. Use the buttons below to add escrow, card payments, card spending and bills.</td></tr>';
+  }).join('') || '<tr class="empty-row"><td colspan="8">Nothing planned yet. Use the buttons below to add escrow, card payments, card spending and bills.</td></tr>';
+  pgNewLineId = '';
 
   const prev = sortedPlans().filter(p => p.date < plan.date).pop();
   host.innerHTML = `
@@ -3618,7 +3919,15 @@ function renderPlanEditor(){
         <button class="btn ghost" data-pg-delete="${plan.id}">Delete this plan</button>
       </div>
 
-      <div class="pg-strip" id="pgSummary"></div>
+      <div class="pg-strip" id="pgSummary">
+        <div class="pg-stat in" data-stat="in"><div class="k">Money in</div><div class="v"></div><div class="s"></div></div>
+        <div class="pg-stat set" data-stat="planned"><div class="k">Planned to set aside</div><div class="v"></div><div class="s"></div></div>
+        <div class="pg-stat assign" data-stat="assign"><div class="k">Still to assign</div><div class="v"></div><div class="s"></div></div>
+        <div class="pg-stat spent" data-stat="spent" hidden><div class="k">Spent so far</div><div class="v"></div><div class="s"></div></div>
+        <div class="pg-stat left" data-stat="leftover" hidden><div class="k">Could save or reuse</div><div class="v"></div><div class="s"></div></div>
+        <div class="pg-stat chk" data-stat="check"><div class="k">Heads-up</div><div class="v txt"></div><div class="s"></div></div>
+        <div class="pg-bar" aria-hidden="true"><i></i></div>
+      </div>
       <div id="pgWarn" style="padding:0 16px 6px;"></div>
 
       <div class="pg-subhead">1. Money coming in</div>
@@ -3634,10 +3943,10 @@ function renderPlanEditor(){
 
       <div class="pg-subhead">2. Where it goes</div>
       <div class="pg-help">Add each item and the amount you plan to set aside. Later, type what you really spent in <b>Spent so far</b> to see if you stayed on plan. <b>Card spending</b> is money you plan to charge to a card, so it isn't taken from this paycheck. It will need a card payment in a later paycheck.</div>
-      <div class="table-scroll-x"><table class="items-table stack-table" style="min-width:820px;">
+      <div class="table-scroll-x"><table class="items-table stack-table" style="min-width:1020px;">
         <thead><tr>
-          <th style="width:15%">Type</th><th style="width:22%">What</th><th style="width:13%">Planned ($)</th>
-          <th style="width:16%">Date / pay by</th><th style="width:14%">Spent so far ($)</th><th style="width:12%">Left</th><th style="width:5%"></th>
+          <th style="width:13%">Type</th><th style="width:18%">What</th><th style="width:11%">Planned ($)</th>
+          <th style="width:15%">Effect</th><th style="width:14%">Date / pay by</th><th style="width:12%">Spent so far ($)</th><th style="width:11%">Left</th><th style="width:5%"></th>
         </tr></thead>
         <tbody>${lineRows}</tbody></table></div>
       <div class="pg-actions">
@@ -3647,7 +3956,8 @@ function renderPlanEditor(){
         <button class="btn ghost" data-pg-add="bill">+ Bill</button>
         <button class="btn ghost" data-pg-add="other">+ Savings / other</button>
       </div>
-      <div class="pg-subhead" id="pgWatchHead" hidden>Card balances if you follow this plan</div>
+      <div class="pg-subhead" id="pgWatchHead" hidden>3. What your cards would look like</div>
+      <div class="pg-help" id="pgWatchHelp" hidden>Start with the balance you entered for each card, take off the payments in this plan, then add the card spending. Cards you haven't used in this plan aren't shown.</div>
       <div class="pg-side" id="pgWatch"></div>
     </div>
   </div>`;
@@ -3665,12 +3975,31 @@ function updatePlanDerived(){
 
   const sum = document.getElementById('pgSummary');
   if(sum){
-    const box = (label, val, cls, sub) => `<div class="pg-stat ${cls || ''}"><div class="k">${label}</div><div class="v">${val}</div>${sub ? '<div class="s">' + sub + '</div>' : ''}</div>`;
-    setHtmlIfChanged(sum,
-      box('Money in', money(t.available), '', t.carry ? 'includes ' + money(t.carry) + ' left over' : '') +
-      box('Planned to set aside', money(t.planned), '', t.plannedCards > 0 ? '+ ' + money(t.plannedCards) + ' on cards' : '') +
-      box('Still to assign', money(t.toAllocate), t.toAllocate < -0.005 ? 'bad' : (t.toAllocate > 0.005 ? 'hl' : 'ok'), t.toAllocate < -0.005 ? 'over the paycheck' : (t.toAllocate > 0.005 ? 'give every dollar a job' : 'fully planned')) +
-      (t.anyActual ? box('Spent so far', money(t.spent), '', '') + box(t.leftover >= 0 ? 'Could save or reuse' : 'Over by', money(Math.abs(t.leftover)), t.leftover >= 0 ? 'ok' : 'bad', t.leftover >= 0 ? 'if the rest goes to plan' : '') : ''));
+    const setStat = (key, value, sub, cls, show, label) => {
+      const box = sum.querySelector(`[data-stat="${key}"]`); if(!box) return;
+      box.hidden = show === false;
+      box.className = 'pg-stat ' + box.dataset.stat + (cls ? ' ' + cls : '');
+      const v = box.querySelector('.v'), sEl = box.querySelector('.s');
+      if(value === null){ v.textContent = sub.big; sEl.textContent = sub.small || ''; }
+      else{
+        if(v._v === undefined && pgPrevStat[key] !== undefined) v._v = pgPrevStat[key];
+        animateNumber(v, value); pgPrevStat[key] = Math.round(value * 100) / 100; sEl.textContent = sub || '';
+      }
+      if(label) box.querySelector('.k').textContent = label;
+    };
+    setStat('in', t.available, t.carry ? 'includes ' + money(t.carry) + ' left over' : 'paycheck and other income');
+    setStat('planned', t.planned, t.plannedCards > 0 ? '+ ' + money(t.plannedCards) + ' charged to cards' : 'leaves your checking');
+    setStat('assign', t.toAllocate, t.toAllocate < -0.005 ? 'over the paycheck' : (t.toAllocate > 0.005 ? 'give every dollar a job' : 'fully planned'), t.toAllocate < -0.005 ? 'bad' : (t.toAllocate > 0.005 ? 'hl' : 'ok'));
+    setStat('spent', t.spent, 'of what you planned', '', t.anyActual);
+    setStat('leftover', Math.abs(t.leftover), t.leftover >= 0 ? 'if the rest goes to plan' : 'more than the paycheck', t.leftover >= 0 ? 'ok' : 'bad', t.anyActual, t.leftover >= 0 ? 'Could save or reuse' : 'Over by');
+    const nBad = r.warns.filter(w => w.level === 'bad').length, nWarn = r.warns.filter(w => w.level === 'warn').length;
+    setStat('check', null, plan.done ? { big: 'Finished' } : (nBad ? { big: nBad + (nBad === 1 ? ' problem' : ' problems'), small: nWarn ? '+ ' + nWarn + ' to check' : 'fix before paying' } : (nWarn ? { big: nWarn + ' to check', small: 'see below' } : { big: 'All clear', small: 'due dates covered' })), plan.done ? '' : (nBad ? 'bad' : (nWarn ? 'warn' : 'ok')));
+    const bar = sum.querySelector('.pg-bar i');
+    if(bar){
+      const pct = t.available > 0.005 ? Math.min(100, Math.max(0, t.planned / t.available * 100)) : (t.planned > 0 ? 100 : 0);
+      bar.style.width = pct + '%';
+      bar.className = t.toAllocate < -0.005 ? 'over' : (pct > 99.5 ? 'full' : '');
+    }
   }
   const warnEl = document.getElementById('pgWarn');
   if(warnEl){
@@ -3682,16 +4011,68 @@ function updatePlanDerived(){
   plan.lines.forEach(l => {
     const cell = document.querySelector(`[data-pg-left="${l.id}"]`);
     if(!cell) return;
-    if(l.actual === '' || l.actual == null){ cell.textContent = ''; cell.className = 'pg-left'; return; }
+    if(!hasActual(l)){ cell.textContent = ''; cell.className = 'pg-left'; return; }
     const left = num(l.amount) - num(l.actual);
     cell.textContent = left >= 0 ? money(left) + ' left' : money(-left) + ' over';
     cell.className = 'pg-left ' + (left < -0.005 ? 'over' : 'under');
   });
-  const watch = document.getElementById('pgWatch'), wh = document.getElementById('pgWatchHead');
+  const watch = document.getElementById('pgWatch'), wh = document.getElementById('pgWatchHead'), whelp = document.getElementById('pgWatchHelp');
   if(watch){
-    watch.innerHTML = r.watch.map(w => `<div class="pg-watch-row ${w.level}"><span>${escHtml(w.name)}</span><b>${money(w.bal)}${w.pct !== null ? ' (' + pctText(w.pct) + ')' : ''}</b></div>`).join('');
+    setHtmlIfChanged(watch, '<div class="pg-watch-grid">' + r.watch.map(w => {
+      const max = Math.max(w.limit, w.bal, w.start, 1);
+      const pctOf = (x) => Math.min(100, Math.max(0, x / max * 100));
+      return `<div class="pg-watch-card ${w.level}">
+        <div class="top"><b>${escHtml(w.name)}</b><span class="after">${money(w.bal)}${w.pct !== null ? ' <small>' + pctText(w.pct) + ' of limit</small>' : ''}</span></div>
+        <div class="pg-eq">
+          <span class="step"><em>Starts at</em><b>${money(w.start)}</b></span>
+          <span class="step pay"><em>Payments</em><b>−${money(w.paid)}</b></span>
+          <span class="step use"><em>Card spending</em><b>+${money(w.charged)}</b></span>
+          <span class="step end"><em>Ends at</em><b>${money(w.bal)}</b></span>
+        </div>
+        ${w.limit > 0 ? `<div class="pg-meter" title="Balance against the credit limit"><i style="width:${pctOf(w.bal)}%"></i></div>` : ''}
+      </div>`;
+    }).join('') + '</div>');
     if(wh) wh.hidden = !r.watch.length;
+    if(whelp) whelp.hidden = !r.watch.length;
   }
+}
+
+/* animates money values in a summary list when they change between renders */
+const summaryMemory = {};
+function animateSummary(container, key){
+  if(!container) return;
+  const prev = summaryMemory[key] || {}, now = {};
+  container.querySelectorAll('.summary-row').forEach(row => {
+    const lab = row.querySelector('.label'), val = row.querySelector('.value');
+    if(!lab || !val) return;
+    const name = (lab.firstChild ? lab.firstChild.textContent : lab.textContent).trim();
+    const m = /^(-)?\$([\d,]+\.\d{2})$/.exec(val.textContent.trim());
+    if(!m) return;
+    const v = (m[1] ? -1 : 1) * parseFloat(m[2].replace(/,/g, ''));
+    now[name] = v;
+    if(prev[name] !== undefined && Math.abs(prev[name] - v) > 0.004){ val._v = prev[name]; animateNumber(val, v); }
+  });
+  summaryMemory[key] = now;
+}
+
+/* counts a number up or down so changes are easy to notice */
+function animateNumber(el, to){
+  const target = Math.round(to * 100) / 100;
+  const from = el._v === undefined ? target : el._v;
+  el._v = target;
+  if(el._raf) cancelAnimationFrame(el._raf);
+  if(el._t) clearTimeout(el._t);
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(from === target || reduce){ el.textContent = money(target); return; }
+  const dur = 520, t0 = performance.now();
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = money(from + (target - from) * e);
+    if(k < 1) el._raf = requestAnimationFrame(step);
+  };
+  el._raf = requestAnimationFrame(step);
+  el._t = setTimeout(() => { el.textContent = money(target); }, dur + 60);
 }
 
 function renderPlans(){
@@ -3767,7 +4148,7 @@ function onPlansClick(e){
     renderCardInputs(); renderCardOutputs(); updatePlanDerived(); scheduleSave(); return;
   }
   const plan = selectedPlan();
-  if((b = q('[data-pg-add]')) && plan){ newLine(plan, b.dataset.pgAdd); renderPlanEditor(); scheduleSave(); return; }
+  if((b = q('[data-pg-add]')) && plan){ pgNewLineId = newLine(plan, b.dataset.pgAdd).id; renderPlanEditor(); scheduleSave(); return; }
   if((b = q('[data-pg-add-inc]')) && plan){ plan.income.push({ id: newId(), label: 'Bonus', amount: 0 }); renderPlanEditor(); scheduleSave(); return; }
   if((b = q('[data-pg-rm-line]')) && plan){ plan.lines = plan.lines.filter(l => l.id !== b.dataset.pgRmLine); renderPlanEditor(); scheduleSave(); return; }
   if((b = q('[data-pg-rm-inc]')) && plan){ plan.income = plan.income.filter(i => i.id !== b.dataset.pgRmInc); renderPlanEditor(); scheduleSave(); return; }
@@ -3803,6 +4184,209 @@ function initPlans(){
   pane.addEventListener('change', onPlansInput);
   pane.addEventListener('click', onPlansClick);
   renderPlans();
+}
+
+
+/* ============================= SETTINGS TAB ============================= */
+
+const BACKUP_APP = 'escrow-ledger';
+let pendingBackup = null;
+
+function dataSummary(st){
+  const items = Array.isArray(st.items) ? st.items : [];
+  const cc = st.cc || {};
+  const plans = (st.budget && Array.isArray(st.budget.plans)) ? st.budget.plans : [];
+  const annual = items.reduce((t, it) => t + (Number(it.amount) || 0) * (FREQ_PER_YEAR[it.frequency] || 0), 0);
+  return {
+    items: items.length, annual,
+    cards: (cc.cards || []).length, income: (cc.income || []).length, expenses: (cc.expenses || []).length,
+    plans: plans.length
+  };
+}
+function summaryLines(sum){
+  return [
+    `${sum.items} escrow item${sum.items === 1 ? '' : 's'} (${money(sum.annual)} a year)`,
+    `${sum.cards} credit card${sum.cards === 1 ? '' : 's'}, ${sum.income} income source${sum.income === 1 ? '' : 's'}, ${sum.expenses} monthly expense${sum.expenses === 1 ? '' : 's'}`,
+    `${sum.plans} paycheck plan${sum.plans === 1 ? '' : 's'}`
+  ];
+}
+
+function buildBackup(){
+  return { app: BACKUP_APP, version: 1, savedAt: new Date().toISOString(), state: JSON.parse(JSON.stringify(state)) };
+}
+function backupName(ext){
+  return 'escrow-ledger-backup-' + formatDateInput(startOfDay(new Date())) + '.' + ext;
+}
+
+/* CSV backup: one row per value ("path,type,value"), so it opens in Excel or Sheets and restores exactly */
+function flattenToRows(value, path, rows){
+  if(value === null || value === undefined){ rows.push([path, 'null', '']); return; }
+  if(Array.isArray(value)){
+    if(!value.length){ rows.push([path, 'array', '']); return; }
+    value.forEach((v, i) => flattenToRows(v, path + '[' + i + ']', rows));
+    return;
+  }
+  if(typeof value === 'object'){
+    const keys = Object.keys(value);
+    if(!keys.length){ rows.push([path, 'object', '']); return; }
+    keys.forEach(k => flattenToRows(value[k], path ? path + '.' + k : k, rows));
+    return;
+  }
+  if(typeof value === 'number') rows.push([path, 'number', String(value)]);
+  else if(typeof value === 'boolean') rows.push([path, 'boolean', String(value)]);
+  else rows.push([path, 'string', String(value)]);
+}
+function csvCell(v){
+  const t = String(v);
+  return (/[",\r\n]/.test(t) || /^\s|\s$/.test(t)) ? '"' + t.replace(/"/g, '""') + '"' : t;
+}
+function backupToCsv(backup){
+  const rows = [];
+  flattenToRows(backup, '', rows);
+  return '﻿' + [['path', 'type', 'value']].concat(rows).map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}
+function parseCsvRows(text){
+  const rows = []; let row = [], cell = '', q = false;
+  for(let i = 0; i < text.length; i++){
+    const c = text[i];
+    if(q){
+      if(c === '"'){ if(text[i + 1] === '"'){ cell += '"'; i++; } else q = false; }
+      else cell += c;
+    }else if(c === '"') q = true;
+    else if(c === ','){ row.push(cell); cell = ''; }
+    else if(c === '\n' || c === '\r'){
+      if(c === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell); cell = '';
+      if(row.some(x => x !== '')) rows.push(row);
+      row = [];
+    }else cell += c;
+  }
+  row.push(cell);
+  if(row.some(x => x !== '')) rows.push(row);
+  return rows;
+}
+function csvToBackup(text){
+  const rows = parseCsvRows(text);
+  if(!rows.length || rows[0][0].trim() !== 'path') throw new Error('This CSV was not made by the Escrow Ledger.');
+  let root;
+  const isIdx = (tok) => /^\d+$/.test(tok);
+  const setPath = (path, val) => {
+    const tokens = path.match(/[^.\[\]]+/g) || [];
+    if(!tokens.length) return;
+    if(root === undefined) root = isIdx(tokens[0]) ? [] : {};
+    let node = root;
+    tokens.forEach((tok, i) => {
+      const key = isIdx(tok) ? parseInt(tok, 10) : tok;
+      if(i === tokens.length - 1){ node[key] = val; return; }
+      if(node[key] === undefined || node[key] === null || typeof node[key] !== 'object') node[key] = isIdx(tokens[i + 1]) ? [] : {};
+      node = node[key];
+    });
+  };
+  rows.slice(1).forEach(r => {
+    const path = r[0], type = r[1], raw = r[2] === undefined ? '' : r[2];
+    if(!path) return;
+    let val;
+    if(type === 'number'){ val = Number(raw); if(!isFinite(val)) throw new Error('A number in the CSV could not be read (' + path + ').'); }
+    else if(type === 'boolean') val = raw === 'true';
+    else if(type === 'null') val = null;
+    else if(type === 'array') val = [];
+    else if(type === 'object') val = {};
+    else val = raw;
+    setPath(path, val);
+  });
+  if(root === undefined) throw new Error('The CSV had no data in it.');
+  return root;
+}
+
+function downloadFile(name, mime, text){
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name; a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+function stMessage(text, kind){
+  const el = document.getElementById('stMsg');
+  el.textContent = text || '';
+  el.className = 'st-msg' + (text ? ' show ' + (kind || '') : '');
+}
+
+function parseBackupText(text){
+  const clean = String(text).replace(/^\uFEFF/, '').trim();
+  const obj = /^path\s*,\s*type\s*,\s*value/i.test(clean) ? csvToBackup(clean) : JSON.parse(clean);
+  const st = (obj && obj.app === BACKUP_APP && obj.state) ? obj.state : obj;
+  if(!st || typeof st !== 'object' || (!Array.isArray(st.items) && !st.cc)) throw new Error('That file does not look like an Escrow Ledger backup.');
+  return { state: st, savedAt: (obj && obj.savedAt) || '' };
+}
+
+function renderSettings(){
+  const sum = dataSummary(state);
+  document.getElementById('stNow').innerHTML = '<b>On this device now:</b><br>' + summaryLines(sum).map(escHtml).join('<br>');
+  const where = LocalStore.backend === 'memory'
+    ? 'Your browser is blocking saved data for this page, so your plan only lasts until you close or refresh the tab. Allow site data or cookies for this site, then download a backup to be safe.'
+    : 'Saved automatically in this browser on this device. Clearing your browser data or using a private window would erase it, so download a backup now and then. Each device keeps its own copy until you restore a backup on it.';
+  document.getElementById('stStorage').textContent = where;
+}
+
+async function handleBackupFile(file){
+  pendingBackup = null;
+  document.getElementById('stPreview').innerHTML = '';
+  stMessage('');
+  if(!file) return;
+  try{
+    const text = await file.text();
+    const parsed = parseBackupText(text);
+    pendingBackup = parsed;
+    const lines = summaryLines(dataSummary(parsed.state));
+    const when = parsed.savedAt ? new Date(parsed.savedAt).toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' }) : 'an unknown date';
+    document.getElementById('stPreview').innerHTML = `
+      <div class="st-found">
+        <b>Backup found</b>, saved ${escHtml(when)}:<br>${lines.map(escHtml).join('<br>')}
+        <div class="st-warn">Restoring replaces everything on this device with this backup.</div>
+        <div class="st-actions">
+          <button class="btn" id="stApply">Replace this device's data</button>
+          <button class="btn ghost" id="stCancel">Cancel</button>
+        </div>
+      </div>`;
+  }catch(err){
+    stMessage('Could not read that file. ' + (err && err.message ? err.message : ''), 'bad');
+  }
+}
+
+async function applyBackup(){
+  if(!pendingBackup) return;
+  if(LocalStore.backend === 'memory'){
+    stMessage('This browser is not letting the page save data, so a restore would be lost on reload. Allow site data for this page and try again.', 'bad');
+    return;
+  }
+  clearTimeout(saveTimer); saveTimer = null;
+  const st = pendingBackup.state;
+  try{
+    await LocalStore.set('escrow-state', JSON.stringify(st));
+    stMessage('Backup restored. Reloading…', 'ok');
+    setTimeout(() => location.reload(), 500);
+  }catch(e){
+    stMessage('Could not save the restored data. ' + (e && e.message ? e.message : ''), 'bad');
+  }
+}
+
+function initSettings(){
+  document.getElementById('stDownloadJson').addEventListener('click', () => {
+    downloadFile(backupName('json'), 'application/json', JSON.stringify(buildBackup(), null, 2));
+    stMessage('Backup downloaded. Save it where your other device can reach it, like a cloud drive, an email to yourself, or a message to yourself.', 'ok');
+  });
+  document.getElementById('stDownloadCsv').addEventListener('click', () => {
+    downloadFile(backupName('csv'), 'text/csv;charset=utf-8', backupToCsv(buildBackup()));
+    stMessage("CSV backup downloaded. It opens in Excel or Google Sheets. Please don't rearrange its rows or columns if you want to restore it.", 'ok');
+  });
+  document.getElementById('stFile').addEventListener('change', (e) => { handleBackupFile(e.target.files && e.target.files[0]); });
+  document.getElementById('tab-settings').addEventListener('click', (e) => {
+    if(e.target.closest('#stApply')) applyBackup();
+    if(e.target.closest('#stCancel')){ pendingBackup = null; document.getElementById('stPreview').innerHTML = ''; document.getElementById('stFile').value = ''; }
+  });
+  renderSettings();
 }
 
 
@@ -3881,6 +4465,7 @@ function initTheme(){
   recalcAndRender();
   initCards();
   initPlans();
+  initSettings();
   initTheme();
   initCushionHelp();
 })();
