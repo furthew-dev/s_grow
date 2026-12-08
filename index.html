@@ -1277,6 +1277,25 @@
 .al-wrap{ padding: 0 6px 6px; }
 .al-next{ font-size: 12.5px; color: var(--ink-soft); white-space: nowrap; }
 #alAdd{ margin: 10px 14px 14px; }
+
+/* icons and collapsible card items */
+.pg-what{ display: flex; align-items: flex-start; gap: 6px; }
+.pg-what-main{ flex: 1; min-width: 0; }
+.ico-btn{ flex: 0 0 auto; width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--glass-edge, var(--rule)); background: var(--glass-strong, transparent); font-size: 19px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: transform .15s, box-shadow .15s; }
+.ico-btn:hover{ transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,.12); }
+.ico-btn.empty{ font-size: 15px; color: var(--ink-soft); opacity: .6; border-style: dashed; }
+.ico-pop{ position: fixed; z-index: 1000; width: 340px; max-width: calc(100vw - 16px); max-height: 330px; overflow: auto; padding: 10px; border-radius: 16px; background: var(--paper, #fff); border: 1px solid var(--glass-edge, var(--rule)); box-shadow: 0 16px 40px rgba(0,0,0,.25); }
+.ico-pop[hidden]{ display: none; }
+.ico-grid{ display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 6px; margin-top: 8px; }
+.ico-opt{ border: 1px solid transparent; background: color-mix(in srgb, var(--rule) 25%, transparent); border-radius: 12px; padding: 6px 2px; cursor: pointer; font-family: var(--font-body); color: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.ico-opt span{ font-size: 22px; line-height: 1.1; }
+.ico-opt small{ font-size: 10.5px; color: var(--ink-soft); text-align: center; line-height: 1.15; }
+.ico-opt:hover, .ico-opt:focus-visible{ border-color: var(--gold, currentColor); background: color-mix(in srgb, var(--gold, #b4540a) 14%, transparent); outline: none; }
+.ico-opt.none{ width: 100%; padding: 6px; font-size: 12.5px; flex-direction: row; justify-content: center; }
+.pg-sub-tog{ display: flex; align-items: center; gap: 6px; max-width: 100%; margin-top: 6px; padding: 3px 10px 3px 6px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--c-use) 45%, transparent); background: color-mix(in srgb, var(--c-use) 10%, transparent); color: var(--c-use); font-family: var(--font-body); font-size: 12px; font-weight: 700; cursor: pointer; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-sub-tog .chev{ flex: 0 0 auto; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .2s; margin: 0 4px 0 3px; }
+.pg-sub-tog.open .chev{ transform: rotate(45deg); }
+@media (max-width: 860px){ .ico-pop{ width: calc(100vw - 16px); } }
 </style>
 </head>
 <body>
@@ -3734,6 +3753,63 @@ function planNextPay(plan){
   return { date: addDays(d, 14), planned: false };
 }
 
+/* ---------- icons ---------- */
+
+const ICONS = [
+  ['🛒','Groceries'], ['🛍️','Shopping'], ['☕','Coffee'], ['💳','Credit card'], ['🏖️','Vacation'], ['✈️','Travel'],
+  ['🏠','Home / rent'], ['💡','Electric'], ['💧','Water'], ['🔥','Gas / heat'], ['🌐','Internet'], ['📱','Phone'],
+  ['⛽','Fuel'], ['🚗','Car'], ['🍽️','Dining out'], ['🎬','Streaming / fun'], ['🧴','Hygiene'], ['🧽','Household'],
+  ['🏥','Medical'], ['🛡️','Insurance'], ['🧾','Taxes'], ['💰','Savings'], ['🐾','Pets'], ['👶','Kids'],
+  ['🎁','Gifts'], ['📚','School'], ['🏋️','Gym'], ['🔧','Repairs'], ['🧁','Bakery'], ['⭐','Other']
+];
+function icoBtn(kind, id, of, icon){
+  return `<button type="button" class="ico-btn ${icon ? '' : 'empty'}" data-ico="${kind}" data-id="${id}" data-of="${of || ''}" title="Choose an icon" aria-label="Choose an icon" aria-haspopup="true">${icon || '＋'}</button>`;
+}
+let icoTarget = null;
+function closeIconPop(){ const pop = document.getElementById('icoPop'); if(pop) pop.hidden = true; icoTarget = null; }
+function openIconPop(btn){
+  let pop = document.getElementById('icoPop');
+  if(!pop){
+    pop = document.createElement('div'); pop.id = 'icoPop'; pop.className = 'ico-pop'; pop.setAttribute('role', 'menu');
+    pop.innerHTML = '<button type="button" class="ico-opt none" data-ico-pick="">No icon</button><div class="ico-grid">' +
+      ICONS.map(([e, n]) => `<button type="button" class="ico-opt" data-ico-pick="${e}" title="${n}" aria-label="${n}"><span>${e}</span><small>${n}</small></button>`).join('') + '</div>';
+    document.body.appendChild(pop);
+  }
+  icoTarget = { kind: btn.dataset.ico, id: btn.dataset.id, of: btn.dataset.of };
+  pop.hidden = false; icoOpenedAt = Date.now();
+  const r = btn.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+  let left = Math.min(Math.max(8, r.left), window.innerWidth - pw - 8);
+  let top = r.bottom + 6; if(top + ph > window.innerHeight - 8) top = Math.max(8, r.top - ph - 6);
+  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+}
+function applyIcon(val){
+  const t = icoTarget; if(!t) return;
+  if(t.kind === 'al'){
+    const b = state.alchemy.find(x => x.id === t.id); if(b){ b.icon = val; renderAlchemy(); scheduleSave(); }
+    return;
+  }
+  const plan = selectedPlan(); if(!plan) return;
+  if(t.kind === 'line'){ const l = plan.lines.find(x => x.id === t.id); if(l) l.icon = val; }
+  else if(t.kind === 'sub'){ const l = plan.lines.find(x => x.id === t.of); const x = l && (l.subs || []).find(y => y.id === t.id); if(x) x.icon = val; }
+  renderPlanEditor(); scheduleSave();
+}
+document.addEventListener('click', (e) => {
+  const pick = e.target.closest('[data-ico-pick]');
+  if(pick){ const v = pick.dataset.icoPick; applyIcon(v); closeIconPop(); return; }
+  const btn = e.target.closest('.ico-btn');
+  if(btn){
+    const pop = document.getElementById('icoPop');
+    const same = pop && !pop.hidden && icoTarget && icoTarget.id === btn.dataset.id && icoTarget.kind === btn.dataset.ico;
+    if(same) closeIconPop(); else openIconPop(btn);
+    return;
+  }
+  if(!e.target.closest('#icoPop')) closeIconPop();
+});
+document.addEventListener('keydown', (e) => { if(e.key === 'Escape') closeIconPop(); });
+let icoOpenedAt = 0;
+window.addEventListener('scroll', (e) => { const pop = document.getElementById('icoPop'); if(!pop || pop.hidden) return; if(e.target && e.target.nodeType === 1 && pop.contains(e.target)) return; if(Date.now() - icoOpenedAt < 400) return; closeIconPop(); }, true);
+window.addEventListener('resize', closeIconPop);
+
 /* ---------- Alchemy: recurring bills that fill each plan ---------- */
 
 const ALCH_FREQ = { weekly: 'Weekly', biweekly: 'Every 2 weeks', monthly: 'Monthly', quarterly: 'Every 3 months', annually: 'Yearly' };
@@ -3782,15 +3858,15 @@ function applyAlchemy(plan){
     if(card){
       let line = plan.lines.find(l => l.type === 'cardUse' && l.auto && l.cardId === card.id);
       if(!line){
-        line = { id: newId(), type: 'cardUse', label: '', cardId: card.id, amount: 0, date: '', actual: '', auto: true, subs: [] };
+        line = { id: newId(), type: 'cardUse', label: '', cardId: card.id, amount: 0, date: '', actual: '', auto: true, icon: '\uD83D\uDCB3', subs: [] };
         plan.lines.push(line);
       }
-      line.subs.push({ id: newId(), label: name + ' (due ' + (date.getMonth() + 1) + '/' + date.getDate() + ')', amount: amt, actual: '', alch: key });
+      line.subs.push({ id: newId(), label: name + ' (due ' + (date.getMonth() + 1) + '/' + date.getDate() + ')', amount: amt, actual: '', icon: b.icon || '', alch: key });
       syncLineFromSubs(line);
       return;
     }
     const type = b.source === 'savings' ? 'fromSavings' : (b.source === 'escrow' ? 'fromEscrow' : 'bill');
-    plan.lines.push({ id: newId(), type, label: name, cardId: '', amount: amt, date: formatDateInput(date), actual: '', alch: key });
+    plan.lines.push({ id: newId(), type, label: name, cardId: '', amount: amt, date: formatDateInput(date), actual: '', icon: b.icon || '', alch: key });
   });
   return todo.length;
 }
@@ -3809,8 +3885,9 @@ function createPlan(dateStr, copyFrom){
         if(!keep.length) return;
         l = Object.assign({}, l, { subs: keep });
       }
-      const nl = { id: newId(), type: l.type, label: l.label, cardId: l.cardId || '', amount: l.amount, date: '', actual: '' };
-      if(Array.isArray(l.subs) && l.subs.length){ nl.subs = l.subs.map(x => ({ id: newId(), label: x.label, amount: x.amount, actual: '' })); syncLineFromSubs(nl); }
+      const nl = { id: newId(), type: l.type, label: l.label, cardId: l.cardId || '', amount: l.amount, date: '', actual: '', icon: l.icon || '' };
+      if(l.auto) nl.auto = true;
+      if(Array.isArray(l.subs) && l.subs.length){ nl.subs = l.subs.map(x => ({ id: newId(), label: x.label, amount: x.amount, actual: '', icon: x.icon || '' })); syncLineFromSubs(nl); }
       const card = cardById(l.cardId);
       if(l.type === 'cardPay' && card) nl.date = formatDateInput(nextDueOnOrAfter(card, d));
       else if(l.date){ const ld = parseDateInput(l.date); if(ld) nl.date = formatDateInput(addDays(ld, shift)); }
@@ -4035,9 +4112,12 @@ function renderPlanEditor(){
   const lineRows = plan.lines.map(l => {
     const t = PLAN_TYPES[l.type] || PLAN_TYPES.other;
     const hasSubs = l.type === 'cardUse' && Array.isArray(l.subs) && l.subs.length > 0;
-    const what = t.hasCard
-      ? `<select ${li(l, 'cardId')}>${cardOpts(l.cardId)}</select>` + (l.type === 'cardUse' && !hasSubs ? `<button class="pg-sub-add" data-pg-add-sub="${l.id}" title="List what this card spending is for, like Electric bill or Internet">+ What it's for</button>` : '')
+    const subsOpen = hasSubs && !l.subsClosed;
+    const subTog = hasSubs ? `<button type="button" class="pg-sub-tog ${subsOpen ? 'open' : ''}" data-pg-toggle-subs="${l.id}" aria-expanded="${subsOpen}" title="${subsOpen ? 'Hide the items' : 'Show the items'}"><span class="chev" aria-hidden="true"></span>${l.subs.length} item${l.subs.length === 1 ? '' : 's'}${subsOpen ? '' : ': ' + escHtml(l.subs.map(x => (x.icon ? x.icon + ' ' : '') + (x.label || 'item')).join(', '))}</button>` : '';
+    const whatMain = t.hasCard
+      ? `<select ${li(l, 'cardId')}>${cardOpts(l.cardId)}</select>` + (l.type === 'cardUse' && !hasSubs ? `<button class="pg-sub-add" data-pg-add-sub="${l.id}" title="List what this card spending is for, like Electric bill or Internet">+ What it's for</button>` : '') + subTog
       : `<input type="text" placeholder="${l.type === 'other' ? 'e.g. Savings, gas, fun money' : 'e.g. Rent'}" value="${escapeAttr(l.label)}" ${li(l, 'label')}>`;
+    const what = `<div class="pg-what">${icoBtn('line', l.id, '', l.icon)}<div class="pg-what-main">${whatMain}</div></div>`;
     const dateTitle = l.type === 'cardPay' ? 'Pay by (the due date)' : 'Date (optional)';
     return `<tr class="pg-row pg-t-${l.type} ${l.id === pgNewLineId ? 'pg-enter' : ''}">
       <td data-label="Type"><select ${li(l, 'type')}>${typeOpts(l.type)}</select></td>
@@ -4048,9 +4128,9 @@ function renderPlanEditor(){
       <td class="col-amount" data-label="${l.type === 'cardUse' ? 'Charged so far ($)' : 'Spent so far ($)'}"><input type="number" min="0" step="0.01" placeholder="-" value="${l.actual === '' || l.actual == null ? '' : l.actual}" ${li(l, 'actual')} ${hasSubs ? 'disabled title="Adds up from the items listed below"' : ''}></td>
       <td data-label="Left" class="pg-left" data-pg-left="${l.id}"></td>
       <td><button class="remove-btn" data-pg-rm-line="${l.id}" title="Remove" aria-label="Remove line">\u00D7</button></td>
-    </tr>` + (hasSubs ? l.subs.map(x => `<tr class="pg-row pg-sub-row pg-t-cardUse">
+    </tr>` + (subsOpen ? l.subs.map(x => `<tr class="pg-row pg-sub-row pg-t-cardUse">
       <td class="pg-sub-mark" aria-hidden="true">\u21B3</td>
-      <td data-label="What it's for"><input type="text" placeholder="e.g. Electric bill" value="${escapeAttr(x.label)}" data-pg-sub="${x.id}" data-of="${l.id}" data-field="label"></td>
+      <td data-label="What it's for"><div class="pg-what">${icoBtn('sub', x.id, l.id, x.icon)}<div class="pg-what-main"><input type="text" placeholder="e.g. Electric bill" value="${escapeAttr(x.label)}" data-pg-sub="${x.id}" data-of="${l.id}" data-field="label"></div></div></td>
       <td class="col-amount" data-label="Planned ($)"><input type="number" min="0" step="0.01" value="${x.amount}" data-pg-sub="${x.id}" data-of="${l.id}" data-field="amount"></td>
       <td class="pg-sub-gap"></td><td class="pg-sub-gap"></td>
       <td class="col-amount" data-label="Charged so far ($)"><input type="number" min="0" step="0.01" placeholder="-" value="${x.actual === '' || x.actual == null ? '' : x.actual}" data-pg-sub="${x.id}" data-of="${l.id}" data-field="actual"></td>
@@ -4350,9 +4430,15 @@ function onPlansClick(e){
   }
   if((b = q('[data-pg-add]')) && plan){ pgNewLineId = newLine(plan, b.dataset.pgAdd).id; renderPlanEditor(); scheduleSave(); return; }
   if((b = q('[data-pg-add-inc]')) && plan){ plan.income.push({ id: newId(), label: 'Bonus', amount: 0 }); renderPlanEditor(); scheduleSave(); return; }
+  if((b = q('[data-pg-toggle-subs]')) && plan){
+    const l = plan.lines.find(x => x.id === b.dataset.pgToggleSubs);
+    if(l){ l.subsClosed = !l.subsClosed; renderPlanEditor(); scheduleSave(); }
+    return;
+  }
   if((b = q('[data-pg-add-sub]')) && plan){
     const l = plan.lines.find(x => x.id === b.dataset.pgAddSub);
     if(l){
+      l.subsClosed = false;
       if(!Array.isArray(l.subs)) l.subs = [];
       const first = !l.subs.length;
       const sub = { id: newId(), label: '', amount: first ? (l.amount === '' ? 0 : num(l.amount)) : 0, actual: first ? (hasActual(l) ? l.actual : '') : '' };
@@ -4607,7 +4693,7 @@ function renderAlchemy(){
       cards.map(c => `<option value="card:${c.id}" ${sv === 'card:' + c.id ? 'selected' : ''}>Card: ${escHtml(c.name || 'Card')}</option>`).join('');
     const freq = Object.keys(ALCH_FREQ).map(k => `<option value="${k}" ${b.frequency === k ? 'selected' : ''}>${ALCH_FREQ[k]}</option>`).join('');
     return `<tr>
-      <td data-label="Bill"><input type="text" placeholder="e.g. Electric bill" value="${escapeAttr(b.name)}" data-al="${b.id}" data-field="name"></td>
+      <td data-label="Bill"><div class="pg-what">${icoBtn('al', b.id, '', b.icon)}<div class="pg-what-main"><input type="text" placeholder="e.g. Electric bill" value="${escapeAttr(b.name)}" data-al="${b.id}" data-field="name"></div></div></td>
       <td class="col-amount" data-label="Estimated ($)"><input type="number" min="0" step="0.01" value="${b.amount}" data-al="${b.id}" data-field="amount"></td>
       <td data-label="How often"><select data-al="${b.id}" data-field="frequency">${freq}</select></td>
       <td data-label="Due date"><input type="date" value="${b.dueDate || ''}" data-al="${b.id}" data-field="dueDate" title="Any date this bill is due. Monthly bills repeat on the same day of the month."></td>
@@ -4635,7 +4721,7 @@ function onAlchemyEvent(e){
     if(rm){ state.alchemy = state.alchemy.filter(b => b.id !== rm.dataset.alRm); renderAlchemy(); scheduleSave(); refreshPlanAlchemy(); return; }
     if(t.closest('#alAdd')){
       const d = startOfDay(new Date());
-      state.alchemy.push({ id: newId(), name: '', amount: '', frequency: 'monthly', dueDate: formatDateInput(d), source: 'checking', cardId: '' });
+      state.alchemy.push({ id: newId(), name: '', icon: '', amount: '', frequency: 'monthly', dueDate: formatDateInput(d), source: 'checking', cardId: '' });
       renderAlchemy(); scheduleSave();
       const rows = document.querySelectorAll('#alBody input[data-field="name"]'); if(rows.length) rows[rows.length - 1].focus();
     }
