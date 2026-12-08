@@ -1417,6 +1417,31 @@ body.pgd-lock{ overflow: hidden; }
 .undo-toast.show{ transform: translate(-50%, 0); }
 .undo-toast .ut-undo{ border: 0; border-radius: 10px; padding: 6px 14px; background: #e8c97a; color: #1f2d27; font-weight: 800; font-family: var(--font-body); cursor: pointer; }
 .undo-toast .ut-x{ border: 0; background: transparent; color: inherit; font-size: 20px; cursor: pointer; opacity: .7; }
+
+/* info icons and page menu */
+.info-i{ display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; width: 24px; height: 24px; margin-left: 6px; border-radius: 50%; border: 1.5px solid var(--ink-soft); background: transparent; color: var(--ink-soft); font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-weight: 700; font-size: 14px; line-height: 1; cursor: pointer; padding: 0; transition: background .15s, color .15s, border-color .15s; }
+.info-i:hover, .info-i.on, .info-i[aria-expanded="true"]{ background: var(--accent-fill, #1f3b2c); color: var(--on-fill, #fff); border-color: var(--accent-fill, #1f3b2c); }
+.menubar{ display: none; position: relative; }
+.menu-btn{ width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px; border: 1px solid var(--rule-strong); background: var(--glass-strong, var(--panel)); color: var(--accent); font-family: var(--font-heading); font-weight: 700; font-size: 16px; cursor: pointer; text-align: left; box-shadow: 0 6px 18px rgba(0,0,0,.10); }
+.menu-label{ flex: 1; }
+.burger{ display: inline-flex; flex-direction: column; gap: 4px; width: 22px; }
+.burger i{ display: block; height: 2.5px; border-radius: 2px; background: currentColor; transition: transform .25s, opacity .2s; }
+.menubar.open .burger i:nth-child(1){ transform: translateY(6.5px) rotate(45deg); }
+.menubar.open .burger i:nth-child(2){ opacity: 0; }
+.menubar.open .burger i:nth-child(3){ transform: translateY(-6.5px) rotate(-45deg); }
+.menu-chev{ width: 9px; height: 9px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .2s; margin-right: 4px; }
+.menubar.open .menu-chev{ transform: rotate(-135deg); }
+.menu-list{ position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 600; display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 18px; border: 1px solid var(--rule-strong); background: color-mix(in srgb, var(--paper-panel, var(--panel)) 97%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 18px 44px rgba(0,0,0,.32); opacity: 0; transform: translateY(-8px) scale(.98); transform-origin: top center; transition: opacity .2s, transform .22s cubic-bezier(.22,.8,.3,1); }
+.menu-list.show{ opacity: 1; transform: none; }
+.menu-item{ display: flex; align-items: center; gap: 12px; padding: 13px 14px; border: 0; border-radius: 12px; background: transparent; color: var(--ink); font-family: var(--font-heading); font-weight: 700; font-size: 16px; cursor: pointer; text-align: left; }
+.menu-item:hover{ background: var(--hover); }
+.menu-item.active{ background: var(--accent-fill); color: var(--on-fill); }
+.mi-ico{ width: 28px; text-align: center; font-size: 19px; }
+@media (max-width: 860px){
+  .tabbar{ display: none; }
+  .menubar{ display: block; margin-bottom: 4px; }
+}
+@media (prefers-reduced-motion: reduce){ .menu-list, .burger i{ transition: none; } }
 </style>
 </head>
 <body>
@@ -1448,6 +1473,19 @@ body.pgd-lock{ overflow: hidden; }
     <button class="tab-btn" role="tab" data-tab="plans" aria-selected="false">Paycheck Plans</button>
     <button class="tab-btn" role="tab" data-tab="settings" aria-selected="false">Settings</button>
   </div>
+  <nav class="menubar" id="menubar" aria-label="Pages">
+    <button type="button" class="menu-btn" id="menuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="menuList">
+      <span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="menu-label" id="menuLabel">Escrow Planner</span>
+      <span class="menu-chev" aria-hidden="true"></span>
+    </button>
+    <div class="menu-list" id="menuList" role="menu" hidden>
+      <button type="button" role="menuitem" class="menu-item active" data-menu-tab="escrow"><span class="mi-ico" aria-hidden="true">🏦</span>Escrow Planner</button>
+      <button type="button" role="menuitem" class="menu-item" data-menu-tab="cards"><span class="mi-ico" aria-hidden="true">💳</span>Credit Cards</button>
+      <button type="button" role="menuitem" class="menu-item" data-menu-tab="plans"><span class="mi-ico" aria-hidden="true">📅</span>Paycheck Plans</button>
+      <button type="button" role="menuitem" class="menu-item" data-menu-tab="settings"><span class="mi-ico" aria-hidden="true">⚙️</span>Settings</button>
+    </div>
+  </nav>
 </div>
 
 <div class="tab-pane" id="tab-escrow">
@@ -3753,6 +3791,9 @@ function setTab(name, persist){
     b.classList.toggle('active', on);
     b.setAttribute('aria-selected', on ? 'true' : 'false');
   });
+  const names = { escrow: 'Escrow Planner', cards: 'Credit Cards', plans: 'Paycheck Plans', settings: 'Settings' };
+  const ml = document.getElementById('menuLabel'); if(ml) ml.textContent = names[state.activeTab];
+  document.querySelectorAll('.menu-item').forEach(b => b.classList.toggle('active', b.dataset.menuTab === state.activeTab));
   if(state.activeTab === 'escrow' && lastComputation) renderChart(lastComputation);
   if(state.activeTab === 'cards') renderCardOutputs();
   if(state.activeTab === 'plans') renderPlans();
@@ -3760,7 +3801,22 @@ function setTab(name, persist){
   if(persist) scheduleSave();
 }
 
+function setMenuOpen(on){
+  const list = document.getElementById('menuList'), btn = document.getElementById('menuBtn'); if(!list || !btn) return;
+  btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+  document.getElementById('menubar').classList.toggle('open', on);
+  if(on){ list.hidden = false; void list.offsetWidth; list.classList.add('show'); }
+  else{ list.classList.remove('show'); setTimeout(() => { if(btn.getAttribute('aria-expanded') !== 'true') list.hidden = true; }, 220); }
+}
+function initMenu(){
+  const btn = document.getElementById('menuBtn'); if(!btn) return;
+  btn.addEventListener('click', () => setMenuOpen(btn.getAttribute('aria-expanded') !== 'true'));
+  document.querySelectorAll('[data-menu-tab]').forEach(b => b.addEventListener('click', () => { setTab(b.dataset.menuTab, true); setMenuOpen(false); btn.focus({ preventScroll: true }); }));
+  document.addEventListener('click', (e) => { if(btn.getAttribute('aria-expanded') === 'true' && !e.target.closest('#menubar')) setMenuOpen(false); });
+  document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true'){ setMenuOpen(false); btn.focus({ preventScroll: true }); } });
+}
 function initCards(){
+  initMenu();
   document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab, true)));
   const pane = document.getElementById('tab-cards');
   pane.addEventListener('input', onCCInput);
@@ -3796,6 +3852,7 @@ let pgDateTouched = false;
 let pgNewLineId = '';
 let pgAlchNote = '';
 let pgWarnOpen = false, pgWarnIdx = 0, pgWarnPlanId = '';
+const pgInfoOpen = new Set();
 const pgPrevStat = {};
 
 /* ---------- card helpers shared with the Credit Cards tab ---------- */
@@ -4750,8 +4807,8 @@ function renderPlanEditor(){
         ${prev ? `<button class="btn ghost" data-pg-roll="${prev.id}" style="padding:6px 10px;font-size:12.5px;">Use ${escHtml(fmtDay(parseDateInput(prev.date)))} plan's leftover</button>` : ''}
       </div>
 
-      <div class="pg-subhead">2. Where it goes</div>
-      <div class="pg-help">Add each item and the amount you plan to set aside. Later, type what you really spent in <b>Spent so far</b> to see if you stayed on plan. <b>Card spending</b> is money you plan to charge to a card, so it isn't taken from this paycheck. It will need a card payment in a later paycheck.</div>
+      <div class="pg-subhead">2. Where it goes <button type="button" class="info-i" data-pg-info="where" aria-expanded="${pgInfoOpen.has('where')}" aria-controls="pgWhereHelp" aria-label="What is this section?" title="What is this?">i</button></div>
+      <div class="pg-help" id="pgWhereHelp" ${pgInfoOpen.has('where') ? '' : 'hidden'}>Add each item and the amount you plan to set aside. Later, type what you really spent in <b>Spent so far</b> to see if you stayed on plan. <b>Card spending</b> is money you plan to charge to a card, so it isn't taken from this paycheck. It will need a card payment in a later paycheck.</div>
       <div class="sort-tools"><span>Auto sort:</span><button type="button" class="btn ghost sm" data-pg-sort="date">By date</button><button type="button" class="btn ghost sm" data-pg-sort="type">By type</button><span class="sort-hint">or drag the ⋮⋮ handle to rearrange</span></div>
       <div class="table-scroll-x pg-table-wrap"><table class="items-table stack-table" style="min-width:1020px;">
         <thead><tr>
@@ -4768,7 +4825,7 @@ function renderPlanEditor(){
         <button class="btn ghost" data-pg-add="other">+ Savings / other</button>
       </div>
       ${alchemyStrip(plan)}
-      <div class="pg-subhead" id="pgWatchHead" hidden>3. What your cards would look like</div>
+      <div class="pg-subhead" id="pgWatchHead" hidden>3. What your cards would look like <button type="button" class="info-i" data-pg-info="watch" aria-expanded="${pgInfoOpen.has('watch')}" aria-controls="pgWatchHelp" aria-label="What is this section?" title="What is this?">i</button></div>
       <div class="pg-help" id="pgWatchHelp" hidden>Start with the balance you entered for each card, take off the payments in this plan, then add the card spending. Cards you haven't used in this plan aren't shown.</div>
       <div class="pg-side" id="pgWatch"></div>
     </div>
@@ -4892,7 +4949,7 @@ function updatePlanDerived(){
       </div>`;
     }).join('') + '</div>');
     if(wh) wh.hidden = !r.watch.length;
-    if(whelp) whelp.hidden = !r.watch.length;
+    if(whelp) whelp.hidden = !r.watch.length || !pgInfoOpen.has('watch');
   }
 }
 
@@ -5031,6 +5088,13 @@ function onPlansClick(e){
     const n = parseInt(b.dataset.pgWarnNav, 10), rep = document.querySelectorAll('#pgWarn .pg-heads-nav span');
     const total = rep.length ? parseInt(rep[0].textContent.split(' of ')[1], 10) : 0;
     if(total > 1){ pgWarnIdx = (pgWarnIdx + n + total) % total; updatePlanDerived(); }
+    return;
+  }
+  if((b = q('[data-pg-info]'))){
+    const k = b.dataset.pgInfo; if(pgInfoOpen.has(k)) pgInfoOpen.delete(k); else pgInfoOpen.add(k);
+    const on = pgInfoOpen.has(k);
+    b.setAttribute('aria-expanded', on ? 'true' : 'false'); b.classList.toggle('on', on);
+    const el = document.getElementById(k === 'where' ? 'pgWhereHelp' : 'pgWatchHelp'); if(el) el.hidden = !on;
     return;
   }
   if((b = q('[data-pg-open]'))){ openPgDetail(b.dataset.pgOpen, b); return; }
