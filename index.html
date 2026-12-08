@@ -1364,6 +1364,33 @@ tr.row-dragging{ background: color-mix(in srgb, var(--gold, #b4540a) 18%, var(--
 .pgd-wide{ align-self: flex-start; margin-top: 0; }
 .pgd-del{ align-self: center; margin-top: 6px; color: var(--c-bill); border-color: color-mix(in srgb, var(--c-bill) 50%, transparent); }
 body.pgd-lock{ overflow: hidden; }
+/* ---- pills for escrow / cards / expenses, and the pop-up editor ---- */
+.pill-list{ display: flex; flex-direction: column; max-width: 760px; padding: 12px 14px 4px; }
+.pill-list .pg-ci{ margin-bottom: 8px; }
+.pg-ci-pencil{ flex: 0 0 auto; width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--glass-edge, var(--rule)); background: var(--glass-strong, transparent); cursor: pointer; font-size: 16px; line-height: 1; }
+.pg-ci-pencil:hover{ box-shadow: 0 4px 12px rgba(0,0,0,.14); }
+.pg-ci .grip{ padding: 8px 6px; }
+.ed .ed-namerow{ display: flex; align-items: flex-end; gap: 10px; }
+.ed .ed-namerow .grow, .ed-foot .grow{ flex: 1; min-width: 0; }
+.ed .ed-namerow .ico-btn{ width: 48px; height: 48px; font-size: 24px; margin-bottom: 0; }
+.ed-foot{ display: flex; align-items: center; gap: 10px; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); }
+.ed-foot .btn{ min-height: 44px; padding: 0 20px; }
+.btn.danger{ color: #b3261e; border-color: currentColor; }
+.ed .ed-x{ display: none; flex: 0 0 auto; width: 36px; height: 36px; border-radius: 10px; border: 0; background: transparent; font-size: 26px; line-height: 1; cursor: pointer; color: var(--ink-soft); }
+.ed .pgd-f input.bad{ outline: 2px solid #b3261e; outline-offset: 1px; }
+.ed .pgd-check{ display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+.ed .pgd-check input{ width: 20px; height: 20px; }
+.ed .ed-warn{ color: #b3261e; font-weight: 600; }
+.ed .ed-split-head{ display: flex; align-items: center; justify-content: space-between; margin: 0; }
+.ed .ed-split-foot{ display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.ed .pgd-body > .pgd-sec{ margin-bottom: 0; }
+.ed .pgd-f input[type=text], .ed .pgd-f input[type=number], .ed .pgd-f input[type=date], .ed .pgd-f select{ width: 100%; min-height: 44px; box-sizing: border-box; }
+.pgd.ed-modal .pgd-panel{ top: 50%; left: 50%; right: auto; bottom: auto; width: min(460px, calc(100vw - 24px)); height: auto; max-height: calc(100dvh - 24px); border-radius: 22px; border: 1px solid var(--glass-edge, var(--rule)); box-shadow: 0 24px 60px rgba(0,0,0,.35); transform: translate(-50%, -46%) scale(.96); opacity: 0; transition: transform .22s cubic-bezier(.22,.8,.3,1), opacity .2s; overflow: hidden; }
+.pgd.ed-modal.open .pgd-panel{ transform: translate(-50%, -50%) scale(1); opacity: 1; }
+.pgd.ed-modal .pgd-back{ display: none; }
+.pgd.ed-modal .ed-x{ display: block; }
+.pgd.ed-modal .pgd-head{ border-radius: 22px 22px 0 0; }
+
 .pg-open-btn{ flex: 0 0 auto; width: 28px; height: 30px; border-radius: 9px; border: 1px solid var(--glass-edge, var(--rule)); background: transparent; color: var(--ink-soft); font-size: 18px; line-height: 1; cursor: pointer; }
 .pg-open-btn:hover{ background: color-mix(in srgb, var(--rule) 45%, transparent); color: var(--ink); }
 .pg-ci{ display: flex; align-items: center; gap: 4px; padding: 4px 8px 4px 0; margin: 0 0 8px; border-radius: 16px; background: var(--glass-strong, transparent); border: 1px solid var(--glass-edge, var(--rule)); border-left: 5px solid var(--rc, var(--rule)); box-shadow: var(--glass-shadow, none); }
@@ -1442,6 +1469,8 @@ body.pgd-lock{ overflow: hidden; }
   .menubar{ display: block; margin-bottom: 4px; }
 }
 @media (prefers-reduced-motion: reduce){ .menu-list, .burger i{ transition: none; } }
+
+.row-ico{ display: inline-block; width: 1.5em; text-align: center; }
 </style>
 </head>
 <body>
@@ -1553,21 +1582,7 @@ body.pgd-lock{ overflow: hidden; }
         </div>
         <div class="panel">
           <div class="sort-tools"><span>Auto sort:</span><button type="button" class="btn ghost sm" data-item-sort="due">By due date</button><button type="button" class="btn ghost sm" data-item-sort="name">A to Z</button><button type="button" class="btn ghost sm" data-item-sort="amount">Biggest first</button><span class="sort-hint">or drag the ⋮⋮ handle to rearrange</span></div>
-          <div class="table-scroll-x">
-            <table class="items-table">
-              <thead>
-                <tr>
-                  <th style="width:23%">Item</th>
-                  <th style="width:16%">Amount / bill</th>
-                  <th style="width:20%">Next due date</th>
-                  <th style="width:18%">Billed</th>
-                  <th style="width:14%">Annual</th>
-                  <th style="width:9%"></th>
-                </tr>
-              </thead>
-              <tbody id="itemsBody"></tbody>
-            </table>
-          </div>
+          <div class="pill-list" id="itemsBody"></div>
           <div class="add-row">
             <button class="btn ghost" id="addItemBtn">+ Add escrow item</button>
           </div>
@@ -1762,25 +1777,8 @@ body.pgd-lock{ overflow: hidden; }
       <span class="hint" id="ccCardCountHint">0 cards</span>
     </div>
     <div class="panel">
-      <div class="section-note" style="padding-top:14px;">Find these on your card's app or latest statement. <b>Current balance</b> is everything you owe right now, including charges made since the last statement. <b>Still owed</b> is the part of the last statement you haven't paid yet (0 if you paid it).</div>
-      <div class="table-scroll-x">
-        <table class="items-table stack-table" style="min-width:940px;">
-          <thead>
-            <tr>
-              <th style="width:17%">Card</th>
-              <th style="width:12%">Credit limit</th>
-              <th style="width:10%" title="Day of the month your statement closes">Statement day</th>
-              <th style="width:9%" title="Day of the month payment is due">Due day</th>
-              <th style="width:16%" title="The balance shown on your last statement">Last statement balance</th>
-              <th style="width:13%" title="What is still unpaid from the last statement">Still owed from it</th>
-              <th style="width:15%" title="Total balance right now, including new charges">Current balance</th>
-              <th style="width:11%" title="Pay this card down on every payday, so the balance stays low">Pay every paycheck</th>
-              <th style="width:5%"></th>
-            </tr>
-          </thead>
-          <tbody id="ccCardsBody"></tbody>
-        </table>
-      </div>
+      <div class="section-note" style="padding-top:14px;">Tap a card to open it and fill in its details. Find them on your card's app or latest statement. <b>Current balance</b> is everything you owe right now, including charges made since the last statement. <b>Still owed</b> is the part of the last statement you haven't paid yet (0 if you paid it).</div>
+      <div class="pill-list" id="ccCardsBody"></div>
       <div class="add-row">
         <button class="btn ghost" id="ccAddCard">+ Add card</button>
       </div>
@@ -1821,22 +1819,8 @@ body.pgd-lock{ overflow: hidden; }
       <span class="hint" id="ccExpenseHint"></span>
     </div>
     <div class="panel">
-      <div class="section-note" style="padding-top:14px;">Enter each expense once per month. Pick the card you pay it with, or leave it on Debit / bank. Leave the day blank for spending that happens all month, like groceries. It is spread evenly week by week. Press <b>Split</b> to break one expense into set amounts on set dates, like $200 on the Thursday after each paycheck.</div>
-      <div class="table-scroll-x">
-        <table class="items-table stack-table" style="min-width:680px;">
-          <thead>
-            <tr>
-              <th style="width:30%">Expense</th>
-              <th style="width:16%">Per month</th>
-              <th style="width:12%">Day</th>
-              <th style="width:28%">Paid with</th>
-              <th style="width:10%"></th>
-              <th style="width:6%"></th>
-            </tr>
-          </thead>
-          <tbody id="ccExpenseBody"></tbody>
-        </table>
-      </div>
+      <div class="section-note" style="padding-top:14px;">Enter each expense once per month. Pick the card you pay it with, or leave it on Debit / bank. Leave the day blank for spending that happens all month, like groceries. It is spread evenly week by week. Tap an expense to open it. Inside you can <b>split</b> it into set amounts on set dates, like $200 on the Thursday after each paycheck.</div>
+      <div class="pill-list" id="ccExpenseBody"></div>
       <div class="add-row">
         <button class="btn ghost" id="ccAddExpense">+ Add expense</button>
       </div>
@@ -2315,82 +2299,32 @@ async function loadState(){
 
 /* ============================= RENDER: ESCROW ITEMS ============================= */
 
+function escrowSmall(it){
+  const freq = { annually: 'Annually', quarterly: 'Quarterly', monthly: 'Monthly', biweekly: 'Biweekly' }[it.frequency] || it.frequency;
+  const today = startOfDay(new Date());
+  const d = alchemyDates({ frequency: it.frequency, dueDate: it.dueDate }, today, addDays(today, 800))[0];
+  return freq + (d ? ' · next ' + fmtDay(d) : '');
+}
 function renderItems(){
   const body = document.getElementById('itemsBody');
-  body.innerHTML = '';
-  state.items.forEach(item => {
-    const tr = document.createElement('tr');
-    tr.dataset.rid = item.id;
-    const annual = item.amount * FREQ_PER_YEAR[item.frequency];
-    tr.innerHTML = `
-      <td><input type="text" value="${escapeAttr(item.name)}" data-id="${item.id}" data-field="name"></td>
-      <td class="col-amount"><input type="number" step="0.01" value="${item.amount}" data-id="${item.id}" data-field="amount"></td>
-      <td><input type="date" value="${item.dueDate || ''}" data-id="${item.id}" data-field="dueDate"></td>
-      <td>
-        <select data-id="${item.id}" data-field="frequency">
-          <option value="annually" ${item.frequency==='annually'?'selected':''}>Annually</option>
-          <option value="quarterly" ${item.frequency==='quarterly'?'selected':''}>Quarterly</option>
-          <option value="monthly" ${item.frequency==='monthly'?'selected':''}>Monthly</option>
-          <option value="biweekly" ${item.frequency==='biweekly'?'selected':''}>Biweekly</option>
-        </select>
-      </td>
-      <td style="font-size:12.5px; color:var(--ink-soft); text-align:right; padding-right:10px;">${money(annual)}</td>
-      <td><div class="end-cell">${gripHtml('item')}<button class="remove-btn" data-id="${item.id}" title="Remove item">×</button></div></td>
-    `;
-    body.appendChild(tr);
-  });
-
-  if(!state.items.length){
-    body.innerHTML = `<tr class="empty-row"><td colspan="6">No escrow items yet — add one below.</td></tr>`;
-  }
-
+  body.innerHTML = state.items.length ? state.items.map(it => `
+    <div class="pg-ci pg-t-escrow" data-rid="${it.id}">
+      <button type="button" class="pg-ci-main" data-ed-open="item" data-id="${it.id}" aria-label="Open ${escapeAttr(it.name)}">
+        <span class="pg-ci-ico">${it.icon || guessIcon(it.name) || '🏦'}</span>
+        <span class="pg-ci-txt"><b>${escHtml(it.name || 'Escrow item')}</b><small>${escHtml(escrowSmall(it))}</small></span>
+        <span class="pg-ci-amt">${money(num(it.amount))}</span>
+      </button>
+      <button type="button" class="pg-ci-pencil" data-ed-open="item" data-id="${it.id}" title="Edit" aria-label="Edit ${escapeAttr(it.name)}">✏️</button>
+      ${gripHtml('item')}
+    </div>`).join('')
+    : '<div class="pg-ci-empty">No escrow items yet. Tap the button below to add one.</div>';
   document.getElementById('itemCountHint').textContent = state.items.length + (state.items.length===1 ? ' item' : ' items');
-
-  body.querySelectorAll('input, select').forEach(el => {
-    el.addEventListener('input', onItemFieldChange);
-    el.addEventListener('change', onItemFieldChange);
-  });
-  body.querySelectorAll('.remove-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      state.items = state.items.filter(i => i.id !== btn.dataset.id);
-      renderItems();
-      recalcAndRender();
-      scheduleSave();
-    });
-  });
 }
-
 function escapeAttr(s){
   return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 }
-
-function onItemFieldChange(e){
-  const id = e.target.dataset.id;
-  const field = e.target.dataset.field;
-  const item = state.items.find(i => i.id === id);
-  if(!item) return;
-  if(field === 'amount'){
-    item.amount = parseFloat(e.target.value) || 0;
-  }else{
-    item[field] = e.target.value;
-  }
-  recalcAndRender(true);
-  scheduleSave();
-}
-
 document.querySelectorAll('[data-item-sort]').forEach(btn => btn.addEventListener('click', () => sortEscrowItems(btn.dataset.itemSort)));
-document.getElementById('addItemBtn').addEventListener('click', () => {
-  state.items.push({
-    id: newId(),
-    name: 'New item',
-    amount: 0,
-    dueDate: state.forecastStart || formatDateInput(defaultNextMonthFirst()),
-    frequency: 'annually'
-  });
-  renderItems();
-  recalcAndRender();
-  scheduleSave();
-});
+document.getElementById('addItemBtn').addEventListener('click', (e) => openEditor('item', '', e.currentTarget));
 
 /* ============================= RENDER: EXTRA INCOME ============================= */
 
@@ -2560,14 +2494,14 @@ function compute(){
     const anchor = parseDateInput(it.dueDate);
     if(!anchor) return;
     const occ = occurrencesInWindow(anchor, it.frequency, start, end);
-    occ.forEach(d => withdrawals.push({ date: d, amount: it.amount, name: it.name }));
+    occ.forEach(d => withdrawals.push({ date: d, amount: it.amount, name: it.name, icon: it.icon || '' }));
   });
 
   function buildSchedule(depositAmount){
     const events = [];
     payDates.forEach(p => events.push({ date: p.date, type: 'deposit', label: p.label, amount: depositAmount }));
     extraIncomeDates.forEach(p => events.push({ date: p.date, type: 'deposit', label: p.label, amount: depositAmount }));
-    withdrawals.forEach(w => events.push({ date: w.date, type: 'withdraw', label: w.name, amount: w.amount }));
+    withdrawals.forEach(w => events.push({ date: w.date, type: 'withdraw', label: w.name, icon: w.icon, amount: w.amount }));
     events.sort((a,b) => {
       const dt = a.date - b.date;
       if(dt !== 0) return dt;
@@ -2677,7 +2611,7 @@ function renderForecastTable(calc){
       <tr class="${below ? 'below-cushion' : ''}">
         <td>${formatDateDisplay(row.date)}</td>
         <td>${row.type === 'deposit' ? 'Deposit' : 'Withdrawal'}</td>
-        <td class="desc">${row.label}</td>
+        <td class="desc">${row.icon ? '<span class="row-ico" aria-hidden="true">' + row.icon + '</span> ' : ''}${escHtml(row.label)}</td>
         <td class="num deposit-amt">${row.type==='deposit' ? money(row.amount) : ''}</td>
         <td class="num withdraw-amt">${row.type==='withdraw' ? money(row.amount) : ''}</td>
         <td class="num balance">${money(row.balance)}</td>
@@ -2849,12 +2783,6 @@ function recalcAndRender(skipItemsRerender){
   renderChart(calc);
   if(state.cc && typeof renderCardOutputs === 'function') renderCardOutputs();
 
-  document.querySelectorAll('#itemsBody tr').forEach((tr, idx) => {
-    const it = state.items[idx];
-    if(!it) return;
-    const annualCell = tr.children[4];
-    if(annualCell) annualCell.textContent = money(it.amount * FREQ_PER_YEAR[it.frequency]);
-  });
   document.querySelectorAll('#incomeBody tr').forEach((tr, idx) => {
     const inc = state.extraIncome[idx];
     if(!inc) return;
@@ -3531,20 +3459,17 @@ let lastCardResult = null;
 function renderCardInputs(){
   const cc = state.cc;
   const body = document.getElementById('ccCardsBody');
-  const f = (c, field, extra) => `data-list="cards" data-id="${c.id}" data-field="${field}" ${extra || ''}`;
-  body.innerHTML = cc.cards.length ? cc.cards.map(c => `
-    <tr>
-      <td data-label="Card"><input type="text" value="${escapeAttr(c.name)}" ${f(c, 'name')}></td>
-      <td class="col-amount" data-label="Credit limit"><input type="number" min="0" step="1" value="${c.limit}" ${f(c, 'limit')}></td>
-      <td class="col-amount" data-label="Statement day"><input type="number" min="1" max="31" step="1" value="${c.statementDay}" ${f(c, 'statementDay')}></td>
-      <td class="col-amount" data-label="Due day"><input type="number" min="1" max="31" step="1" value="${c.dueDay}" ${f(c, 'dueDay')}></td>
-      <td class="col-amount" data-label="Last statement balance"><input type="number" min="0" step="0.01" value="${c.stmtBalance}" ${f(c, 'stmtBalance')}></td>
-      <td class="col-amount" data-label="Still owed from it"><input type="number" min="0" step="0.01" value="${c.owed}" ${f(c, 'owed')}></td>
-      <td class="col-amount" data-label="Current balance"><input type="number" min="0" step="0.01" value="${c.currentBalance}" ${f(c, 'currentBalance')}></td>
-      <td style="text-align:center;" data-label="Pay every paycheck"><input type="checkbox" ${c.payEach ? 'checked' : ''} ${f(c, 'payEach')} aria-label="Pay ${escapeAttr(c.name)} every paycheck"></td>
-      <td><button class="remove-btn" data-remove-list="cards" data-remove-id="${c.id}" title="Remove card" aria-label="Remove card">×</button></td>
-    </tr>`).join('')
-    : '<tr class="empty-row"><td colspan="9">No cards yet. Add one below.</td></tr>';
+  body.innerHTML = cc.cards.length ? cc.cards.map(c => {
+    const upd = needsUpdate(c);
+    return `<div class="pg-ci pg-t-cardUse" data-rid="${c.id}">
+      <button type="button" class="pg-ci-main" data-ed-open="cards" data-id="${c.id}" aria-label="Open ${escapeAttr(c.name)}">
+        <span class="pg-ci-ico">${c.icon || '💳'}</span>
+        <span class="pg-ci-txt"><b>${escHtml(c.name || 'Card')}</b><small>${escHtml(money(num(c.limit)) + ' limit · due day ' + (c.dueDay || '?'))}${upd ? ' · ⚠ update balances' : ''}</small></span>
+        <span class="pg-ci-amt">${money(num(c.currentBalance))}</span>
+        <span class="pg-ci-chev" aria-hidden="true">›</span>
+      </button>
+    </div>`;
+  }).join('') : '<div class="pg-ci-empty">No cards yet. Add one below.</div>';
   document.getElementById('ccCardCountHint').textContent = cc.cards.length + (cc.cards.length === 1 ? ' card' : ' cards');
 }
 
@@ -3566,58 +3491,29 @@ function renderIncomeInputs(){
     : '<tr class="empty-row"><td colspan="6">No income yet. Add your paycheck below.</td></tr>';
 }
 
-function renderExpenseInputs(){
+function renderExpensePills(){
   const cc = state.cc;
   const body = document.getElementById('ccExpenseBody');
-  const payOptions = (sel) => `<option value="${DEBIT}" ${sel === DEBIT || !cc.cards.some(c => c.id === sel) ? 'selected' : ''}>Debit / bank</option>` +
-    cc.cards.map(c => `<option value="${c.id}" ${sel === c.id ? 'selected' : ''}>${escHtml(c.name || 'Card')}</option>`).join('');
-  const incOptions = (sel) => cc.income.map(i => `<option value="${i.id}" ${sel === i.id ? 'selected' : ''}>${escHtml(i.name || 'Income')}</option>`).join('');
-  const sd = (e, sp, field) => `data-list="expenses" data-id="${e.id}" data-split="${sp.id}" data-field="${field}"`;
-  const splitDetail = (e) => {
-    const splits = e.splits || [];
-    const items = splits.map((sp, idx) => {
-      const afterPay = sp.when === 'afterPay';
-      const detail = afterPay
-        ? `<label class="split-f"><span>Weekday</span><select ${sd(e, sp, 'weekday')}>${WEEKDAYS.map((w, k) => `<option value="${k}" ${num(sp.weekday) === k ? 'selected' : ''}>${w}</option>`).join('')}</select></label>
-           <label class="split-f"><span>After each pay date of</span><select ${sd(e, sp, 'incomeId')}>${incOptions((splitIncome(sp) || {}).id)}</select></label>`
-        : `<label class="split-f"><span>Day of the month</span><input type="number" min="1" max="31" step="1" value="${sp.day === '' || sp.day == null ? '' : sp.day}" ${sd(e, sp, 'day')}></label>`;
-      return `<div class="split-item">
-        <div class="split-num">${idx + 1}</div>
-        <div class="split-fields">
-          <label class="split-f"><span>Amount ($)</span><input type="number" min="0" step="0.01" value="${sp.amount}" ${sd(e, sp, 'amount')}></label>
-          <label class="split-f"><span>Spend it</span><select ${sd(e, sp, 'when')}><option value="afterPay" ${afterPay ? 'selected' : ''}>On a weekday after a paycheck</option><option value="day" ${afterPay ? '' : 'selected'}>On a day of the month</option></select></label>
-          ${detail}
-        </div>
-        <button class="remove-btn" data-remove-split="${sp.id}" data-remove-id="${e.id}" title="Remove this split" aria-label="Remove split ${idx + 1}">\u00D7</button>
-        <div class="split-preview" data-split-preview="${sp.id}"></div>
-      </div>`;
-    }).join('');
-    return `<tr class="split-row"><td colspan="6">
-      <div class="split-box">
-        <div class="split-title"><b>${escHtml(e.name || 'Expense')}</b>: choose exactly when this money is spent. The Per month amount and Day above are not used while splits are set.</div>
-        ${items || '<div class="split-empty">No splits yet.</div>'}
-        <div class="split-foot">
-          <button class="btn ghost" data-add-split="${e.id}">+ Add another split</button>
-          <span class="split-sum" data-split-sum="${e.id}"></span>
-        </div>
-      </div></td></tr>`;
-  };
   body.innerHTML = cc.expenses.length ? cc.expenses.map(e => {
     const n = (e.splits || []).length;
-    return `
-    <tr>
-      <td data-label="Expense"><input type="text" value="${escapeAttr(e.name)}" data-list="expenses" data-id="${e.id}" data-field="name"></td>
-      <td class="col-amount" data-label="Per month"><input type="number" min="0" step="0.01" value="${n ? r2(expMonthly(e)) : e.amount}" ${n ? 'disabled title="Worked out from the splits"' : ''} data-list="expenses" data-id="${e.id}" data-field="amount"></td>
-      <td class="col-amount" data-label="Day"><input type="number" min="1" max="31" step="1" placeholder="${n ? 'split' : 'any'}" value="${n || e.day === '' || e.day == null ? '' : e.day}" ${n ? 'disabled' : ''} data-list="expenses" data-id="${e.id}" data-field="day"></td>
-      <td data-label="Paid with"><select data-list="expenses" data-id="${e.id}" data-field="payWith">${payOptions(e.payWith)}</select></td>
-      <td data-label="Split"><button class="btn ghost split-btn" data-toggle-split="${e.id}" aria-expanded="${ccSplitOpen.has(e.id) ? 'true' : 'false'}">${n ? 'Split (' + n + ')' : 'Split'}</button></td>
-      <td><button class="remove-btn" data-remove-list="expenses" data-remove-id="${e.id}" title="Remove expense" aria-label="Remove expense">\u00D7</button></td>
-    </tr>${ccSplitOpen.has(e.id) ? splitDetail(e) : ''}`;
-  }).join('')
-    : '<tr class="empty-row"><td colspan="6">No expenses yet. Add your bills below.</td></tr>';
+    const card = e.payWith && e.payWith !== DEBIT ? cardById(e.payWith) : null;
+    const when = n ? n + ' split' + (n === 1 ? '' : 's') : (e.day === '' || e.day == null ? 'all month' : 'day ' + e.day);
+    return `<div class="pg-ci pg-t-bill" data-rid="${e.id}">
+      <button type="button" class="pg-ci-main" data-ed-open="expenses" data-id="${e.id}" aria-label="Open ${escapeAttr(e.name)}">
+        <span class="pg-ci-ico">${e.icon || guessIcon(e.name) || '💸'}</span>
+        <span class="pg-ci-txt"><b>${escHtml(e.name || 'Expense')}</b><small>${escHtml((card ? card.name || 'Card' : 'Debit / bank') + ' · ' + when)}</small></span>
+        <span class="pg-ci-amt">${money(expMonthly(e))}</span>
+        <span class="pg-ci-chev" aria-hidden="true">›</span>
+      </button>
+    </div>`;
+  }).join('') : '<div class="pg-ci-empty">No expenses yet. Add your bills below.</div>';
+}
+function renderCCPills(){ renderCardInputs(); renderExpensePills(); }
+function renderExpenseInputs(){
+  renderExpensePills();
+  if(ed && ed.kind === 'expenses') renderEditorBody();
   updateSplitSums();
 }
-
 function updateSplitSums(){
   const today = startOfDay(new Date());
   state.cc.expenses.forEach(e => {
@@ -3664,6 +3560,7 @@ function refreshCCAll(){
   renderExpenseInputs();
   updateCCHints();
   renderCardOutputs();
+  if(ed && ed.kind !== 'item' && !edItem()) closeEditor();
 }
 
 function markCCEdited(){
@@ -3707,6 +3604,7 @@ function onCCInput(e){
     updateCCHints();
     const pm = document.querySelector(`input[data-list="expenses"][data-id="${item.id}"][data-field="amount"]`);
     if(pm && pm.disabled) pm.value = r2(expMonthly(item));
+    renderCCPills();
     renderCardOutputs();
     scheduleSave();
     return;
@@ -3717,6 +3615,7 @@ function onCCInput(e){
   if(list === 'cards' && (field === 'stmtBalance' || field === 'owed' || field === 'currentBalance')) touchCard(item);
   markCCEdited();
   updateCCHints();
+  renderCCPills();
   renderCardOutputs();
   scheduleSave();
   if(e.type === 'change' && list === 'cards' && field === 'name') renderExpenseInputs();
@@ -3726,16 +3625,14 @@ function onCCClick(e){
   const tg = e.target.closest('[data-toggle-split]');
   if(tg){
     const id = tg.dataset.toggleSplit;
-    if(ccSplitOpen.has(id)) ccSplitOpen.delete(id); else{
-      ccSplitOpen.add(id);
-      const x = state.cc.expenses.find(z => z.id === id);
-      if(x && (!x.splits || !x.splits.length)){
-        const inc = regularIncome();
-        const perMonth = inc ? (MONTHLY_FACTOR[inc.frequency] || 1) : 1;
-        x.splits = [ { id: newId(), amount: r2(num(x.amount) / perMonth), when: inc ? 'afterPay' : 'day', day: 1, weekday: 4, incomeId: inc ? inc.id : '' } ];
-        markCCEdited(); scheduleSave();
-      }
+    const x = state.cc.expenses.find(z => z.id === id);
+    if(x && (!x.splits || !x.splits.length)){
+      const inc = regularIncome();
+      const perMonth = inc ? (MONTHLY_FACTOR[inc.frequency] || 1) : 1;
+      x.splits = [ { id: newId(), amount: r2(num(x.amount) / perMonth), when: inc ? 'afterPay' : 'day', day: 1, weekday: 4, incomeId: inc ? inc.id : '' } ];
+      markCCEdited(); scheduleSave();
     }
+    ccSplitOpen.add(id);
     refreshCCAll();
     return;
   }
@@ -3758,11 +3655,19 @@ function onCCClick(e){
   const rm = e.target.closest('[data-remove-list]');
   if(!rm) return;
   const list = rm.dataset.removeList, id = rm.dataset.removeId;
+  const idx = state.cc[list].findIndex(x => x.id === id); if(idx < 0) return;
+  const removed = state.cc[list][idx];
+  const refs = list === 'cards' ? state.cc.expenses.filter(x => x.payWith === id).map(x => x.id) : [];
   state.cc[list] = state.cc[list].filter(x => x.id !== id);
   if(list === 'cards') state.cc.expenses.forEach(x => { if(x.payWith === id) x.payWith = DEBIT; });
   markCCEdited();
   refreshCCAll();
   scheduleSave();
+  showUndoToast((removed.name || (list === 'cards' ? 'Card' : 'Expense')) + ' removed', () => {
+    state.cc[list].splice(Math.min(idx, state.cc[list].length), 0, removed);
+    refs.forEach(eid => { const x = state.cc.expenses.find(z => z.id === eid); if(x) x.payWith = id; });
+    markCCEdited(); refreshCCAll(); scheduleSave();
+  });
 }
 
 function addCCItem(list){
@@ -3776,6 +3681,7 @@ function addCCItem(list){
   markCCEdited();
   refreshCCAll();
   scheduleSave();
+  if(list !== 'income'){ const arr = state.cc[list]; openEditor(list, arr[arr.length - 1].id, document.getElementById(list === 'cards' ? 'ccAddCard' : 'ccAddExpense')); }
 }
 
 /* ---------- tabs ---------- */
@@ -3968,6 +3874,16 @@ function openIconPop(btn){
 }
 function applyIcon(val){
   const t = icoTarget; if(!t) return;
+  if(t.kind === 'ed'){ if(ed && ed.draft){ ed.draft.icon = val; edSyncIcon(val); } return; }
+  if(t.kind === 'ccc' || t.kind === 'cce'){
+    const x = state.cc[t.kind === 'ccc' ? 'cards' : 'expenses'].find(z => z.id === t.id);
+    if(x){ x.icon = val; edSyncIcon(val); renderCCPills(); markCCEdited(); scheduleSave(); }
+    return;
+  }
+  if(t.kind === 'item'){
+    const it = state.items.find(x => x.id === t.id); if(it){ it.icon = val; renderItems(); recalcAndRender(); scheduleSave(); }
+    return;
+  }
   if(t.kind === 'al'){
     const b = state.alchemy.find(x => x.id === t.id); if(b){ b.icon = val; renderAlchemy(); scheduleSave(); }
     return;
@@ -4165,7 +4081,7 @@ function renderAlchemySync(){
 }
 function syncToAlchemy(id){
   const list = escrowMissingFromAlchemy().filter(x => id === 'all' || x.id === id);
-  list.forEach(it => state.alchemy.push({ id: newId(), name: it.name, icon: guessIcon(it.name), amount: it.amount, frequency: it.frequency, dueDate: it.dueDate || '', source: 'escrow', cardId: '', escrowId: it.id }));
+  list.forEach(it => state.alchemy.push({ id: newId(), name: it.name, icon: it.icon || guessIcon(it.name), amount: it.amount, frequency: it.frequency, dueDate: it.dueDate || '', source: 'escrow', cardId: '', escrowId: it.id }));
   if(list.length){ renderAlchemy(); scheduleSave(); }
 }
 function syncToEscrow(id){
@@ -4173,7 +4089,7 @@ function syncToEscrow(id){
   const today = startOfDay(new Date());
   list.forEach(b => {
     const nd = alchemyDates(b, today, addDays(today, 800))[0] || parseDateInput(b.dueDate) || today;
-    const item = { id: newId(), name: b.name, amount: num(b.amount), dueDate: formatDateInput(nd), frequency: b.frequency };
+    const item = { id: newId(), name: b.name, icon: b.icon || '', amount: num(b.amount), dueDate: formatDateInput(nd), frequency: b.frequency };
     state.items.push(item); b.escrowId = item.id;
   });
   if(list.length){ renderItems(); recalcAndRender(); renderAlchemy(); scheduleSave(); }
@@ -4420,6 +4336,231 @@ document.addEventListener('keydown', (e) => {
   if((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !e.target.closest('input, select, textarea')){ e.preventDefault(); pgNavDetail(e.key === 'ArrowDown' ? 1 : -1); }
 });
 window.addEventListener('popstate', () => { if(pgDetailId) closePgDetail(true); });
+
+
+/* ============================= POP-UP EDITOR (escrow items, cards, expenses) ============================= */
+let ed = null, edTimer = 0, edOpener = null;
+const ED_FREQ = [['annually', 'Annually'], ['quarterly', 'Quarterly'], ['monthly', 'Monthly'], ['biweekly', 'Biweekly']];
+function edItem(){
+  if(!ed) return null;
+  if(ed.kind === 'item') return ed.draft;
+  return state.cc[ed.kind].find(x => x.id === ed.id) || null;
+}
+function edEl(){
+  let ov = document.getElementById('edOv');
+  if(ov) return ov;
+  ov = document.createElement('div');
+  ov.id = 'edOv'; ov.className = 'pgd ed tab-pane'; ov.hidden = true;
+  ov.innerHTML = `<div class="pgd-backdrop" data-ed-close="1"></div>
+    <section class="pgd-panel" role="dialog" aria-modal="true" aria-labelledby="edTitle">
+      <header class="pgd-head">
+        <button type="button" class="pgd-back" data-ed-close="1" aria-label="Back">‹</button>
+        <div class="pgd-title"><b id="edTitle"></b><small id="edSub"></small></div>
+        <button type="button" class="ed-x" data-ed-close="1" aria-label="Close">×</button>
+      </header>
+      <div class="pgd-body" id="edBody"></div>
+      <footer class="ed-foot" id="edFoot"></footer>
+    </section>`;
+  document.body.appendChild(ov);
+  ov.addEventListener('input', onEdInput);
+  ov.addEventListener('change', onEdInput);
+  ov.addEventListener('click', onEdClick);
+  ov.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter' && ed && ed.kind === 'item' && e.target.matches('input')){ e.preventDefault(); saveEditorItem(); }
+  });
+  let st = null;
+  ov.addEventListener('touchstart', (e) => {
+    if(e.touches.length !== 1 || !ed || ed.kind === 'item'){ st = null; return; }
+    const t = e.touches[0]; st = { x: t.clientX, y: t.clientY, at: Date.now(), ctl: !!e.target.closest('input, select, textarea, button, .ico-pop') };
+  }, { passive: true });
+  ov.addEventListener('touchend', (e) => {
+    if(!st || st.ctl){ st = null; return; }
+    const t = e.changedTouches[0], dx = t.clientX - st.x, dy = t.clientY - st.y, quick = Date.now() - st.at < 800; st = null;
+    if(quick && dx > 90 && dx > Math.abs(dy) * 1.6) closeEditor();
+  }, { passive: true });
+  return ov;
+}
+function openEditor(kind, id, opener){
+  const ov = edEl();
+  if(kind === 'item'){
+    const src = id ? state.items.find(x => x.id === id) : null;
+    if(id && !src) return;
+    ed = { kind, id: id || '', isNew: !src, draft: src ? Object.assign({}, src) : { id: newId(), name: '', icon: '', amount: '', dueDate: state.forecastStart || formatDateInput(defaultNextMonthFirst()), frequency: 'annually' } };
+  }else{
+    if(!state.cc[kind].some(x => x.id === id)) return;
+    ed = { kind, id, isNew: false };
+  }
+  edOpener = opener || document.activeElement;
+  clearTimeout(edTimer);
+  ov.classList.toggle('ed-modal', kind === 'item');
+  ov.classList.remove('pg-t-escrow', 'pg-t-cardUse', 'pg-t-bill');
+  ov.classList.add(kind === 'item' ? 'pg-t-escrow' : kind === 'cards' ? 'pg-t-cardUse' : 'pg-t-bill');
+  ov.hidden = false;
+  renderEditorBody();
+  void ov.offsetWidth; ov.classList.add('open');
+  document.body.classList.add('pgd-lock');
+  try{ history.pushState({ ed: 1 }, ''); }catch(_){}
+  const first = ov.querySelector(ed.isNew ? '[data-ed-field="name"], [data-field="name"]' : '.pgd-back'); 
+  if(first) setTimeout(() => { try{ first.focus({ preventScroll: true }); }catch(_){} }, 60);
+}
+function closeEditor(fromPop){
+  const ov = document.getElementById('edOv');
+  if(!ov || ov.hidden || !ed){ ed = null; return; }
+  const wasKind = ed.kind; ed = null;
+  ov.classList.remove('open');
+  document.body.classList.remove('pgd-lock');
+  edTimer = setTimeout(() => { ov.hidden = true; }, 300);
+  if(fromPop !== true){ try{ if(history.state && history.state.ed) history.back(); }catch(_){} }
+  if(wasKind !== 'item'){ renderCCPills(); }
+  if(edOpener && edOpener.isConnected){ try{ edOpener.focus({ preventScroll: true }); }catch(_){} }
+  edOpener = null;
+}
+function edSyncIcon(val){
+  const b = document.querySelector('#edOv .ico-btn'); if(!b) return;
+  b.textContent = val || '＋'; b.classList.toggle('empty', !val);
+}
+function edField(label, input, cls){ return `<label class="pgd-f ${cls || ''}"><span>${label}</span>${input}</label>`; }
+function renderEditorBody(){
+  if(!ed) return;
+  const ov = edEl(), body = document.getElementById('edBody'), foot = document.getElementById('edFoot');
+  const keep = body.scrollTop;
+  const title = document.getElementById('edTitle'), sub = document.getElementById('edSub');
+  if(ed.kind === 'item'){
+    const d = ed.draft;
+    title.textContent = ed.isNew ? 'Add an escrow item' : (d.name || 'Escrow item');
+    sub.textContent = ed.isNew ? 'Fill it in, then press Save' : 'Change what you need, then press Save';
+    body.innerHTML = `<div class="pgd-card">
+      <div class="ed-namerow">${icoBtn('ed', 'draft', '', d.icon)}
+        ${edField('What are you saving for?', `<input type="text" data-ed-field="name" value="${escapeAttr(d.name)}" placeholder="e.g. Property tax, Home insurance" autocomplete="off" enterkeyhint="next">`, 'grow')}</div>
+      ${edField('Amount of each bill ($)', `<input type="number" inputmode="decimal" min="0" step="0.01" data-ed-field="amount" value="${d.amount === '' ? '' : d.amount}" placeholder="0.00">`)}
+      <div class="pgd-two">
+        ${edField('Next due date', `<input type="date" data-ed-field="dueDate" value="${escapeAttr(d.dueDate || '')}">`)}
+        ${edField('How often is it billed?', `<select data-ed-field="frequency">${ED_FREQ.map(([v, l]) => `<option value="${v}" ${d.frequency === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
+      </div>
+      <div class="pgd-effect" id="edCalc"></div>
+    </div>`;
+    foot.innerHTML = `<button type="button" class="btn ghost" data-ed-close="1">Cancel</button>${ed.isNew ? '' : '<button type="button" class="btn ghost danger" data-ed-delete="1">Delete</button>'}<span class="grow"></span><button type="button" class="btn" data-ed-save="1">Save</button>`;
+    edCalc();
+  }else if(ed.kind === 'cards'){
+    const c = edItem(); if(!c) return;
+    const f = (field) => `data-list="cards" data-id="${c.id}" data-field="${field}"`;
+    title.textContent = c.name || 'Card'; sub.textContent = 'Changes save as you type';
+    body.innerHTML = `<div class="pgd-card">
+        <div class="ed-namerow">${icoBtn('ccc', c.id, '', c.icon || '💳')}${edField('Card name', `<input type="text" value="${escapeAttr(c.name)}" ${f('name')}>`, 'grow')}</div>
+        ${edField('Credit limit ($)', `<input type="number" inputmode="decimal" min="0" step="1" value="${c.limit}" ${f('limit')}>`)}
+        <div class="pgd-two">
+          ${edField('Statement day', `<input type="number" inputmode="numeric" min="1" max="31" step="1" value="${c.statementDay}" ${f('statementDay')}>`)}
+          ${edField('Payment due day', `<input type="number" inputmode="numeric" min="1" max="31" step="1" value="${c.dueDay}" ${f('dueDay')}>`)}
+        </div>
+        <div class="pgd-note">Statement day is when the month's charges are totalled. Due day is when the payment is due.</div>
+      </div>
+      <div class="pgd-card">
+        <div class="pgd-sec">Balances</div>
+        ${needsUpdate(c) ? '<div class="pgd-note ed-warn">⚠ This card\'s statement has closed since you last updated it. Enter the new numbers.</div>' : ''}
+        ${edField('Last statement balance ($)', `<input type="number" inputmode="decimal" min="0" step="0.01" value="${c.stmtBalance}" ${f('stmtBalance')}>`)}
+        ${edField('Still owed from that statement ($)', `<input type="number" inputmode="decimal" min="0" step="0.01" value="${c.owed}" ${f('owed')}>`)}
+        ${edField('Current balance ($)', `<input type="number" inputmode="decimal" min="0" step="0.01" value="${c.currentBalance}" ${f('currentBalance')}>`)}
+        <div class="pgd-note">Find these in your card's app. <b>Current balance</b> includes charges made since the last statement. <b>Still owed</b> is the unpaid part of the last statement (0 if you paid it).</div>
+        <label class="pgd-check"><input type="checkbox" ${c.payEach ? 'checked' : ''} ${f('payEach')}> Pay this card down every paycheck</label>
+      </div>`;
+    foot.innerHTML = `<button type="button" class="btn ghost danger" data-remove-list="cards" data-remove-id="${c.id}">Delete card</button><span class="grow"></span><button type="button" class="btn" data-ed-close="1">Done</button>`;
+  }else{
+    const x = edItem(); if(!x) return;
+    const cc = state.cc, n = (x.splits || []).length;
+    const f = (field) => `data-list="expenses" data-id="${x.id}" data-field="${field}"`;
+    const sf = (sp, field) => `data-list="expenses" data-id="${x.id}" data-split="${sp.id}" data-field="${field}"`;
+    const payOpts = `<option value="${DEBIT}" ${x.payWith === DEBIT || !cc.cards.some(c => c.id === x.payWith) ? 'selected' : ''}>Debit / bank</option>` +
+      cc.cards.map(c => `<option value="${c.id}" ${x.payWith === c.id ? 'selected' : ''}>${escHtml(c.name || 'Card')}</option>`).join('');
+    const incOpts = (sel) => cc.income.map(i => `<option value="${i.id}" ${sel === i.id ? 'selected' : ''}>${escHtml(i.name || 'Income')}</option>`).join('');
+    title.textContent = x.name || 'Expense'; sub.textContent = 'Changes save as you type';
+    const splits = (x.splits || []).map((sp, idx) => {
+      const afterPay = sp.when === 'afterPay';
+      return `<div class="pgd-unit">
+        <div class="pgd-sec ed-split-head"><span>Split ${idx + 1}</span><button type="button" class="remove-btn" data-remove-split="${sp.id}" data-remove-id="${x.id}" title="Remove this split" aria-label="Remove split ${idx + 1}">×</button></div>
+        ${edField('Amount ($)', `<input type="number" inputmode="decimal" min="0" step="0.01" value="${sp.amount}" ${sf(sp, 'amount')}>`)}
+        ${edField('When is it spent?', `<select ${sf(sp, 'when')}><option value="afterPay" ${afterPay ? 'selected' : ''}>On a weekday after a paycheck</option><option value="day" ${afterPay ? '' : 'selected'}>On a day of the month</option></select>`)}
+        ${afterPay
+          ? `<div class="pgd-two">${edField('Weekday', `<select ${sf(sp, 'weekday')}>${WEEKDAYS.map((w, k) => `<option value="${k}" ${num(sp.weekday) === k ? 'selected' : ''}>${w}</option>`).join('')}</select>`)}
+             ${edField('After the pay date of', `<select ${sf(sp, 'incomeId')}>${incOpts((splitIncome(sp) || {}).id)}</select>`)}</div>`
+          : edField('Day of the month', `<input type="number" inputmode="numeric" min="1" max="31" step="1" value="${sp.day === '' || sp.day == null ? '' : sp.day}" ${sf(sp, 'day')}>`)}
+        <div class="split-preview" data-split-preview="${sp.id}"></div>
+      </div>`;
+    }).join('');
+    body.innerHTML = `<div class="pgd-card">
+        <div class="ed-namerow">${icoBtn('cce', x.id, '', x.icon || guessIcon(x.name))}${edField('Expense name', `<input type="text" value="${escapeAttr(x.name)}" ${f('name')}>`, 'grow')}</div>
+        ${edField('Paid with', `<select ${f('payWith')}>${payOpts}</select>`)}
+        <div class="pgd-two">
+          ${edField('Per month ($)', `<input type="number" inputmode="decimal" min="0" step="0.01" value="${n ? r2(expMonthly(x)) : x.amount}" ${n ? 'disabled title="Worked out from the splits"' : ''} ${f('amount')}>`)}
+          ${edField('Day of the month', `<input type="number" inputmode="numeric" min="1" max="31" step="1" placeholder="${n ? 'split' : 'any'}" value="${n || x.day === '' || x.day == null ? '' : x.day}" ${n ? 'disabled' : ''} ${f('day')}>`)}
+        </div>
+        <div class="pgd-note">${n ? 'Per month and Day are worked out from the splits below.' : 'Leave the day blank for spending that happens all month, like groceries. It is spread evenly week by week.'}</div>
+      </div>
+      <div class="pgd-sec">Split this expense</div>
+      ${n ? splits + `<div class="pgd-card"><div class="split-foot ed-split-foot"><button type="button" class="btn ghost" data-add-split="${x.id}">+ Add another split</button><span class="split-sum" data-split-sum="${x.id}"></span></div></div>`
+          : `<div class="pgd-card"><div class="pgd-note">Break this into set amounts on set dates, like $200 on the Thursday after each paycheck.</div><button type="button" class="btn ghost" data-toggle-split="${x.id}">Split this expense</button></div>`}`;
+    foot.innerHTML = `<button type="button" class="btn ghost danger" data-remove-list="expenses" data-remove-id="${x.id}">Delete expense</button><span class="grow"></span><button type="button" class="btn" data-ed-close="1">Done</button>`;
+    updateSplitSums();
+  }
+  body.scrollTop = keep;
+}
+function edCalc(){
+  const el = document.getElementById('edCalc'); if(!el || !ed || ed.kind !== 'item') return;
+  const d = ed.draft, annual = num(d.amount) * (FREQ_PER_YEAR[d.frequency] || 0);
+  el.innerHTML = annual ? `That adds up to <b>${money(annual)}</b> a year, about <b>${money(annual / 12)}</b> a month.` : 'Enter the amount to see what it adds up to each year.';
+}
+function onEdInput(e){
+  const t = e.target;
+  if(t.dataset.edField){
+    const d = ed && ed.draft; if(!d) return;
+    const f = t.dataset.edField;
+    d[f] = f === 'amount' ? (t.value === '' ? '' : parseFloat(t.value)) : t.value;
+    t.classList.remove('bad');
+    edCalc();
+    return;
+  }
+  onCCInput(e);
+  if(t.dataset.field === 'name' && !t.dataset.split){ const it = edItem(); if(it) document.getElementById('edTitle').textContent = it.name || (ed.kind === 'cards' ? 'Card' : 'Expense'); }
+}
+function saveEditorItem(){
+  if(!ed || ed.kind !== 'item') return;
+  const d = ed.draft, ov = edEl();
+  const nameEl = ov.querySelector('[data-ed-field="name"]'), dateEl = ov.querySelector('[data-ed-field="dueDate"]');
+  if(!String(d.name || '').trim()){ nameEl.classList.add('bad'); nameEl.focus(); return; }
+  if(!parseDateInput(d.dueDate)){ dateEl.classList.add('bad'); dateEl.focus(); return; }
+  const clean = { id: d.id, name: String(d.name).trim(), icon: d.icon || '', amount: num(d.amount), dueDate: d.dueDate, frequency: d.frequency };
+  if(ed.isNew) state.items.push(clean);
+  else{ const i = state.items.findIndex(x => x.id === d.id); if(i >= 0) state.items[i] = Object.assign({}, state.items[i], clean); }
+  renderItems(); recalcAndRender(); scheduleSave();
+  closeEditor();
+}
+function onEdClick(e){
+  if(e.target.closest('[data-ed-close]')){ closeEditor(); return; }
+  if(e.target.closest('[data-ed-save]')){ saveEditorItem(); return; }
+  if(e.target.closest('[data-ed-delete]')){
+    if(!ed || ed.kind !== 'item') return;
+    const id = ed.draft.id, idx = state.items.findIndex(x => x.id === id); if(idx < 0) return;
+    const removed = state.items[idx];
+    state.items = state.items.filter(x => x.id !== id);
+    renderItems(); recalcAndRender(); scheduleSave();
+    closeEditor();
+    showUndoToast((removed.name || 'Item') + ' removed', () => {
+      state.items.splice(Math.min(idx, state.items.length), 0, removed);
+      renderItems(); recalcAndRender(); scheduleSave();
+    });
+    return;
+  }
+  onCCClick(e);
+}
+document.addEventListener('click', (e) => {
+  const o = e.target.closest('[data-ed-open]');
+  if(o && !e.target.closest('#edOv')) openEditor(o.dataset.edOpen, o.dataset.id, o);
+});
+document.addEventListener('keydown', (e) => {
+  if(!ed || e.key !== 'Escape') return;
+  const pop = document.getElementById('icoPop');
+  if(!(pop && !pop.hidden)) closeEditor();
+});
+window.addEventListener('popstate', () => { if(ed) closeEditor(true); });
 
 /* ---------- small undo toast ---------- */
 let toastTimer = 0;
