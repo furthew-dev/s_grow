@@ -1388,6 +1388,35 @@ body.pgd-lock{ overflow: hidden; }
   .pgd-tx .remove-btn{ grid-column: 3; grid-row: 1; }
 }
 @media (prefers-reduced-motion: reduce){ .pgd-panel, .pgd-backdrop{ transition: none; } .pgd-body.nav-next, .pgd-body.nav-prev{ animation: none; } }
+
+/* heads-up tab, delete plan, undo toast */
+.pg-heads{ border-radius: 16px; overflow: hidden; border: 1px solid var(--rule); background: var(--glass-strong, transparent); }
+.pg-heads.bad{ border-color: color-mix(in srgb, var(--c-bill) 55%, transparent); } .pg-heads.warn{ border-color: color-mix(in srgb, var(--c-use) 55%, transparent); }
+.pg-heads-bar{ width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 0; background: transparent; font-family: var(--font-body); font-size: 14px; color: var(--ink); cursor: pointer; text-align: left; }
+.pg-heads.bad .pg-heads-bar{ background: color-mix(in srgb, var(--c-bill) 12%, transparent); color: var(--c-bill); }
+.pg-heads.warn .pg-heads-bar{ background: color-mix(in srgb, var(--c-use) 12%, transparent); color: var(--c-use); }
+.pg-heads-bar b{ flex: 1; }
+.pg-heads-dot{ width: 10px; height: 10px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
+.pg-heads-bar .chev{ width: 9px; height: 9px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .2s; margin-right: 4px; }
+.pg-heads.open .pg-heads-bar .chev{ transform: rotate(-135deg); }
+.pg-heads-body{ padding: 10px 12px 12px; animation: pgdNext .22s ease both; }
+.pg-heads-card{ padding: 10px 12px; border-radius: 12px; font-size: 14px; line-height: 1.5; border-left: 4px solid currentColor; }
+.pg-heads-card .lvl{ display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 4px; }
+.pg-heads-card p{ margin: 0; color: var(--ink); }
+.pg-heads-card.bad{ background: color-mix(in srgb, var(--c-bill) 10%, transparent); color: var(--c-bill); }
+.pg-heads-card.warn{ background: color-mix(in srgb, var(--c-use) 10%, transparent); color: var(--c-use); }
+.pg-heads-card.info{ background: color-mix(in srgb, var(--rule) 30%, transparent); color: var(--ink-soft); }
+.pg-heads-nav{ display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 12.5px; color: var(--ink-soft); }
+.pg-heads-nav .btn{ padding: 6px 14px; }
+#tab-plans .pg-stat.chk{ cursor: pointer; }
+.pg-chip-wrap{ position: relative; display: inline-flex; }
+.pg-chip-x{ position: absolute; top: -8px; right: -8px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--c-bill) 55%, transparent); background: var(--paper-panel, #fff); font-size: 13px; line-height: 1; cursor: pointer; box-shadow: 0 3px 8px rgba(0,0,0,.18); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.pg-chip-x:hover{ background: color-mix(in srgb, var(--c-bill) 14%, var(--paper-panel, #fff)); }
+.pg-del-plan{ color: var(--c-bill); border-color: color-mix(in srgb, var(--c-bill) 50%, transparent); }
+.undo-toast{ position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translate(-50%, 140%); z-index: 1100; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 24px); padding: 10px 12px 10px 16px; border-radius: 16px; background: #1f2d27; color: #f4f1e8; box-shadow: 0 12px 34px rgba(0,0,0,.35); font-size: 14px; transition: transform .28s cubic-bezier(.22,.8,.3,1); }
+.undo-toast.show{ transform: translate(-50%, 0); }
+.undo-toast .ut-undo{ border: 0; border-radius: 10px; padding: 6px 14px; background: #e8c97a; color: #1f2d27; font-weight: 800; font-family: var(--font-body); cursor: pointer; }
+.undo-toast .ut-x{ border: 0; background: transparent; color: inherit; font-size: 20px; cursor: pointer; opacity: .7; }
 </style>
 </head>
 <body>
@@ -3766,6 +3795,7 @@ let pgEditCard = null;
 let pgDateTouched = false;
 let pgNewLineId = '';
 let pgAlchNote = '';
+let pgWarnOpen = false, pgWarnIdx = 0, pgWarnPlanId = '';
 const pgPrevStat = {};
 
 /* ---------- card helpers shared with the Credit Cards tab ---------- */
@@ -4334,6 +4364,23 @@ document.addEventListener('keydown', (e) => {
 });
 window.addEventListener('popstate', () => { if(pgDetailId) closePgDetail(true); });
 
+/* ---------- small undo toast ---------- */
+let toastTimer = 0;
+function showUndoToast(msg, onUndo){
+  let el = document.getElementById('undoToast');
+  if(!el){
+    el = document.createElement('div'); el.id = 'undoToast'; el.className = 'undo-toast'; el.setAttribute('role', 'status');
+    el.innerHTML = '<span class="ut-msg"></span><button type="button" class="ut-undo">Undo</button><button type="button" class="ut-x" aria-label="Dismiss">\u00D7</button>';
+    document.body.appendChild(el);
+  }
+  el.querySelector('.ut-msg').textContent = msg;
+  const hide = () => { el.classList.remove('show'); clearTimeout(toastTimer); };
+  el.querySelector('.ut-undo').onclick = () => { hide(); onUndo(); };
+  el.querySelector('.ut-x').onclick = hide;
+  el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(hide, 9000);
+}
+
 /* ---------- Alchemy: recurring bills that fill each plan ---------- */
 
 const ALCH_FREQ = { weekly: 'Weekly', biweekly: 'Every 2 weeks', monthly: 'Monthly', quarterly: 'Every 3 months', annually: 'Yearly' };
@@ -4604,8 +4651,9 @@ function renderChips(report){
     const r = report[p.id];
     const bad = r && r.warns.some(w => w.level === 'bad');
     const t = planTotals(p);
-    return `<button class="pg-chip ${p.id === state.budget.selectedId ? 'active' : ''} ${p.done ? 'done' : ''} ${bad && !p.done ? 'warn' : ''}" data-pg-select="${p.id}">
-      <span>${d ? fmtDay(d) : 'No date'}${p.done ? ' ✓' : ''}</span><small>${money(t.income)} paycheck</small></button>`;
+    const active = p.id === state.budget.selectedId;
+    return `<span class="pg-chip-wrap ${active ? 'active' : ''}"><button class="pg-chip ${active ? 'active' : ''} ${p.done ? 'done' : ''} ${bad && !p.done ? 'warn' : ''}" data-pg-select="${p.id}">
+      <span>${d ? fmtDay(d) : 'No date'}${p.done ? ' ✓' : ''}</span><small>${money(t.income)} paycheck</small></button>${active ? `<button type="button" class="pg-chip-x" data-pg-delete="${p.id}" title="Delete this plan" aria-label="Delete the plan for ${d ? fmtDay(d) : 'this paycheck'}">\uD83D\uDDD1</button>` : ''}</span>`;
   }).join(''));
 }
 
@@ -4677,7 +4725,7 @@ function renderPlanEditor(){
           <label class="chk">Paycheck date <input type="date" value="${plan.date}" data-pg-plan="date"></label>
           <label class="chk"><input type="checkbox" ${plan.done ? 'checked' : ''} data-pg-plan="done"> This paycheck is finished</label>
         </div>
-        <button class="btn ghost" data-pg-delete="${plan.id}">Delete this plan</button>
+        <button class="btn ghost pg-del-plan" data-pg-delete="${plan.id}">\uD83D\uDDD1 Delete this plan</button>
       </div>
 
       <div class="pg-strip" id="pgSummary">
@@ -4784,10 +4832,32 @@ function updatePlanDerived(){
   }
   const warnEl = document.getElementById('pgWarn');
   if(warnEl){
-    const items = r.warns.slice().sort((a, b) => ({ bad: 0, warn: 1, info: 2 }[a.level] - { bad: 0, warn: 1, info: 2 }[b.level]));
-    setHtmlIfChanged(warnEl, plan.done ? '' : (items.length
-      ? '<ul class="pg-warn-list">' + items.map(w => `<li class="${w.level}">${escHtml(w.text)}</li>`).join('') + '</ul>'
-      : '<div class="pg-ok">Looks good. Every card payment due before your next paycheck is covered.</div>'));
+    if(pgWarnPlanId !== plan.id){ pgWarnPlanId = plan.id; pgWarnOpen = false; pgWarnIdx = 0; }
+    const rank = { bad: 0, warn: 1, info: 2 };
+    const items = r.warns.slice().sort((a, b) => rank[a.level] - rank[b.level]);
+    if(pgWarnIdx >= items.length) pgWarnIdx = 0;
+    let html = '';
+    if(!plan.done){
+      if(!items.length){
+        html = '<div class="pg-ok">Looks good. Every card payment due before your next paycheck is covered.</div>';
+      }else{
+        const nBad = items.filter(w => w.level === 'bad').length, nWarn = items.filter(w => w.level === 'warn').length, nInfo = items.length - nBad - nWarn;
+        const bits = [];
+        if(nBad) bits.push(nBad + (nBad === 1 ? ' problem' : ' problems'));
+        if(nWarn) bits.push(nWarn + ' to check');
+        if(nInfo) bits.push(nInfo + (nInfo === 1 ? ' note' : ' notes'));
+        const worst = nBad ? 'bad' : (nWarn ? 'warn' : 'info');
+        const w = items[pgWarnIdx], lvl = { bad: 'Problem', warn: 'Check', info: 'Note' }[w.level];
+        html = `<div class="pg-heads ${worst} ${pgWarnOpen ? 'open' : ''}">
+          <button type="button" class="pg-heads-bar" data-pg-warn-toggle="1" aria-expanded="${pgWarnOpen}"><span class="pg-heads-dot"></span><b>Heads-up: ${bits.join(', ')}</b><span class="chev" aria-hidden="true"></span></button>
+          ${pgWarnOpen ? `<div class="pg-heads-body">
+            <div class="pg-heads-card ${w.level}" role="status"><span class="lvl">${lvl}</span><p>${escHtml(w.text)}</p></div>
+            ${items.length > 1 ? `<div class="pg-heads-nav"><button type="button" class="btn ghost" data-pg-warn-nav="-1" aria-label="Previous heads-up">\u2039 Previous</button><span>${pgWarnIdx + 1} of ${items.length}</span><button type="button" class="btn ghost" data-pg-warn-nav="1" aria-label="Next heads-up">Next \u203A</button></div>` : ''}
+          </div>` : ''}
+        </div>`;
+      }
+    }
+    setHtmlIfChanged(warnEl, html);
   }
   plan.lines.forEach(l => {
     const cell = document.querySelector(`[data-pg-left="${l.id}"]`);
@@ -4951,6 +5021,18 @@ function onPlansClick(e){
     renderCardInputs(); renderCardOutputs(); updatePlanDerived(); scheduleSave(); return;
   }
   const plan = selectedPlan();
+  if((b = q('[data-pg-warn-toggle]')) || (b = q('[data-stat="check"]'))){
+    if(b.matches('[data-stat="check"]') && b.querySelector('.v') && /All clear|Finished/.test(b.textContent)) return;
+    pgWarnOpen = !pgWarnOpen; updatePlanDerived();
+    if(pgWarnOpen && b.matches('[data-stat="check"]')){ const w = document.getElementById('pgWarn'); if(w) w.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    return;
+  }
+  if((b = q('[data-pg-warn-nav]'))){
+    const n = parseInt(b.dataset.pgWarnNav, 10), rep = document.querySelectorAll('#pgWarn .pg-heads-nav span');
+    const total = rep.length ? parseInt(rep[0].textContent.split(' of ')[1], 10) : 0;
+    if(total > 1){ pgWarnIdx = (pgWarnIdx + n + total) % total; updatePlanDerived(); }
+    return;
+  }
   if((b = q('[data-pg-open]'))){ openPgDetail(b.dataset.pgOpen, b); return; }
   if((b = q('[data-pg-gosettings]'))){ const tb = document.querySelector('[data-tab="settings"]'); if(tb) tb.click(); return; }
   if((b = q('[data-pg-alch]')) && plan){
@@ -4995,11 +5077,20 @@ function onPlansClick(e){
     return;
   }
   if((b = q('[data-pg-delete]'))){
-    const id = b.dataset.pgDelete;
-    if(b.dataset.armed !== '1'){ b.dataset.armed = '1'; b.textContent = 'Press again to delete'; setTimeout(() => { if(b.isConnected){ b.dataset.armed = ''; b.textContent = 'Delete this plan'; } }, 3000); return; }
-    state.budget.plans = state.budget.plans.filter(p => p.id !== id);
-    state.budget.selectedId = '';
-    ensureBudget(); renderPlans(); scheduleSave(); return;
+    const id = b.dataset.pgDelete, plans = state.budget.plans, idx = plans.findIndex(p => p.id === id);
+    if(idx < 0) return;
+    const removed = plans[idx], wasSelected = state.budget.selectedId === id;
+    state.budget.plans = plans.filter(p => p.id !== id);
+    if(wasSelected) state.budget.selectedId = '';
+    closePgDetail(true);
+    ensureBudget(); renderPlans(); scheduleSave();
+    const d = parseDateInput(removed.date);
+    showUndoToast('Deleted the plan for ' + (d ? fmtDay(d) : 'that paycheck') + '.', () => {
+      state.budget.plans.splice(Math.min(idx, state.budget.plans.length), 0, removed);
+      state.budget.selectedId = removed.id;
+      renderPlans(); scheduleSave();
+    });
+    return;
   }
   if(q('#pgNewBlank') || q('#pgNewCopy')){
     const copy = !!q('#pgNewCopy');
