@@ -1228,6 +1228,28 @@
 .st-msg.ok{ background: color-mix(in srgb, var(--c-pay) 14%, transparent); color: var(--c-pay); font-weight: 600; }
 .st-msg.bad{ background: color-mix(in srgb, var(--c-bill) 14%, transparent); color: var(--c-bill); font-weight: 600; }
 
+
+/* ---- collapsible sections ---- */
+.section-head[role="button"]{ cursor: pointer; user-select: none; align-items: center; transition: opacity .15s; }
+.section-head[role="button"]:hover h2{ text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 4px; }
+.section-head[role="button"]:focus-visible{ outline: 2px solid var(--c-escrow, var(--gold)); outline-offset: 4px; border-radius: 10px; }
+.section-head .hint{ margin-left: auto; }
+.sec-chev{ width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--accent) 12%, transparent); transition: transform .3s ease, background .2s; margin-right: -2px; }
+.sec-chev::before{ content: ""; width: 7px; height: 7px; border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: translateY(-1px) rotate(45deg); }
+.section.collapsed .sec-chev{ transform: rotate(-90deg); background: color-mix(in srgb, var(--gold) 28%, transparent); }
+.section-head[role="button"]:hover .sec-chev{ background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.sec-body{ display: grid; grid-template-rows: 1fr; transition: grid-template-rows .35s ease; }
+.sec-inner{ min-height: 0; min-width: 0; visibility: visible; }
+.section.collapsed .sec-body{ grid-template-rows: 0fr; }
+.section.collapsed .sec-inner, .section.opening .sec-inner{ overflow: hidden; }
+.section.collapsed .sec-inner{ visibility: hidden; transition: visibility 0s .35s; }
+.section.collapsed{ margin-bottom: 14px; }
+.section.collapsed .section-head{ margin-bottom: 0; }
+.section.no-anim .sec-body, .section.no-anim .sec-chev{ transition: none !important; }
+.collapse-tools{ display: flex; justify-content: flex-end; gap: 8px; margin: -4px 0 14px; }
+.collapse-tools button{ font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--ink-soft); background: color-mix(in srgb, var(--paper-panel) 70%, transparent); border: 1px solid var(--rule); border-radius: 999px; padding: 5px 12px; cursor: pointer; transition: background .15s, transform .12s; }
+.collapse-tools button:hover{ background: var(--hover); transform: translateY(-1px); }
+@media (prefers-reduced-motion: reduce){ .sec-body, .sec-chev{ transition: none !important; } }
 </style>
 </head>
 <body>
@@ -1408,8 +1430,9 @@
   </div>
 
   <div class="section">
-    <div class="section-head actions-row" style="border-bottom:none; padding-bottom:0; margin-bottom:0;">
-      <h2 style="border-bottom:2px solid var(--ledger-green); padding-bottom:8px; width:100%; margin-bottom:16px;">Forecast schedule</h2>
+    <div class="section-head">
+      <h2>Forecast schedule</h2>
+      <span class="hint">every deposit and bill</span>
     </div>
     <div class="actions-row" style="margin-bottom:16px;">
       <div class="toggle" id="planToggle">
@@ -3905,7 +3928,7 @@ function renderPlanEditor(){
 
   const prev = sortedPlans().filter(p => p.date < plan.date).pop();
   host.innerHTML = `
-  <div class="section">
+  <div class="section" data-ckey="tab-plans|Plan editor">
     <div class="section-head">
       <h2>Plan for ${d ? fmtDay(d) : 'this paycheck'}</h2>
       <span class="hint">saved automatically</span>
@@ -3961,6 +3984,7 @@ function renderPlanEditor(){
       <div class="pg-side" id="pgWatch"></div>
     </div>
   </div>`;
+  setupCollapsibles(host);
   updatePlanDerived();
 }
 
@@ -4390,6 +4414,100 @@ function initSettings(){
 }
 
 
+/* ============================= COLLAPSIBLE SECTIONS ============================= */
+
+function collapseKeyFor(sec){
+  if(sec.dataset.ckey) return sec.dataset.ckey;
+  const pane = sec.closest('.tab-pane');
+  const h = sec.querySelector(':scope > .section-head h2');
+  return (pane ? pane.id : 'page') + '|' + (h ? h.textContent.replace(/\s*\(.*?\)\s*$/, '').trim() : 'section');
+}
+
+function afterSectionOpened(sec){
+  if(sec.closest('#tab-escrow') && lastComputation && sec.querySelector('#chart')) renderChart(lastComputation);
+}
+
+function setSectionCollapsed(sec, collapsed, animate){
+  const head = sec.querySelector(':scope > .section-head');
+  if(head) head.setAttribute('aria-expanded', String(!collapsed));
+  clearTimeout(sec._ct);
+  if(!animate){
+    sec.classList.add('no-anim');
+    sec.classList.remove('opening');
+    sec.classList.toggle('collapsed', collapsed);
+    requestAnimationFrame(() => requestAnimationFrame(() => sec.classList.remove('no-anim')));
+    if(!collapsed) afterSectionOpened(sec);
+    return;
+  }
+  if(collapsed){ sec.classList.remove('opening'); sec.classList.add('collapsed'); return; }
+  sec.classList.add('opening');
+  sec.classList.remove('collapsed');
+  sec._ct = setTimeout(() => { sec.classList.remove('opening'); afterSectionOpened(sec); }, 380);
+}
+
+function rememberCollapsed(sec, collapsed){
+  if(!state.collapsed || typeof state.collapsed !== 'object') state.collapsed = {};
+  const key = collapseKeyFor(sec);
+  if(collapsed) state.collapsed[key] = true; else delete state.collapsed[key];
+  scheduleSave();
+}
+
+function setupCollapsibles(root){
+  if(!state.collapsed || typeof state.collapsed !== 'object') state.collapsed = {};
+  (root || document).querySelectorAll('.tab-pane .section').forEach(sec => {
+    if(sec.dataset.cz) return;
+    const head = sec.querySelector(':scope > .section-head');
+    if(!head) return;
+    sec.dataset.cz = '1';
+    sec.dataset.ckey = collapseKeyFor(sec);
+    const inner = document.createElement('div'); inner.className = 'sec-inner';
+    const body = document.createElement('div'); body.className = 'sec-body';
+    Array.from(sec.children).filter(c => c !== head).forEach(c => inner.appendChild(c));
+    body.appendChild(inner); sec.appendChild(body);
+    const chev = document.createElement('span'); chev.className = 'sec-chev'; chev.setAttribute('aria-hidden', 'true');
+    head.insertBefore(chev, head.firstChild);
+    head.setAttribute('role', 'button'); head.tabIndex = 0;
+    const toggle = () => {
+      const now = !sec.classList.contains('collapsed');
+      setSectionCollapsed(sec, now, true);
+      rememberCollapsed(sec, now);
+    };
+    head.addEventListener('click', (e) => {
+      if(e.target.closest('label, input, button, select, a') && !e.target.closest('.sec-chev')) return;
+      toggle();
+    });
+    head.addEventListener('keydown', (e) => {
+      if(e.target !== head) return;
+      if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggle(); }
+    });
+    setSectionCollapsed(sec, !!state.collapsed[sec.dataset.ckey], false);
+  });
+}
+
+function initCollapsibles(){
+  setupCollapsibles(document);
+  document.querySelectorAll('.tab-pane').forEach(pane => {
+    if(pane.querySelector(':scope > .wrap > .collapse-tools, :scope .collapse-tools')) return;
+    const tools = document.createElement('div');
+    tools.className = 'collapse-tools';
+    tools.innerHTML = '<button type="button" data-collapse-all="1">Collapse all</button><button type="button" data-collapse-all="0">Expand all</button>';
+    const status = pane.querySelector('.save-status');
+    if(status && status.parentNode) status.parentNode.insertBefore(tools, status.nextSibling);
+    else (pane.querySelector('.wrap') || pane).insertBefore(tools, (pane.querySelector('.wrap') || pane).firstChild);
+    tools.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-collapse-all]'); if(!b) return;
+      const collapse = b.dataset.collapseAll === '1';
+      pane.querySelectorAll('.section[data-cz]').forEach(sec => {
+        if(sec.classList.contains('collapsed') !== collapse){ setSectionCollapsed(sec, collapse, true); }
+        if(!state.collapsed) state.collapsed = {};
+        if(collapse) state.collapsed[sec.dataset.ckey] = true; else delete state.collapsed[sec.dataset.ckey];
+      });
+      scheduleSave();
+    });
+  });
+}
+
+
 /* ============================= CUSHION INFO + QUICK FILL ============================= */
 
 function initCushionHelp(){
@@ -4466,6 +4584,7 @@ function initTheme(){
   initCards();
   initPlans();
   initSettings();
+  initCollapsibles();
   initTheme();
   initCushionHelp();
 })();
