@@ -1365,6 +1365,10 @@ tr.row-dragging{ background: color-mix(in srgb, var(--gold, #b4540a) 18%, var(--
 .pgd-del{ align-self: center; margin-top: 6px; color: var(--c-bill); border-color: color-mix(in srgb, var(--c-bill) 50%, transparent); }
 body.pgd-lock{ overflow: hidden; }
 .pill-list .pg-ci-txt small{ white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ed .ed-quick{ display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.ed .ed-fun{ font-size: 13px; color: var(--ink-soft); line-height: 1.45; }
+.ed .ed-fun summary{ cursor: pointer; font-weight: 600; min-height: 32px; }
+.ed .ed-fun a{ color: var(--accent); }
 /* ---- bigger touch targets on phones ---- */
 .toggle button, .sort-tools .btn.sm, .collapse-tools button{ min-height: 40px; }
 .sort-tools .btn.sm{ padding: 8px 14px; }
@@ -1550,47 +1554,7 @@ body.pgd-lock{ overflow: hidden; }
           <span class="hint">inputs</span>
         </div>
         <div class="panel">
-          <div class="field-grid">
-            <div class="field">
-              <label for="startingBalance">Starting savings balance</label>
-              <input type="number" id="startingBalance" step="0.01" value="500">
-            </div>
-            <div class="field cushion-field">
-              <label for="cushionAmount">Minimum balance to keep (cushion), in dollars
-                <button type="button" class="info-btn" id="cushionInfoBtn" aria-label="Fun fact: how mortgage escrow cushions work" aria-expanded="false" aria-controls="cushionInfo">i</button>
-              </label>
-              <input type="number" id="cushionAmount" step="1" min="0" value="150">
-              <div class="info-pop" id="cushionInfo" role="region" aria-label="Fun fact about escrow cushions" hidden>
-                <b>Fun fact: how mortgage escrow cushions work</b>
-                <p>If your mortgage has an escrow account, the rules come from RESPA (the Real Estate Settlement Procedures Act, Regulation X, 12 CFR 1024.17). Your servicer may collect a cushion, but it can be <b>no more than one-sixth (1/6)</b> of the estimated total annual payments from the account. That is about two months of escrow.</p>
-                <p>For your items that cap would be <b id="respaCap">$0.00</b> ($<span id="respaAnnual">0</span> a year ÷ 6). The cushion exists so a bill that lands before the next deposit does not leave the account short.</p>
-                <p>Here you set a fixed dollar cushion instead. A practical range for a personal savings plan is one to two paydays of deposits.</p>
-                <a href="https://www.consumerfinance.gov/rules-policy/regulations/1024/17/" target="_blank" rel="noopener noreferrer">Read the rule (CFPB)</a>
-              </div>
-              <div class="field-note" id="cushionRec"></div>
-            </div>
-            <div class="field">
-              <label for="payFrequency">Pay frequency</label>
-              <select id="payFrequency">
-                <option value="weekly">Weekly</option>
-                <option value="biweekly" selected>Biweekly (every 2 weeks)</option>
-                <option value="monthly">Monthly</option>
-                <option value="quarterly">Quarterly</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="nextPayDate">Next / anchor pay date</label>
-              <input type="date" id="nextPayDate">
-            </div>
-            <div class="field">
-              <label for="forecastStart">Forecast starts</label>
-              <input type="date" id="forecastStart">
-            </div>
-            <div class="field">
-              <label for="forecastMonths">Forecast length (months)</label>
-              <input type="number" id="forecastMonths" min="1" max="24" value="12">
-            </div>
-          </div>
+          <div class="pill-list" id="setupBody"></div>
         </div>
       </div>
 
@@ -2338,35 +2302,40 @@ document.getElementById('addIncomeBtn').addEventListener('click', (e) => openEdi
 
 /* ============================= SETTINGS BINDING ============================= */
 
-function bindSettingsInputs(){
-  const map = [
-    ['startingBalance', 'startingBalance', 'float'],
-    ['cushionAmount', 'cushionAmount', 'float'],
-    ['payFrequency', 'payFrequency', 'string'],
-    ['nextPayDate', 'nextPayDate', 'string'],
-    ['forecastStart', 'forecastStart', 'string'],
-    ['forecastMonths', 'forecastMonths', 'int'],
-  ];
-  map.forEach(([elId, key, type]) => {
-    const el = document.getElementById(elId);
-    el.addEventListener('input', () => {
-      let v = el.value;
-      if(type==='float') v = parseFloat(v) || 0;
-      if(type==='int') v = parseInt(v) || 1;
-      state[key] = v;
-      recalcAndRender();
-      scheduleSave();
-    });
-  });
-}
+function bindSettingsInputs(){}
 
-function populateSettingsInputs(){
-  document.getElementById('startingBalance').value = state.startingBalance;
-  document.getElementById('cushionAmount').value = state.cushionAmount;
-  document.getElementById('payFrequency').value = state.payFrequency;
-  document.getElementById('nextPayDate').value = state.nextPayDate;
-  document.getElementById('forecastStart').value = state.forecastStart;
-  document.getElementById('forecastMonths').value = state.forecastMonths;
+const SETUP_GROUPS = {
+  bal:     { title: 'Starting savings balance', fields: ['startingBalance'] },
+  cushion: { title: 'Minimum balance (cushion)', fields: ['cushionAmount'] },
+  pay:     { title: 'How you are paid', fields: ['payFrequency', 'nextPayDate'] },
+  fc:      { title: 'Forecast window', fields: ['forecastStart', 'forecastMonths'] }
+};
+const SETUP_PAY_LABEL = { weekly: 'Weekly', biweekly: 'Every 2 weeks', monthly: 'Monthly', quarterly: 'Quarterly' };
+function populateSettingsInputs(){ renderSetup(); }
+function renderSetup(){
+  const body = document.getElementById('setupBody'); if(!body) return;
+  const c = lastComputation;
+  const nd = parseDateInput(state.nextPayDate), fd = parseDateInput(state.forecastStart);
+  let rec = 'Tap to set the lowest balance you want to keep';
+  if(c && c.totalAnnualEscrow > 0){
+    rec = 'Recommended ' + money(Math.round(c.recLow * 100) / 100) + ' to ' + money(Math.round(c.recHigh * 100) / 100);
+    if(num(state.cushionAmount) < Math.round(c.recLow * 100) / 100 - 0.005) rec = '⚠ Below one payday. ' + rec;
+  }
+  const rows = [
+    ['bal', '💰', 'Starting savings balance', 'What is in savings right now', money(num(state.startingBalance)), 'escrow'],
+    ['cushion', '🛟', 'Minimum balance (cushion)', rec, money(num(state.cushionAmount)), 'cardUse'],
+    ['pay', '💵', 'How you are paid', nd ? 'Next pay date ' + fmtDay(nd) : 'Pick your next pay date', SETUP_PAY_LABEL[state.payFrequency] || '', 'fromSavings'],
+    ['fc', '📅', 'Forecast window', fd ? 'Starts ' + fmtDay(fd) : 'Pick a start date', (parseInt(state.forecastMonths, 10) || 12) + ' mo', 'bill']
+  ];
+  body.innerHTML = rows.map(([id, ic, name, small, amt, cls]) => `
+    <div class="pg-ci pg-t-${cls}">
+      <button type="button" class="pg-ci-main" data-ed-open="setup" data-id="${id}" aria-label="Open ${name}">
+        <span class="pg-ci-ico">${ic}</span>
+        <span class="pg-ci-txt"><b>${name}</b><small>${escHtml(small)}</small></span>
+        <span class="pg-ci-amt">${escHtml(amt)}</span>
+      </button>
+      <button type="button" class="pg-ci-pencil" data-ed-open="setup" data-id="${id}" title="Edit" aria-label="Edit ${name}">✏️</button>
+    </div>`).join('');
 }
 
 /* ============================= FORECAST ENGINE ============================= */
@@ -2462,8 +2431,6 @@ function renderCushionHelp(calc){
     rec.classList.add('warn');
   }
   rec.innerHTML = msg;
-  document.getElementById('respaCap').textContent = money(calc.respaCap);
-  document.getElementById('respaAnnual').textContent = calc.totalAnnualEscrow.toLocaleString('en-US', { maximumFractionDigits: 2 });
 }
 
 function renderSummary(calc){
@@ -2697,6 +2664,7 @@ function recalcAndRender(skipItemsRerender){
   renderForecastTable(calc);
   renderChart(calc);
   if(state.cc && typeof renderCardOutputs === 'function') renderCardOutputs();
+  renderSetup();
 
 }
 
@@ -4248,6 +4216,7 @@ window.addEventListener('popstate', () => { if(pgDetailId) closePgDetail(true); 
 let ed = null, edTimer = 0, edOpener = null;
 const ED_FREQ = [['annually', 'Annually'], ['quarterly', 'Quarterly'], ['monthly', 'Monthly'], ['biweekly', 'Biweekly']];
 const ED_DRAFT = {
+  setup: { arr: () => [], after: () => {}, noun: 'Setting' },
   item: { arr: () => state.items,         after: () => { renderItems(); recalcAndRender(); }, noun: 'Item' },
   al:   { arr: () => state.alchemy,       after: () => { renderAlchemy(); refreshPlanAlchemy(); }, noun: 'Bill' },
   xinc: { arr: () => state.extraIncome,   after: () => { renderIncome(); recalcAndRender(); }, noun: 'Income' },
@@ -4302,7 +4271,11 @@ function edNewDraft(kind){
 }
 function openEditor(kind, id, opener){
   const ov = edEl();
-  if(isDraftKind(kind)){
+  if(kind === 'setup'){
+    if(!SETUP_GROUPS[id]) return;
+    const d = {}; SETUP_GROUPS[id].fields.forEach(f => { d[f] = state[f]; });
+    ed = { kind, id, isNew: false, draft: d };
+  }else if(isDraftKind(kind)){
     const src = id ? ED_DRAFT[kind].arr().find(x => x.id === id) : null;
     if(id && !src) return;
     const d = src ? Object.assign({}, src) : edNewDraft(kind);
@@ -4316,7 +4289,7 @@ function openEditor(kind, id, opener){
   clearTimeout(edTimer);
   ov.classList.toggle('ed-modal', isDraftKind(kind));
   ov.classList.remove('pg-t-escrow', 'pg-t-cardUse', 'pg-t-bill');
-  ov.classList.add(kind === 'item' ? 'pg-t-escrow' : kind === 'cards' ? 'pg-t-cardUse' : (kind === 'xinc' || kind === 'cinc') ? 'pg-t-fromSavings' : 'pg-t-bill');
+  ov.classList.add(kind === 'item' || kind === 'setup' ? 'pg-t-escrow' : kind === 'cards' ? 'pg-t-cardUse' : (kind === 'xinc' || kind === 'cinc') ? 'pg-t-fromSavings' : 'pg-t-bill');
   ov.hidden = false;
   renderEditorBody();
   void ov.offsetWidth; ov.classList.add('open');
@@ -4353,11 +4326,24 @@ function renderEditorBody(){
     const num$ = (label, field) => edField(label, `<input type="number" inputmode="decimal" min="0" step="0.01" data-ed-field="${field}" value="${d[field] === '' || d[field] == null ? '' : d[field]}" placeholder="0.00">`);
     const sel = (label, field, pairs, cur) => edField(label, `<select data-ed-field="${field}">${pairs.map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`);
     const dt = (label, field) => edField(label, `<input type="date" data-ed-field="${field}" value="${escapeAttr(d[field] || '')}">`);
-    const noun = { item: 'escrow item', al: 'recurring bill', xinc: 'income', cinc: 'income' }[k];
+    const noun = { item: 'escrow item', al: 'recurring bill', xinc: 'income', cinc: 'income', setup: 'setting' }[k];
+    if(k === 'setup'){ title.textContent = SETUP_GROUPS[ed.id].title; sub.textContent = 'Change it, then press Save'; }
+    else{
     title.textContent = ed.isNew ? 'Add ' + (k === 'al' ? 'a ' : k === 'item' ? 'an ' : '') + (k === 'xinc' || k === 'cinc' ? 'income' : noun) : (d.name || noun);
     sub.textContent = ed.isNew ? 'Fill it in, then press Save' : 'Change what you need, then press Save';
+    }
     let inner = '';
-    if(k === 'item'){
+    if(k === 'setup'){
+      const g = ed.id, c = lastComputation;
+      if(g === 'bal') inner = edField('Starting savings balance ($)', `<input type="number" inputmode="decimal" step="0.01" data-ed-field="startingBalance" value="${d.startingBalance === '' ? '' : d.startingBalance}">`) + '<div class="pgd-note">The amount sitting in your savings account on the day the forecast starts.</div>';
+      else if(g === 'cushion'){
+        const low = c ? Math.round(c.recLow * 100) / 100 : 0, high = c ? Math.round(c.recHigh * 100) / 100 : 0;
+        inner = edField('Lowest balance to keep ($)', `<input type="number" inputmode="decimal" min="0" step="1" data-ed-field="cushionAmount" value="${d.cushionAmount === '' ? '' : d.cushionAmount}">`) +
+          (c && c.totalAnnualEscrow > 0 ? `<div class="pgd-note"><b>Recommended: ${money(low)} to ${money(high)}</b>, one to two paydays of deposits (annual escrow \u00F7 ${c.totalPaysPerYear} paydays = ${money(c.baseDepositPerPay)} each).<div class="ed-quick"><button type="button" class="btn ghost sm" data-ed-cushion="${low}">Use 1 payday</button><button type="button" class="btn ghost sm" data-ed-cushion="${high}">Use 2 paydays</button></div></div>\n<details class="ed-fun"><summary>Fun fact: how mortgage escrow cushions work</summary><p>Mortgage escrow rules come from RESPA (Regulation X, 12 CFR 1024.17). A servicer may collect a cushion of <b>no more than one-sixth</b> of the estimated yearly disbursements. For your items that cap would be <b>${money(c.respaCap)}</b>. Here you set a fixed dollar cushion instead, and one to two paydays of deposits is a practical range.</p><a href="https://www.consumerfinance.gov/rules-policy/regulations/1024/17/" target="_blank" rel="noopener noreferrer">Read the rule (CFPB)</a></details>` : '');
+      }
+      else if(g === 'pay') inner = sel('How often are you paid?', 'payFrequency', [['weekly', 'Weekly'], ['biweekly', 'Every 2 weeks'], ['monthly', 'Monthly'], ['quarterly', 'Quarterly']], d.payFrequency) + dt('Next pay date', 'nextPayDate') + '<div class="pgd-note">Any pay date works. Later paydays are worked out from it.</div>';
+      else inner = dt('Forecast starts', 'forecastStart') + edField('How many months?', `<input type="number" inputmode="numeric" min="1" max="24" step="1" data-ed-field="forecastMonths" value="${d.forecastMonths}">`) + '<div class="pgd-note">Anywhere from 1 to 24 months.</div>';
+    }else if(k === 'item'){
       inner = nm('What are you saving for?', 'e.g. Property tax, Home insurance') + num$('Amount of each bill ($)', 'amount') +
         `<div class="pgd-two">${dt('Next due date', 'dueDate')}${sel('How often is it billed?', 'frequency', ED_FREQ, d.frequency)}</div>`;
     }else if(k === 'al'){
@@ -4381,7 +4367,7 @@ function renderEditorBody(){
         `<div class="pgd-two">${sel('How often?', 'frequency', Object.keys(INCOME_FREQ_LABEL).map(x => [x, INCOME_FREQ_LABEL[x]]), d.frequency)}${dt('Next pay date', 'nextDate')}</div>`;
     }
     body.innerHTML = `<div class="pgd-card">${inner}<div class="pgd-effect" id="edCalc"></div></div>`;
-    foot.innerHTML = `<button type="button" class="btn ghost" data-ed-close="1">Cancel</button>${ed.isNew ? '' : '<button type="button" class="btn ghost danger" data-ed-delete="1">Delete</button>'}<span class="grow"></span><button type="button" class="btn" data-ed-save="1">Save</button>`;
+    foot.innerHTML = `<button type="button" class="btn ghost" data-ed-close="1">Cancel</button>${ed.isNew || k === 'setup' ? '' : '<button type="button" class="btn ghost danger" data-ed-delete="1">Delete</button>'}<span class="grow"></span><button type="button" class="btn" data-ed-save="1">Save</button>`;
     edCalc();
   }else if(ed.kind === 'cards'){
     const c = edItem(); if(!c) return;
@@ -4448,6 +4434,12 @@ function renderEditorBody(){
 function edCalc(){
   const el = document.getElementById('edCalc'); if(!el || !ed || !isDraftKind()) return;
   const d = ed.draft, k = ed.kind;
+  if(k === 'setup'){
+    if(ed.id === 'pay'){ const n = { weekly: 52, biweekly: 26, monthly: 12, quarterly: 4 }[d.payFrequency] || 0; el.innerHTML = `That is <b>${n}</b> paychecks a year.`; }
+    else if(ed.id === 'fc'){ const st = parseDateInput(d.forecastStart); const m = Math.min(24, Math.max(1, parseInt(d.forecastMonths, 10) || 1)); if(st){ const en = new Date(st.getFullYear(), st.getMonth() + m, st.getDate() - 1); el.innerHTML = `Covers <b>${fmtDay(st)}</b> through <b>${fmtDay(en)}</b>.`; } else el.textContent = ''; }
+    else el.textContent = '';
+    return;
+  }
   if(k === 'item'){
     const annual = num(d.amount) * (FREQ_PER_YEAR[d.frequency] || 0);
     el.innerHTML = annual ? `That adds up to <b>${money(annual)}</b> a year, about <b>${money(annual / 12)}</b> a month.` : 'Enter the amount to see what it adds up to each year.';
@@ -4482,6 +4474,18 @@ function onEdInput(e){
 function saveEditorItem(){
   if(!ed || !isDraftKind()) return;
   const d = ed.draft, k = ed.kind, ov = edEl(), cfg = ED_DRAFT[k];
+  if(k === 'setup'){
+    const bad0 = (f) => { const el = ov.querySelector(`[data-ed-field="${f}"]`); if(el){ el.classList.add('bad'); el.focus(); } };
+    if(d.nextPayDate !== undefined && !parseDateInput(d.nextPayDate)){ bad0('nextPayDate'); return; }
+    if(d.forecastStart !== undefined && !parseDateInput(d.forecastStart)){ bad0('forecastStart'); return; }
+    if(d.startingBalance !== undefined) state.startingBalance = parseFloat(d.startingBalance) || 0;
+    if(d.cushionAmount !== undefined) state.cushionAmount = Math.max(0, parseFloat(d.cushionAmount) || 0);
+    if(d.payFrequency !== undefined) state.payFrequency = d.payFrequency;
+    if(d.nextPayDate !== undefined) state.nextPayDate = d.nextPayDate;
+    if(d.forecastStart !== undefined) state.forecastStart = d.forecastStart;
+    if(d.forecastMonths !== undefined) state.forecastMonths = Math.min(24, Math.max(1, parseInt(d.forecastMonths, 10) || 12));
+    recalcAndRender(); scheduleSave(); closeEditor(); return;
+  }
   const bad = (field) => { const el = ov.querySelector(`[data-ed-field="${field}"]`); if(el){ el.classList.add('bad'); el.focus(); } };
   if(!String(d.name || '').trim()){ bad('name'); return; }
   const dateField = k === 'item' ? 'dueDate' : k === 'al' ? 'dueDate' : k === 'cinc' ? 'nextDate' : (d.dateMode === 'weekday' ? '' : 'anchorDate');
@@ -4500,6 +4504,8 @@ function saveEditorItem(){
   closeEditor();
 }
 function onEdClick(e){
+  const qc = e.target.closest('[data-ed-cushion]');
+  if(qc && ed && ed.draft){ ed.draft.cushionAmount = parseFloat(qc.dataset.edCushion) || 0; const inp = document.querySelector('#edOv [data-ed-field="cushionAmount"]'); if(inp) inp.value = ed.draft.cushionAmount; return; }
   if(e.target.closest('[data-ed-close]')){ closeEditor(); return; }
   if(e.target.closest('[data-ed-save]')){ saveEditorItem(); return; }
   if(e.target.closest('[data-ed-delete]')){
@@ -5650,6 +5656,7 @@ function initCollapsibles(){
 function initCushionHelp(){
   const btn = document.getElementById('cushionInfoBtn');
   const pop = document.getElementById('cushionInfo');
+  if(!btn || !pop) return;
   function setOpen(open){
     pop.hidden = !open;
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
