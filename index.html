@@ -1250,6 +1250,33 @@
 .collapse-tools button{ font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--ink-soft); background: color-mix(in srgb, var(--paper-panel) 70%, transparent); border: 1px solid var(--rule); border-radius: 999px; padding: 5px 12px; cursor: pointer; transition: background .15s, transform .12s; }
 .collapse-tools button:hover{ background: var(--hover); transform: translateY(-1px); }
 @media (prefers-reduced-motion: reduce){ .sec-body, .sec-chev{ transition: none !important; } }
+
+/* card spending breakdown */
+.pg-sub-add{ display: block; margin-top: 6px; padding: 3px 10px; border-radius: 999px; border: 1px dashed var(--c-use, var(--gold)); background: transparent; color: var(--c-use, var(--gold)); font-family: var(--font-body); font-size: 12px; font-weight: 700; cursor: pointer; transition: background .15s; }
+.pg-sub-add:hover{ background: color-mix(in srgb, var(--c-use) 14%, transparent); }
+#tab-plans .pg-sub-row{ background: color-mix(in srgb, var(--c-use) 4%, transparent); }
+#tab-plans .pg-sub-row td:first-child{ box-shadow: inset 5px 0 0 var(--c-use); text-align: right; padding-right: 6px; color: var(--c-use); font-weight: 700; }
+#tab-plans .pg-sub-row input[type=text]{ border-style: dashed; }
+#tab-plans .pg-sub-foot td{ padding-top: 0; }
+#tab-plans .pg-sub-foot .pg-sub-add{ display: inline-block; margin: 0; }
+#tab-plans input:disabled{ opacity: .7; cursor: not-allowed; background: color-mix(in srgb, var(--rule) 30%, transparent); }
+@media (max-width: 860px){
+  #tab-plans .stack-table tr.pg-sub-row{ margin-left: 18px; border-left-style: dashed; }
+  #tab-plans .stack-table td.pg-sub-mark, #tab-plans .stack-table td.pg-sub-gap{ display: none; }
+  #tab-plans .stack-table tr.pg-sub-foot td:empty{ display: none; }
+  #tab-plans .stack-table tr.pg-sub-foot td[colspan]{ grid-column: 1 / -1; }
+}
+
+/* Alchemy */
+.pg-alch{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 0; padding: 10px 14px; border-radius: 14px; font-size: 13px; background: color-mix(in srgb, var(--c-bill) 9%, transparent); border: 1px dashed color-mix(in srgb, var(--c-bill) 45%, transparent); }
+.pg-alch-note{ margin-top: 6px; font-size: 12.5px; color: var(--c-pay); font-weight: 600; }
+.fx.sav{ color: var(--c-other); background: color-mix(in srgb, var(--c-other) 16%, transparent); }
+.fx.esc{ color: var(--c-escrow); background: color-mix(in srgb, var(--c-escrow) 16%, transparent); }
+#tab-plans .pg-t-fromSavings{ --rc: var(--c-other); }
+#tab-plans .pg-t-fromEscrow{ --rc: var(--c-escrow); }
+.al-wrap{ padding: 0 6px 6px; }
+.al-next{ font-size: 12.5px; color: var(--ink-soft); white-space: nowrap; }
+#alAdd{ margin: 10px 14px 14px; }
 </style>
 </head>
 <body>
@@ -1736,6 +1763,20 @@
 
   <div class="section">
     <div class="section-head">
+      <h2>Alchemy: recurring bills</h2>
+      <span class="hint" id="alHint">fills each new paycheck plan</span>
+    </div>
+    <div class="panel">
+      <div class="st-intro">List the bills that come around again and again, with an estimated amount, a due date and where each one is paid from. When you start a new paycheck plan, every bill due between that paycheck and the next one is added for you, so nothing gets forgotten. Bills paid by a credit card appear as items under that card's spending. Bills paid from savings or escrow are listed as reminders and are not taken from the paycheck.</div>
+      <div class="al-wrap"><div class="table-scroll-x"><table class="items-table stack-table" style="min-width:860px;">
+        <thead><tr><th style="width:24%">Bill</th><th style="width:13%">Estimated ($)</th><th style="width:15%">How often</th><th style="width:15%">Due date</th><th style="width:19%">Paid from</th><th style="width:11%">Next due</th><th style="width:3%"></th></tr></thead>
+        <tbody id="alBody"></tbody></table></div></div>
+      <button class="btn ghost" id="alAdd">+ Add a recurring bill</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
       <h2>Back up and move to another device</h2>
       <span class="hint">keep one plan on every device</span>
     </div>
@@ -1794,7 +1835,8 @@ let state = {
   forecastStart: null,
   forecastMonths: 12,
   items: [],
-  extraIncome: []
+  extraIncome: [],
+  alchemy: []
 };
 
 let idCounter = 1;
@@ -2078,6 +2120,7 @@ async function loadState(){
         state.cushionAmount = Math.round(annual / 12 * mult * 100) / 100;
       }
       if(!Array.isArray(state.extraIncome)) state.extraIncome = [];
+      if(!Array.isArray(state.alchemy)) state.alchemy = [];
       recomputeIdCounter();
     }else{
       // No record exists at all — this is a genuine first visit.
@@ -2668,7 +2711,7 @@ function escHtml(s){
 }
 function ccAll(){
   const cc = state.cc;
-  return cc ? [...(cc.cards||[]), ...(cc.income||[]), ...(cc.expenses||[]), ...(cc.expenses||[]).flatMap(x => x.splits || []), ...((state.budget && state.budget.plans) || []).flatMap(p => [p, ...(p.income || []), ...(p.lines || [])])] : [];
+  return cc ? [...(state.alchemy||[]), ...(cc.cards||[]), ...(cc.income||[]), ...(cc.expenses||[]), ...(cc.expenses||[]).flatMap(x => x.splits || []), ...((state.budget && state.budget.plans) || []).flatMap(p => [p, ...(p.income || []), ...(p.lines || []), ...(p.lines || []).flatMap(l => l.subs || [])])] : [];
 }
 function r2(n){ return Math.round(n * 100) / 100; }
 const WEEKDAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -3596,6 +3639,8 @@ const PLAN_TYPES = {
   cardPay: { label: 'Card payment',      cash: true,  hasCard: true  },
   cardUse: { label: 'Card spending',     cash: false, hasCard: true  },
   bill:    { label: 'Bill',              cash: true,  hasCard: false },
+  fromSavings: { label: 'Paid from savings', cash: false, hasCard: false },
+  fromEscrow:  { label: 'Paid from escrow',  cash: false, hasCard: false },
   other:   { label: 'Savings / other',   cash: true,  hasCard: false }
 };
 function setHtmlIfChanged(el, html){
@@ -3604,6 +3649,7 @@ function setHtmlIfChanged(el, html){
 let pgEditCard = null;
 let pgDateTouched = false;
 let pgNewLineId = '';
+let pgAlchNote = '';
 const pgPrevStat = {};
 
 /* ---------- card helpers shared with the Credit Cards tab ---------- */
@@ -3637,6 +3683,7 @@ function ensureBudget(){
     if(!Array.isArray(p.income)) p.income = [];
     if(!Array.isArray(p.lines)) p.lines = [];
     if(typeof p.carry !== 'number') p.carry = num(p.carry);
+    p.lines.forEach(l => { if(l.subs && !Array.isArray(l.subs)) l.subs = []; });
   });
   state.cc.cards.forEach(c => { if(!c.updatedOn) touchCard(c); });
   if(!b.plans.some(p => p.id === b.selectedId)){
@@ -3687,6 +3734,67 @@ function planNextPay(plan){
   return { date: addDays(d, 14), planned: false };
 }
 
+/* ---------- Alchemy: recurring bills that fill each plan ---------- */
+
+const ALCH_FREQ = { weekly: 'Weekly', biweekly: 'Every 2 weeks', monthly: 'Monthly', quarterly: 'Every 3 months', annually: 'Yearly' };
+function alchemyDates(b, start, end){
+  const anchor = parseDateInput(b.dueDate);
+  if(!anchor || !start || !end || end < start) return [];
+  if(b.frequency === 'weekly' || b.frequency === 'biweekly') return occurrencesInWindow(anchor, b.frequency, start, end);
+  const step = b.frequency === 'quarterly' ? 3 : (b.frequency === 'annually' ? 12 : 1);
+  const out = [];
+  const total = (end.getFullYear() - start.getFullYear()) * 12 + end.getMonth() - start.getMonth() + 2;
+  for(let m = -1; m <= total; m++){
+    const base = new Date(start.getFullYear(), start.getMonth() + m, 1);
+    const diff = (base.getFullYear() - anchor.getFullYear()) * 12 + base.getMonth() - anchor.getMonth();
+    if(((diff % step) + step) % step !== 0) continue;
+    const dt = dayInMonth(base.getFullYear(), base.getMonth(), anchor.getDate());
+    if(dt >= start && dt <= end) out.push(dt);
+  }
+  return out;
+}
+function alchemyKey(b, d){ return b.id + '@' + formatDateInput(d); }
+function alchemyDueList(plan){
+  const d = parseDateInput(plan.date), np = planNextPay(plan);
+  if(!d || !np) return [];
+  const end = addDays(np.date, -1), out = [];
+  (state.alchemy || []).forEach(b => {
+    if(!(num(b.amount) > 0) && !b.name) return;
+    alchemyDates(b, d, end).forEach(dt => out.push({ b, date: dt, key: alchemyKey(b, dt) }));
+  });
+  return out.sort((x, y) => x.date - y.date || String(x.b.name).localeCompare(String(y.b.name)));
+}
+function alchemyHave(plan){
+  const have = new Set();
+  plan.lines.forEach(l => { if(l.alch) have.add(l.alch); (l.subs || []).forEach(x => { if(x.alch) have.add(x.alch); }); });
+  return have;
+}
+function alchemyMissing(plan){
+  const have = alchemyHave(plan);
+  return alchemyDueList(plan).filter(x => !have.has(x.key));
+}
+function applyAlchemy(plan){
+  const todo = alchemyMissing(plan);
+  todo.forEach(({ b, date, key }) => {
+    const amt = r2(num(b.amount));
+    const name = b.name || 'Recurring bill';
+    const card = b.source === 'card' ? cardById(b.cardId) : null;
+    if(card){
+      let line = plan.lines.find(l => l.type === 'cardUse' && l.auto && l.cardId === card.id);
+      if(!line){
+        line = { id: newId(), type: 'cardUse', label: '', cardId: card.id, amount: 0, date: '', actual: '', auto: true, subs: [] };
+        plan.lines.push(line);
+      }
+      line.subs.push({ id: newId(), label: name + ' (due ' + (date.getMonth() + 1) + '/' + date.getDate() + ')', amount: amt, actual: '', alch: key });
+      syncLineFromSubs(line);
+      return;
+    }
+    const type = b.source === 'savings' ? 'fromSavings' : (b.source === 'escrow' ? 'fromEscrow' : 'bill');
+    plan.lines.push({ id: newId(), type, label: name, cardId: '', amount: amt, date: formatDateInput(date), actual: '', alch: key });
+  });
+  return todo.length;
+}
+
 function createPlan(dateStr, copyFrom){
   const d = parseDateInput(dateStr);
   if(!d) return null;
@@ -3695,7 +3803,14 @@ function createPlan(dateStr, copyFrom){
     const from = parseDateInput(copyFrom.date);
     const shift = from ? daysBetween(from, d) : 0;
     copyFrom.lines.forEach(l => {
+      if(l.alch) return;
+      if(l.auto){
+        const keep = (l.subs || []).filter(x => !x.alch);
+        if(!keep.length) return;
+        l = Object.assign({}, l, { subs: keep });
+      }
       const nl = { id: newId(), type: l.type, label: l.label, cardId: l.cardId || '', amount: l.amount, date: '', actual: '' };
+      if(Array.isArray(l.subs) && l.subs.length){ nl.subs = l.subs.map(x => ({ id: newId(), label: x.label, amount: x.amount, actual: '' })); syncLineFromSubs(nl); }
       const card = cardById(l.cardId);
       if(l.type === 'cardPay' && card) nl.date = formatDateInput(nextDueOnOrAfter(card, d));
       else if(l.date){ const ld = parseDateInput(l.date); if(ld) nl.date = formatDateInput(addDays(ld, shift)); }
@@ -3704,6 +3819,8 @@ function createPlan(dateStr, copyFrom){
   }
   state.budget.plans.push(plan);
   state.budget.selectedId = plan.id;
+  const n = applyAlchemy(plan);
+  pgAlchNote = n ? `Added ${n} recurring bill${n === 1 ? '' : 's'} from Alchemy that fall due before your next paycheck.` : '';
   return plan;
 }
 
@@ -3734,6 +3851,12 @@ function newLine(plan, type){
 /* ---------- calculations ---------- */
 
 function hasActual(l){ return l.actual !== '' && l.actual != null && num(l.actual) > 0.004; }
+function syncLineFromSubs(l){
+  if(!Array.isArray(l.subs) || !l.subs.length) return;
+  l.amount = r2(l.subs.reduce((t, x) => t + num(x.amount), 0));
+  const any = l.subs.some(x => hasActual(x));
+  l.actual = any ? r2(l.subs.reduce((t, x) => t + num(x.actual), 0)) : '';
+}
 function lineActualOrPlanned(l){
   return hasActual(l) ? num(l.actual) : num(l.amount);
 }
@@ -3746,7 +3869,7 @@ function planTotals(plan){
     const has = hasActual(l);
     if(has) anyActual = true;
     if(t.cash){ planned += num(l.amount); if(has) spent += num(l.actual); projected += lineActualOrPlanned(l); }
-    else plannedCards += num(l.amount);
+    else if(l.type === 'cardUse') plannedCards += num(l.amount);
   });
   return { income, carry, available: income + carry, planned, plannedCards, spent, projected, anyActual,
            toAllocate: income + carry - planned, leftover: income + carry - projected };
@@ -3905,24 +4028,35 @@ function renderPlanEditor(){
   const fxChip = (l) => {
     if(l.type === 'cardUse') return '<span class="fx use" title="A purchase on the card. It raises the card balance and no cash leaves checking now.">Charge on card<small>raises balance</small></span>';
     if(l.type === 'cardPay') return '<span class="fx pay" title="A payment from checking to the card. It lowers the card balance.">Payment to card<small>lowers balance</small></span>';
+    if(l.type === 'fromSavings') return '<span class="fx sav" title="Paid out of your savings, so it does not come out of this paycheck.">From savings<small>not this paycheck</small></span>';
+    if(l.type === 'fromEscrow') return '<span class="fx esc" title="Paid out of your escrow savings, so it does not come out of this paycheck.">From escrow<small>not this paycheck</small></span>';
     return '<span class="fx cash" title="Money that leaves checking.">From checking<small>cash out</small></span>';
   };
   const lineRows = plan.lines.map(l => {
     const t = PLAN_TYPES[l.type] || PLAN_TYPES.other;
+    const hasSubs = l.type === 'cardUse' && Array.isArray(l.subs) && l.subs.length > 0;
     const what = t.hasCard
-      ? `<select ${li(l, 'cardId')}>${cardOpts(l.cardId)}</select>`
+      ? `<select ${li(l, 'cardId')}>${cardOpts(l.cardId)}</select>` + (l.type === 'cardUse' && !hasSubs ? `<button class="pg-sub-add" data-pg-add-sub="${l.id}" title="List what this card spending is for, like Electric bill or Internet">+ What it's for</button>` : '')
       : `<input type="text" placeholder="${l.type === 'other' ? 'e.g. Savings, gas, fun money' : 'e.g. Rent'}" value="${escapeAttr(l.label)}" ${li(l, 'label')}>`;
     const dateTitle = l.type === 'cardPay' ? 'Pay by (the due date)' : 'Date (optional)';
     return `<tr class="pg-row pg-t-${l.type} ${l.id === pgNewLineId ? 'pg-enter' : ''}">
       <td data-label="Type"><select ${li(l, 'type')}>${typeOpts(l.type)}</select></td>
       <td data-label="What">${what}</td>
-      <td class="col-amount" data-label="Planned ($)"><input type="number" min="0" step="0.01" value="${l.amount}" ${li(l, 'amount')}></td>
+      <td class="col-amount" data-label="Planned ($)"><input type="number" min="0" step="0.01" value="${l.amount}" ${li(l, 'amount')} ${hasSubs ? 'disabled title="Adds up from the items listed below"' : ''}></td>
       <td data-label="Effect">${fxChip(l)}</td>
       <td data-label="${l.type === 'cardPay' ? 'Pay by' : 'Date'}"><input type="date" title="${dateTitle}" value="${l.date || ''}" ${li(l, 'date')}></td>
-      <td class="col-amount" data-label="${t.cash ? 'Spent so far ($)' : 'Charged so far ($)'}"><input type="number" min="0" step="0.01" placeholder="-" value="${l.actual === '' || l.actual == null ? '' : l.actual}" ${li(l, 'actual')}></td>
+      <td class="col-amount" data-label="${l.type === 'cardUse' ? 'Charged so far ($)' : 'Spent so far ($)'}"><input type="number" min="0" step="0.01" placeholder="-" value="${l.actual === '' || l.actual == null ? '' : l.actual}" ${li(l, 'actual')} ${hasSubs ? 'disabled title="Adds up from the items listed below"' : ''}></td>
       <td data-label="Left" class="pg-left" data-pg-left="${l.id}"></td>
       <td><button class="remove-btn" data-pg-rm-line="${l.id}" title="Remove" aria-label="Remove line">\u00D7</button></td>
-    </tr>`;
+    </tr>` + (hasSubs ? l.subs.map(x => `<tr class="pg-row pg-sub-row pg-t-cardUse">
+      <td class="pg-sub-mark" aria-hidden="true">\u21B3</td>
+      <td data-label="What it's for"><input type="text" placeholder="e.g. Electric bill" value="${escapeAttr(x.label)}" data-pg-sub="${x.id}" data-of="${l.id}" data-field="label"></td>
+      <td class="col-amount" data-label="Planned ($)"><input type="number" min="0" step="0.01" value="${x.amount}" data-pg-sub="${x.id}" data-of="${l.id}" data-field="amount"></td>
+      <td class="pg-sub-gap"></td><td class="pg-sub-gap"></td>
+      <td class="col-amount" data-label="Charged so far ($)"><input type="number" min="0" step="0.01" placeholder="-" value="${x.actual === '' || x.actual == null ? '' : x.actual}" data-pg-sub="${x.id}" data-of="${l.id}" data-field="actual"></td>
+      <td data-label="Left" class="pg-left" data-pg-left="${x.id}"></td>
+      <td><button class="remove-btn" data-pg-rm-sub="${x.id}" data-of="${l.id}" title="Remove" aria-label="Remove item">\u00D7</button></td>
+    </tr>`).join('') + `<tr class="pg-row pg-sub-row pg-sub-foot pg-t-cardUse"><td></td><td colspan="7"><button class="pg-sub-add" data-pg-add-sub="${l.id}">+ Add another item for ${escHtml((cardById(l.cardId) || {}).name || 'this card')}</button></td></tr>` : '');
   }).join('') || '<tr class="empty-row"><td colspan="8">Nothing planned yet. Use the buttons below to add escrow, card payments, card spending and bills.</td></tr>';
   pgNewLineId = '';
 
@@ -3979,6 +4113,7 @@ function renderPlanEditor(){
         <button class="btn ghost" data-pg-add="bill">+ Bill</button>
         <button class="btn ghost" data-pg-add="other">+ Savings / other</button>
       </div>
+      ${alchemyStrip(plan)}
       <div class="pg-subhead" id="pgWatchHead" hidden>3. What your cards would look like</div>
       <div class="pg-help" id="pgWatchHelp" hidden>Start with the balance you entered for each card, take off the payments in this plan, then add the card spending. Cards you haven't used in this plan aren't shown.</div>
       <div class="pg-side" id="pgWatch"></div>
@@ -3986,6 +4121,20 @@ function renderPlanEditor(){
   </div>`;
   setupCollapsibles(host);
   updatePlanDerived();
+}
+
+function alchemyStrip(plan){
+  if(!(state.alchemy || []).length){
+    return `<div class="pg-alch"><span>Recurring bills can fill in here by themselves. Add them once in <b>Settings, Alchemy</b>.</span><button class="btn ghost" data-pg-gosettings="1">Open Alchemy</button></div>`;
+  }
+  const due = alchemyDueList(plan), miss = alchemyMissing(plan);
+  const np = planNextPay(plan);
+  const span = np ? `${fmtDay(parseDateInput(plan.date))} and ${fmtDay(addDays(np.date, -1))}` : '';
+  const note = pgAlchNote ? `<div class="pg-alch-note">${escHtml(pgAlchNote)}</div>` : '';
+  const msg = miss.length
+    ? `<span><b>${miss.length}</b> recurring bill${miss.length === 1 ? '' : 's'} from Alchemy ${miss.length === 1 ? 'is' : 'are'} due ${span ? 'between ' + escHtml(span) : 'before your next paycheck'} and not in this plan yet.</span><button class="btn" data-pg-alch="1">Add ${miss.length === 1 ? 'it' : 'them'}</button>`
+    : `<span>${due.length ? 'All ' + due.length + ' recurring bill' + (due.length === 1 ? '' : 's') + ' due ' + (span ? escHtml(span) : 'before your next paycheck') + ' ' + (due.length === 1 ? 'is' : 'are') + ' already in this plan.' : 'No Alchemy bills fall due ' + (span ? escHtml(span) : 'before your next paycheck') + '.'}</span>`;
+  return `<div class="pg-alch">${msg}</div>${note}`;
 }
 
 /* updates only the computed parts, so typing never loses focus */
@@ -4040,6 +4189,14 @@ function updatePlanDerived(){
     cell.textContent = left >= 0 ? money(left) + ' left' : money(-left) + ' over';
     cell.className = 'pg-left ' + (left < -0.005 ? 'over' : 'under');
   });
+  plan.lines.forEach(l => (l.subs || []).forEach(x => {
+    const cell = document.querySelector(`[data-pg-left="${x.id}"]`);
+    if(!cell) return;
+    if(!hasActual(x)){ cell.textContent = ''; cell.className = 'pg-left'; return; }
+    const left = num(x.amount) - num(x.actual);
+    cell.textContent = left >= 0 ? money(left) + ' left' : money(-left) + ' over';
+    cell.className = 'pg-left ' + (left < -0.005 ? 'over' : 'under');
+  }));
   const watch = document.getElementById('pgWatch'), wh = document.getElementById('pgWatchHead'), whelp = document.getElementById('pgWatchHelp');
   if(watch){
     setHtmlIfChanged(watch, '<div class="pg-watch-grid">' + r.watch.map(w => {
@@ -4139,6 +4296,18 @@ function onPlansInput(e){
     inc[field] = t.type === 'number' ? (t.value === '' ? 0 : parseFloat(t.value)) : t.value;
     updatePlanDerived(); scheduleSave(); return;
   }
+  if(t.dataset.pgSub){
+    const l = plan.lines.find(x => x.id === t.dataset.of); if(!l) return;
+    const sub = (l.subs || []).find(x => x.id === t.dataset.pgSub); if(!sub) return;
+    if(t.type === 'number') sub[field] = t.value === '' ? '' : parseFloat(t.value);
+    else sub[field] = t.value;
+    syncLineFromSubs(l);
+    const amtEl = document.querySelector(`[data-pg-line="${l.id}"][data-field="amount"]`);
+    const actEl = document.querySelector(`[data-pg-line="${l.id}"][data-field="actual"]`);
+    if(amtEl) amtEl.value = l.amount;
+    if(actEl) actEl.value = l.actual;
+    updatePlanDerived(); scheduleSave(); return;
+  }
   if(t.dataset.pgLine){
     const l = plan.lines.find(x => x.id === t.dataset.pgLine); if(!l) return;
     if(t.type === 'number') l[field] = t.value === '' ? '' : parseFloat(t.value);
@@ -4146,6 +4315,7 @@ function onPlansInput(e){
     if(e.type === 'change'){
       if(field === 'type'){
         const tp = PLAN_TYPES[l.type] || PLAN_TYPES.other;
+        if(l.type !== 'cardUse'){ l.subs = []; delete l.auto; }
         if(tp.hasCard && !cardById(l.cardId)) l.cardId = (state.cc.cards[0] || {}).id || '';
         if(l.type === 'cardPay'){ const c = cardById(l.cardId); if(c){ if(l.amount === '') l.amount = r2(num(c.owed)); if(!l.date) l.date = formatDateInput(nextDueOnOrAfter(c, parseDateInput(plan.date) || startOfDay(new Date()))); } }
         if(l.type === 'escrow' && !l.label) l.label = 'Escrow savings';
@@ -4164,7 +4334,7 @@ function onPlansInput(e){
 function onPlansClick(e){
   const q = (sel) => e.target.closest(sel);
   let b;
-  if((b = q('[data-pg-select]'))){ state.budget.selectedId = b.dataset.pgSelect; renderChips(budgetReport()); renderPlanEditor(); scheduleSave(); return; }
+  if((b = q('[data-pg-select]'))){ pgAlchNote = ''; state.budget.selectedId = b.dataset.pgSelect; renderChips(budgetReport()); renderPlanEditor(); scheduleSave(); return; }
   if((b = q('[data-pg-update]'))){ pgEditCard = b.dataset.pgUpdate; renderGlance(); return; }
   if((b = q('[data-pg-done]'))){
     const card = cardById(b.dataset.pgDone); if(card) touchCard(card);
@@ -4172,8 +4342,33 @@ function onPlansClick(e){
     renderCardInputs(); renderCardOutputs(); updatePlanDerived(); scheduleSave(); return;
   }
   const plan = selectedPlan();
+  if((b = q('[data-pg-gosettings]'))){ const tb = document.querySelector('[data-tab="settings"]'); if(tb) tb.click(); return; }
+  if((b = q('[data-pg-alch]')) && plan){
+    const n = applyAlchemy(plan);
+    pgAlchNote = n ? `Added ${n} recurring bill${n === 1 ? '' : 's'} from Alchemy.` : '';
+    renderPlanEditor(); scheduleSave(); return;
+  }
   if((b = q('[data-pg-add]')) && plan){ pgNewLineId = newLine(plan, b.dataset.pgAdd).id; renderPlanEditor(); scheduleSave(); return; }
   if((b = q('[data-pg-add-inc]')) && plan){ plan.income.push({ id: newId(), label: 'Bonus', amount: 0 }); renderPlanEditor(); scheduleSave(); return; }
+  if((b = q('[data-pg-add-sub]')) && plan){
+    const l = plan.lines.find(x => x.id === b.dataset.pgAddSub);
+    if(l){
+      if(!Array.isArray(l.subs)) l.subs = [];
+      const first = !l.subs.length;
+      const sub = { id: newId(), label: '', amount: first ? (l.amount === '' ? 0 : num(l.amount)) : 0, actual: first ? (hasActual(l) ? l.actual : '') : '' };
+      l.subs.push(sub);
+      syncLineFromSubs(l);
+      pgNewLineId = '';
+      renderPlanEditor(); scheduleSave();
+      const el = document.querySelector(`[data-pg-sub="${sub.id}"][data-field="label"]`); if(el) el.focus();
+    }
+    return;
+  }
+  if((b = q('[data-pg-rm-sub]')) && plan){
+    const l = plan.lines.find(x => x.id === b.dataset.of);
+    if(l){ l.subs = (l.subs || []).filter(x => x.id !== b.dataset.pgRmSub); if(l.subs.length) syncLineFromSubs(l); renderPlanEditor(); scheduleSave(); }
+    return;
+  }
   if((b = q('[data-pg-rm-line]')) && plan){ plan.lines = plan.lines.filter(l => l.id !== b.dataset.pgRmLine); renderPlanEditor(); scheduleSave(); return; }
   if((b = q('[data-pg-rm-inc]')) && plan){ plan.income = plan.income.filter(i => i.id !== b.dataset.pgRmInc); renderPlanEditor(); scheduleSave(); return; }
   if((b = q('[data-pg-roll]')) && plan){
@@ -4224,14 +4419,14 @@ function dataSummary(st){
   return {
     items: items.length, annual,
     cards: (cc.cards || []).length, income: (cc.income || []).length, expenses: (cc.expenses || []).length,
-    plans: plans.length
+    plans: plans.length, bills: Array.isArray(st.alchemy) ? st.alchemy.length : 0
   };
 }
 function summaryLines(sum){
   return [
     `${sum.items} escrow item${sum.items === 1 ? '' : 's'} (${money(sum.annual)} a year)`,
     `${sum.cards} credit card${sum.cards === 1 ? '' : 's'}, ${sum.income} income source${sum.income === 1 ? '' : 's'}, ${sum.expenses} monthly expense${sum.expenses === 1 ? '' : 's'}`,
-    `${sum.plans} paycheck plan${sum.plans === 1 ? '' : 's'}`
+    `${sum.plans} paycheck plan${sum.plans === 1 ? '' : 's'}, ${sum.bills} recurring bill${sum.bills === 1 ? '' : 's'} in Alchemy`
   ];
 }
 
@@ -4346,6 +4541,7 @@ function parseBackupText(text){
 }
 
 function renderSettings(){
+  if(typeof renderAlchemy === 'function' && !document.activeElement.closest('#alBody')) renderAlchemy();
   const sum = dataSummary(state);
   document.getElementById('stNow').innerHTML = '<b>On this device now:</b><br>' + summaryLines(sum).map(escHtml).join('<br>');
   const where = LocalStore.backend === 'memory'
@@ -4396,6 +4592,68 @@ async function applyBackup(){
   }
 }
 
+/* ---------- Alchemy settings list ---------- */
+
+function alSourceValue(b){ return b.source === 'card' ? 'card:' + (b.cardId || '') : (b.source || 'checking'); }
+function renderAlchemy(){
+  const body = document.getElementById('alBody'); if(!body) return;
+  if(!Array.isArray(state.alchemy)) state.alchemy = [];
+  const cards = state.cc.cards;
+  body.innerHTML = state.alchemy.map(b => {
+    const sv = alSourceValue(b);
+    const opts = `<option value="checking" ${sv === 'checking' ? 'selected' : ''}>Checking</option>
+      <option value="savings" ${sv === 'savings' ? 'selected' : ''}>Savings</option>
+      <option value="escrow" ${sv === 'escrow' ? 'selected' : ''}>Escrow</option>` +
+      cards.map(c => `<option value="card:${c.id}" ${sv === 'card:' + c.id ? 'selected' : ''}>Card: ${escHtml(c.name || 'Card')}</option>`).join('');
+    const freq = Object.keys(ALCH_FREQ).map(k => `<option value="${k}" ${b.frequency === k ? 'selected' : ''}>${ALCH_FREQ[k]}</option>`).join('');
+    return `<tr>
+      <td data-label="Bill"><input type="text" placeholder="e.g. Electric bill" value="${escapeAttr(b.name)}" data-al="${b.id}" data-field="name"></td>
+      <td class="col-amount" data-label="Estimated ($)"><input type="number" min="0" step="0.01" value="${b.amount}" data-al="${b.id}" data-field="amount"></td>
+      <td data-label="How often"><select data-al="${b.id}" data-field="frequency">${freq}</select></td>
+      <td data-label="Due date"><input type="date" value="${b.dueDate || ''}" data-al="${b.id}" data-field="dueDate" title="Any date this bill is due. Monthly bills repeat on the same day of the month."></td>
+      <td data-label="Paid from"><select data-al="${b.id}" data-field="source">${opts}</select></td>
+      <td data-label="Next due" class="al-next" data-al-next="${b.id}"></td>
+      <td><button class="remove-btn" data-al-rm="${b.id}" title="Remove" aria-label="Remove bill">×</button></td>
+    </tr>`;
+  }).join('') || '<tr class="empty-row"><td colspan="7">No recurring bills yet. Add your first one below.</td></tr>';
+  updateAlchemyNext();
+}
+function updateAlchemyNext(){
+  const today = startOfDay(new Date());
+  state.alchemy.forEach(b => {
+    const cell = document.querySelector(`[data-al-next="${b.id}"]`); if(!cell) return;
+    const d = alchemyDates(b, today, addDays(today, 400))[0];
+    cell.textContent = d ? fmtDay(d) : '';
+  });
+  const h = document.getElementById('alHint');
+  if(h) h.textContent = state.alchemy.length ? state.alchemy.length + (state.alchemy.length === 1 ? ' bill' : ' bills') + ', fills each new paycheck plan' : 'fills each new paycheck plan';
+}
+function onAlchemyEvent(e){
+  const t = e.target;
+  if(e.type === 'click'){
+    const rm = t.closest('[data-al-rm]');
+    if(rm){ state.alchemy = state.alchemy.filter(b => b.id !== rm.dataset.alRm); renderAlchemy(); scheduleSave(); refreshPlanAlchemy(); return; }
+    if(t.closest('#alAdd')){
+      const d = startOfDay(new Date());
+      state.alchemy.push({ id: newId(), name: '', amount: '', frequency: 'monthly', dueDate: formatDateInput(d), source: 'checking', cardId: '' });
+      renderAlchemy(); scheduleSave();
+      const rows = document.querySelectorAll('#alBody input[data-field="name"]'); if(rows.length) rows[rows.length - 1].focus();
+    }
+    return;
+  }
+  if(!t.dataset || !t.dataset.al) return;
+  const b = state.alchemy.find(x => x.id === t.dataset.al); if(!b) return;
+  const f = t.dataset.field;
+  if(f === 'source'){
+    if(t.value.indexOf('card:') === 0){ b.source = 'card'; b.cardId = t.value.slice(5); }
+    else{ b.source = t.value; b.cardId = ''; }
+  }else if(t.type === 'number') b[f] = t.value === '' ? '' : parseFloat(t.value);
+  else b[f] = t.value;
+  updateAlchemyNext(); scheduleSave();
+  if(e.type === 'change') refreshPlanAlchemy();
+}
+function refreshPlanAlchemy(){ try{ if(typeof renderPlanEditor === 'function' && selectedPlan()) renderPlanEditor(); }catch(_){} }
+
 function initSettings(){
   document.getElementById('stDownloadJson').addEventListener('click', () => {
     downloadFile(backupName('json'), 'application/json', JSON.stringify(buildBackup(), null, 2));
@@ -4410,6 +4668,11 @@ function initSettings(){
     if(e.target.closest('#stApply')) applyBackup();
     if(e.target.closest('#stCancel')){ pendingBackup = null; document.getElementById('stPreview').innerHTML = ''; document.getElementById('stFile').value = ''; }
   });
+  const st = document.getElementById('tab-settings');
+  st.addEventListener('input', onAlchemyEvent);
+  st.addEventListener('change', onAlchemyEvent);
+  st.addEventListener('click', onAlchemyEvent);
+  renderAlchemy();
   renderSettings();
 }
 
