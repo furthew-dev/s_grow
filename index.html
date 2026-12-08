@@ -915,6 +915,83 @@
   .split-preview{ grid-column: 1 / -1; }
   .split-item .remove-btn{ margin-top: 18px; }
 }
+
+/* ---- paycheck plans tab ---- */
+.pg-bank{ display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 16px 6px; }
+.pg-bank label{ font-size: 13px; font-weight: 600; color: var(--ink); }
+.pg-bank input{ width: 140px; padding: 8px 10px; border: 1px solid var(--rule-strong); background: var(--input-bg); color: var(--ink); border-radius: 4px; font-family: var(--font-body); font-size: 14px; text-align: right; }
+.pg-bank-note{ font-size: 12.5px; color: var(--ink-soft); flex: 1 1 260px; }
+.pg-bank-note.bad{ color: var(--alert); font-weight: 600; }
+.pg-bank-note.ok{ color: var(--deposit); font-weight: 600; }
+
+.pg-card-grid{ display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; padding: 12px 16px 12px; }
+.pg-card{ border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; background: var(--panel); }
+.pg-card.need{ border-color: var(--gold); background: var(--warn-bg); }
+.pg-card.late{ border-color: var(--alert); }
+.pg-card-top{ display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.pg-card-top h3{ margin: 0; font-size: 15px; }
+.pg-line{ display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 3px 0; color: var(--ink-soft); }
+.pg-line b{ color: var(--ink); font-weight: 600; text-align: right; }
+.pg-line.due b{ color: var(--accent); }
+.pg-line.late b{ color: var(--alert); }
+.pg-update-note{ font-size: 12.5px; color: var(--warn-ink); margin: 8px 0 0; line-height: 1.4; }
+.pg-card .btn{ margin-top: 10px; padding: 6px 12px; font-size: 13px; }
+.pg-edit-grid{ display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px; }
+.pg-edit-grid label{ display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; font-weight: 600; color: var(--ink-soft); }
+.pg-edit-grid input{ padding: 7px 9px; border: 1px solid var(--rule-strong); background: var(--input-bg); color: var(--ink); border-radius: 4px; font-family: var(--font-body); font-size: 14px; text-align: right; }
+
+.pg-chips{ display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 16px 6px; }
+.pg-chip{ border: 1px solid var(--rule-strong); background: var(--panel); color: var(--ink); border-radius: 18px; padding: 7px 14px; font-family: var(--font-body); font-size: 13px; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; line-height: 1.25; }
+.pg-chip small{ color: var(--ink-soft); font-size: 11.5px; }
+.pg-chip:hover{ background: var(--hover); }
+.pg-chip.active{ background: var(--accent-fill); color: var(--on-fill); border-color: var(--accent-fill); }
+.pg-chip.active small{ color: var(--on-fill); opacity: .85; }
+.pg-chip.done{ opacity: .6; }
+.pg-chip.warn{ border-color: var(--alert); }
+.pg-empty{ padding: 6px 2px; font-size: 13px; color: var(--ink-soft); }
+.pg-new{ display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 8px 16px 16px; }
+.pg-new-date{ display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-soft); }
+.pg-new-date input{ padding: 7px 9px; border: 1px solid var(--rule-strong); background: var(--input-bg); color: var(--ink); border-radius: 4px; font-family: var(--font-body); font-size: 13.5px; }
+
+.pg-edit-head{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 16px 4px; }
+.pg-edit-head h3{ margin: 0; font-size: 18px; }
+.pg-edit-head .row{ display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.pg-edit-head label.chk{ display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-soft); }
+.pg-edit-head input[type=date]{ padding: 6px 8px; border: 1px solid var(--rule-strong); background: var(--input-bg); color: var(--ink); border-radius: 4px; font-family: var(--font-body); font-size: 13.5px; }
+.pg-subhead{ font-size: 13px; font-weight: 700; color: var(--ink); padding: 14px 16px 4px; letter-spacing: .02em; }
+.pg-help{ font-size: 12.5px; color: var(--ink-soft); padding: 0 16px 8px; line-height: 1.45; }
+.pg-actions{ display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px 16px; }
+.pg-actions .btn{ padding: 7px 12px; font-size: 13px; }
+.pg-carry{ display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 4px 16px 12px; font-size: 13px; color: var(--ink-soft); }
+.pg-carry input{ width: 110px; padding: 7px 9px; border: 1px solid var(--rule-strong); background: var(--input-bg); color: var(--ink); border-radius: 4px; font-family: var(--font-body); font-size: 14px; text-align: right; }
+.pg-left{ font-size: 12.5px; text-align: right; color: var(--ink-soft); white-space: nowrap; }
+.pg-left.over{ color: var(--alert); font-weight: 600; }
+.pg-left.under{ color: var(--deposit); font-weight: 600; }
+.pg-warn-list{ list-style: none; margin: 0; padding: 0; }
+.pg-warn-list li{ margin: 0 0 8px; padding: 9px 12px; border-radius: 5px; font-size: 13.5px; line-height: 1.45; }
+.pg-warn-list li.bad{ background: var(--alert-bg); color: var(--alert); }
+.pg-warn-list li.warn{ background: var(--warn-bg); color: var(--warn-ink); }
+.pg-warn-list li.info{ background: var(--panel-alt); color: var(--ink-soft); }
+.pg-ok{ padding: 9px 12px; border-radius: 5px; background: var(--ok-bg); color: var(--deposit); font-size: 13.5px; font-weight: 600; }
+.pg-two{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 20px; align-items: start; }
+@media (max-width: 960px){ .pg-two{ grid-template-columns: 1fr; } }
+.pg-side{ padding: 0 16px 16px; }
+.pg-watch-row{ display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 5px 0; border-bottom: 1px solid var(--rule); color: var(--ink-soft); }
+.pg-watch-row b{ color: var(--ink); }
+.pg-watch-row.bad b{ color: var(--alert); }
+.pg-watch-row.warn b{ color: var(--warn-ink); }
+.pg-strip{ display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 16px; }
+.pg-stat{ flex: 1 1 150px; border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px; background: var(--panel-alt); min-width: 0; }
+.pg-stat .k{ font-size: 11.5px; font-weight: 600; color: var(--ink-soft); text-transform: uppercase; letter-spacing: .04em; }
+.pg-stat .v{ font-size: 20px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+.pg-stat .s{ font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+.pg-stat.hl .v{ color: var(--accent); }
+.pg-stat.ok .v{ color: var(--deposit); }
+.pg-stat.bad .v{ color: var(--alert); }
+.pg-stat.bad{ border-color: var(--alert); }
+.pg-left{ font-size: 12.5px; }
+@media (max-width: 860px){ .stack-table td.pg-left{ text-align: left; } }
+
 </style>
 </head>
 <body>
@@ -943,6 +1020,7 @@
   <div class="tabbar" id="tabbar" role="tablist">
     <button class="tab-btn active" role="tab" data-tab="escrow" aria-selected="true">Escrow Planner</button>
     <button class="tab-btn" role="tab" data-tab="cards" aria-selected="false">Credit Cards</button>
+    <button class="tab-btn" role="tab" data-tab="plans" aria-selected="false">Paycheck Plans</button>
   </div>
 </div>
 
@@ -1344,6 +1422,49 @@
       </ul>
     </div>
   </div>
+
+</div>
+</div>
+
+<div class="tab-pane" id="tab-plans" hidden>
+<div class="wrap">
+
+  <div class="save-status">&nbsp;</div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>Where things stand</h2>
+      <span class="hint" id="pgToday"></span>
+    </div>
+    <div class="panel">
+      <div class="pg-bank">
+        <label for="pgBank">Checking balance today ($)</label>
+        <input type="number" id="pgBank" step="0.01" placeholder="0.00">
+        <div class="pg-bank-note" id="pgBankNote"></div>
+      </div>
+      <div id="pgCards"></div>
+      <div class="section-note" style="padding-top:4px;">Card numbers come from the Credit Cards tab. After a statement closes, press <b>Update</b> and enter the new balances from your card app so everything below stays accurate.</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>Paycheck plans</h2>
+      <span class="hint">one plan per paycheck</span>
+    </div>
+    <div class="panel">
+      <div class="pg-chips" id="pgChips"></div>
+      <div class="pg-new">
+        <label class="pg-new-date">New plan for the paycheck on
+          <input type="date" id="pgNewDate">
+        </label>
+        <button class="btn ghost" id="pgNewBlank">+ Start a new plan</button>
+        <button class="btn ghost" id="pgNewCopy">+ Copy the selected plan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pgEditor"></div>
 
 </div>
 </div>
@@ -2237,7 +2358,7 @@ function escHtml(s){
 }
 function ccAll(){
   const cc = state.cc;
-  return cc ? [...(cc.cards||[]), ...(cc.income||[]), ...(cc.expenses||[]), ...(cc.expenses||[]).flatMap(x => x.splits || [])] : [];
+  return cc ? [...(cc.cards||[]), ...(cc.income||[]), ...(cc.expenses||[]), ...(cc.expenses||[]).flatMap(x => x.splits || []), ...((state.budget && state.budget.plans) || []).flatMap(p => [p, ...(p.income || []), ...(p.lines || [])])] : [];
 }
 function r2(n){ return Math.round(n * 100) / 100; }
 const WEEKDAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -2339,7 +2460,7 @@ function ensureCards(){
     delete c.cycleCharges;
   });
   cc.income.forEach(i => { if(!i.nextDate) i.nextDate = nextPayAnchor(); });
-  if(state.activeTab !== 'cards') state.activeTab = 'escrow';
+  if(state.activeTab !== 'cards' && state.activeTab !== 'plans') state.activeTab = 'escrow';
 }
 
 /* ---------- date helpers ---------- */
@@ -2646,6 +2767,7 @@ function computeCards(){
   });
 
   // warnings
+  cc.cards.forEach(c => { if(needsUpdate(c)) warnings.push({ level: 'warn', text: `Update required: ${c.name || 'Card'}'s statement has closed since you last updated it. Enter the new statement balance, amount still owed and current balance (Credit Cards tab or Paycheck Plans tab) so this forecast is accurate.` }); });
   if(!incomeDays.length) warnings.unshift({ level: 'bad', text: 'Add an income with a next pay date so paychecks show up on the timeline.' });
   if(bankUnknown) warnings.push({ level: 'warn', text: 'Enter your checking balance so the cash forecast starts from a real number. It is counted as $0 for now.' });
   if(firstOverdraft) warnings.unshift({ level: 'bad', text: `Checking would go below $0 on ${fmtDay(firstOverdraft)} (lowest ${money(lowest)} on ${fmtDay(lowestDate)}). That risks overdraft fees and missed bills. Move bills to a later paycheck, trim spending, or add income.` });
@@ -3055,6 +3177,7 @@ function onCCInput(e){
   if(t.type === 'checkbox') item[field] = t.checked;
   else if(t.type === 'number') item[field] = t.value === '' ? '' : parseFloat(t.value);
   else item[field] = t.value;
+  if(list === 'cards' && (field === 'stmtBalance' || field === 'owed' || field === 'currentBalance')) touchCard(item);
   markCCEdited();
   updateCCHints();
   renderCardOutputs();
@@ -3121,9 +3244,10 @@ function addCCItem(list){
 /* ---------- tabs ---------- */
 
 function setTab(name, persist){
-  state.activeTab = name === 'cards' ? 'cards' : 'escrow';
+  state.activeTab = (name === 'cards' || name === 'plans') ? name : 'escrow';
   document.getElementById('tab-escrow').hidden = state.activeTab !== 'escrow';
   document.getElementById('tab-cards').hidden = state.activeTab !== 'cards';
+  document.getElementById('tab-plans').hidden = state.activeTab !== 'plans';
   document.querySelectorAll('.tab-btn').forEach(b => {
     const on = b.dataset.tab === state.activeTab;
     b.classList.toggle('active', on);
@@ -3131,6 +3255,7 @@ function setTab(name, persist){
   });
   if(state.activeTab === 'escrow' && lastComputation) renderChart(lastComputation);
   if(state.activeTab === 'cards') renderCardOutputs();
+  if(state.activeTab === 'plans') renderPlans();
   if(persist) scheduleSave();
 }
 
@@ -3149,6 +3274,536 @@ function initCards(){
   setTab(state.activeTab, false);
 }
 
+
+
+/* ============================= PAYCHECK PLANS TAB ============================= */
+
+const PLAN_TYPES = {
+  escrow:  { label: 'Escrow',            cash: true,  hasCard: false },
+  cardPay: { label: 'Card payment',      cash: true,  hasCard: true  },
+  cardUse: { label: 'Card spending',     cash: false, hasCard: true  },
+  bill:    { label: 'Bill',              cash: true,  hasCard: false },
+  other:   { label: 'Savings / other',   cash: true,  hasCard: false }
+};
+function setHtmlIfChanged(el, html){
+  if(el && el.__html !== html){ el.innerHTML = html; el.__html = html; }
+}
+let pgEditCard = null;
+let pgDateTouched = false;
+
+/* ---------- card helpers shared with the Credit Cards tab ---------- */
+
+function lastStatementDate(card, today){
+  let d = dayInMonth(today.getFullYear(), today.getMonth(), card.statementDay);
+  if(d > today) d = dayInMonth(today.getFullYear(), today.getMonth() - 1, card.statementDay);
+  return d;
+}
+function needsUpdate(card){
+  const today = startOfDay(new Date());
+  const last = lastStatementDate(card, today);
+  const up = parseDateInput(card.updatedOn);
+  return !up || up < last;
+}
+function touchCard(card){ card.updatedOn = formatDateInput(startOfDay(new Date())); }
+function nextDueOnOrAfter(card, date){
+  let d = dayInMonth(date.getFullYear(), date.getMonth(), card.dueDay);
+  if(d < date) d = dayInMonth(date.getFullYear(), date.getMonth() + 1, card.dueDay);
+  return d;
+}
+function cardById(id){ return state.cc.cards.find(c => c.id === id) || null; }
+
+/* ---------- data ---------- */
+
+function ensureBudget(){
+  if(!state.budget || typeof state.budget !== 'object') state.budget = { plans: [], selectedId: '' };
+  const b = state.budget;
+  if(!Array.isArray(b.plans)) b.plans = [];
+  b.plans.forEach(p => {
+    if(!Array.isArray(p.income)) p.income = [];
+    if(!Array.isArray(p.lines)) p.lines = [];
+    if(typeof p.carry !== 'number') p.carry = num(p.carry);
+  });
+  state.cc.cards.forEach(c => { if(!c.updatedOn) touchCard(c); });
+  if(!b.plans.some(p => p.id === b.selectedId)){
+    const sorted = sortedPlans();
+    const up = sorted.find(p => !p.done) || sorted[sorted.length - 1];
+    b.selectedId = up ? up.id : '';
+  }
+}
+function sortedPlans(){ return state.budget.plans.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))); }
+function selectedPlan(){ return state.budget.plans.find(p => p.id === state.budget.selectedId) || null; }
+
+function incomeLinesFor(date){
+  const lines = [];
+  state.cc.income.forEach(inc => {
+    if(incomeDates(inc, date, date).length) lines.push({ id: newId(), label: inc.name || 'Paycheck', amount: num(inc.amount) });
+  });
+  if(!lines.length){
+    const reg = regularIncome();
+    lines.push({ id: newId(), label: 'Paycheck', amount: reg ? num(reg.amount) : 0 });
+  }
+  return lines;
+}
+function suggestNextPlanDate(){
+  const today = startOfDay(new Date());
+  const plans = sortedPlans();
+  const reg = regularIncome();
+  let from = today;
+  if(plans.length){
+    const last = parseDateInput(plans[plans.length - 1].date);
+    if(last) from = addDays(last, 1);
+  }
+  if(reg){
+    const d = incomeDates(reg, from, addDays(from, 70))[0];
+    if(d) return d;
+  }
+  return from;
+}
+function planNextPay(plan){
+  const d = parseDateInput(plan.date);
+  if(!d) return null;
+  const later = sortedPlans().map(p => parseDateInput(p.date)).filter(x => x && x > d)[0];
+  if(later) return { date: later, planned: true };
+  const reg = regularIncome();
+  if(reg){
+    const e = incomeDates(reg, addDays(d, 1), addDays(d, 70))[0];
+    if(e) return { date: e, planned: false };
+  }
+  return { date: addDays(d, 14), planned: false };
+}
+
+function createPlan(dateStr, copyFrom){
+  const d = parseDateInput(dateStr);
+  if(!d) return null;
+  const plan = { id: newId(), date: formatDateInput(d), done: false, carry: 0, income: incomeLinesFor(d), lines: [] };
+  if(copyFrom){
+    const from = parseDateInput(copyFrom.date);
+    const shift = from ? daysBetween(from, d) : 0;
+    copyFrom.lines.forEach(l => {
+      const nl = { id: newId(), type: l.type, label: l.label, cardId: l.cardId || '', amount: l.amount, date: '', actual: '' };
+      const card = cardById(l.cardId);
+      if(l.type === 'cardPay' && card) nl.date = formatDateInput(nextDueOnOrAfter(card, d));
+      else if(l.date){ const ld = parseDateInput(l.date); if(ld) nl.date = formatDateInput(addDays(ld, shift)); }
+      plan.lines.push(nl);
+    });
+  }
+  state.budget.plans.push(plan);
+  state.budget.selectedId = plan.id;
+  return plan;
+}
+
+function newLine(plan, type){
+  const d = parseDateInput(plan.date) || startOfDay(new Date());
+  const line = { id: newId(), type, label: '', cardId: '', amount: '', date: '', actual: '' };
+  const cards = state.cc.cards;
+  if(type === 'escrow'){
+    line.label = 'Escrow savings';
+    const calc = lastComputation || compute();
+    line.amount = r2(calc.adjustedDepositPerPay || 0);
+  }else if(type === 'cardPay' || type === 'cardUse'){
+    // suggest a card that has no line of this type yet
+    const used = new Set(plan.lines.filter(l => l.type === type).map(l => l.cardId));
+    const card = (type === 'cardPay' ? cards.find(c => !used.has(c.id) && num(c.owed) > 0.005) : null) || cards.find(c => !used.has(c.id)) || cards[0];
+    if(card){
+      line.cardId = card.id;
+      if(type === 'cardPay'){
+        line.amount = r2(num(card.owed));
+        line.date = formatDateInput(nextDueOnOrAfter(card, d));
+      }
+    }
+  }
+  plan.lines.push(line);
+  return line;
+}
+
+/* ---------- calculations ---------- */
+
+function lineActualOrPlanned(l){
+  return (l.actual !== '' && l.actual != null) ? num(l.actual) : num(l.amount);
+}
+function planTotals(plan){
+  const income = plan.income.reduce((t, i) => t + num(i.amount), 0);
+  const carry = num(plan.carry);
+  let planned = 0, plannedCards = 0, spent = 0, projected = 0, anyActual = false;
+  plan.lines.forEach(l => {
+    const t = PLAN_TYPES[l.type] || PLAN_TYPES.other;
+    const has = l.actual !== '' && l.actual != null;
+    if(has) anyActual = true;
+    if(t.cash){ planned += num(l.amount); if(has) spent += num(l.actual); projected += lineActualOrPlanned(l); }
+    else plannedCards += num(l.amount);
+  });
+  return { income, carry, available: income + carry, planned, plannedCards, spent, projected, anyActual,
+           toAllocate: income + carry - planned, leftover: income + carry - projected };
+}
+
+function budgetReport(){
+  const today = startOfDay(new Date());
+  const cc = state.cc, hiP = Math.max(num(cc.settings.loPct), num(cc.settings.hiPct));
+  const running = {};
+  cc.cards.forEach(c => { running[c.id] = Math.max(num(c.currentBalance), num(c.owed)); });
+  const report = {};
+  sortedPlans().forEach(plan => {
+    const warns = [], watch = [];
+    const t = planTotals(plan);
+    const date = parseDateInput(plan.date);
+    const np = planNextPay(plan);
+    if(!date){ report[plan.id] = { warns: [{ level: 'warn', text: 'Pick the paycheck date for this plan.' }], watch, t }; return; }
+
+    if(t.toAllocate < -0.005) warns.push({ level: 'bad', text: `This plan spends ${money(-t.toAllocate)} more than the paycheck brings in. Trim something or move it to the next paycheck.` });
+
+    // cards due before the next paycheck
+    if(np && !plan.done){
+      cc.cards.forEach(card => {
+        const name = card.name || 'Card';
+        let d = nextDueOnOrAfter(card, date);
+        let first = true;
+        while(d < np.date){
+          const pays = plan.lines.filter(l => l.type === 'cardPay' && l.cardId === card.id && (!l.date || parseDateInput(l.date) <= d));
+          const paid = pays.reduce((s, l) => s + num(l.amount), 0);
+          const owed = num(card.owed);
+          const knownDue = first && d >= today;   // the "still owed" number belongs to the first due date still ahead
+          if(knownDue && owed > 0.005){
+            if(paid < 0.005) warns.push({ level: 'bad', text: `${name} has ${money(owed)} due ${fmtDay(d)}, before your next paycheck (${fmtDay(np.date)}). Add a card payment to this plan so it isn't late.` });
+            else if(paid < owed - 0.5) warns.push({ level: 'warn', text: `${name}: you planned ${money(paid)}, but ${money(owed)} is still owed and due ${fmtDay(d)} (before your next paycheck). Paying less than the full statement balance means interest.` });
+          }else if(!knownDue && paid < 0.005){
+            warns.push({ level: 'warn', text: `${name} is due ${fmtDay(d)}, before your next paycheck (${fmtDay(np.date)}). Add a payment to this plan once you know the amount.` });
+          }
+          first = false;
+          d = nextDueOnOrAfter(card, addDays(d, 1));
+          if(daysBetween(date, d) > 90) break;
+        }
+      });
+    }
+    if(np && !np.planned && !plan.done) warns.push({ level: 'info', text: `No plan exists yet for the paycheck after this one, so I'm assuming ${fmtDay(np.date)}.` });
+
+    // running card balances across the plans that aren't finished yet
+    if(!plan.done){
+      const touched = new Set();
+      plan.lines.forEach(l => {
+        if(!l.cardId || !(l.cardId in running)) return;
+        if(l.type === 'cardUse'){ running[l.cardId] += num(l.amount); touched.add(l.cardId); }
+        else if(l.type === 'cardPay'){ running[l.cardId] = Math.max(0, running[l.cardId] - lineActualOrPlanned(l)); touched.add(l.cardId); }
+      });
+      touched.forEach(id => {
+        const card = cardById(id); if(!card) return;
+        const L = num(card.limit), bal = running[id];
+        const pct = L > 0 ? bal / L * 100 : null;
+        let level = '';
+        if(L > 0 && bal > L + 0.005){ level = 'bad'; warns.push({ level: 'bad', text: `${card.name}: after this plan the balance would be ${money(bal)}, over its ${money(L)} limit. Cut the card spending or add a payment.` }); }
+        else if(L > 0 && bal > L * hiP / 100 + 0.5){ level = 'warn'; warns.push({ level: 'warn', text: `${card.name}: after this plan the balance would be ${money(bal)} (${pctText(pct)} of its limit). If a statement closes then, it reports above your ${pctText(hiP)} target. Paying it down before the statement date keeps it lower.` }); }
+        watch.push({ name: card.name, bal, pct, level });
+      });
+    }
+    if(t.plannedCards > 0.005 && !plan.done) warns.push({ level: 'info', text: `${money(t.plannedCards)} planned on cards isn't paid from this paycheck. Keep that money in the next paycheck's card payment so it can be repaid on time.` });
+
+    report[plan.id] = { warns, watch, t };
+  });
+  return report;
+}
+
+/* ---------- render: where things stand ---------- */
+
+function renderGlance(){
+  const cc = state.cc, today = startOfDay(new Date());
+  document.getElementById('pgToday').textContent = 'as of ' + formatDateDisplay(today);
+  const bankEl = document.getElementById('pgBank');
+  if(document.activeElement !== bankEl) bankEl.value = (cc.settings.bankBalance === '' || cc.settings.bankBalance == null) ? '' : cc.settings.bankBalance;
+
+  let dueSoon = 0, dueSoonNames = [];
+  const html = cc.cards.map(card => {
+    const last = lastStatementDate(card, today);
+    const due = dueAfter(last, card.dueDay);
+    const nextStmt = nextStatementOnOrAfter(card.statementDay, today);
+    const owed = num(card.owed), bal = num(card.currentBalance), L = num(card.limit);
+    const upd = needsUpdate(card);
+    const late = owed > 0.005 && due < today;
+    if(owed > 0.005 && daysBetween(today, due) <= 14){ dueSoon += owed; dueSoonNames.push(card.name); }
+    const dueLine = owed > 0.005
+      ? `<div class="pg-line due ${late ? 'late' : ''}"><span>${late ? 'Past due' : 'Due'}</span><b>${money(owed)} by ${fmtDay(due)}</b></div>`
+      : `<div class="pg-line"><span>Due</span><b>Nothing owed right now</b></div>`;
+    const editing = pgEditCard === card.id;
+    return `<div class="pg-card ${upd ? 'need' : ''} ${late ? 'late' : ''}">
+      <div class="pg-card-top"><h3>${escHtml(card.name || 'Card')}</h3>${upd ? '<span class="pill near">Update required</span>' : ''}</div>
+      ${dueLine}
+      <div class="pg-line"><span>Next statement closes</span><b>${fmtDay(nextStmt)}</b></div>
+      <div class="pg-line"><span>Balance now</span><b>${money(bal)}${L > 0 ? ' (' + pctText(bal / L * 100) + ')' : ''}</b></div>
+      ${upd ? `<p class="pg-update-note">The ${fmtDay(last)} statement has closed since you last updated this card. Enter the new numbers from your card app.</p>` : ''}
+      ${editing ? `<div class="pg-edit-grid" data-keep>
+          <label>Last statement balance<input type="number" min="0" step="0.01" value="${card.stmtBalance}" data-pg-card="${card.id}" data-field="stmtBalance"></label>
+          <label>Still owed from it<input type="number" min="0" step="0.01" value="${card.owed}" data-pg-card="${card.id}" data-field="owed"></label>
+          <label>Current balance<input type="number" min="0" step="0.01" value="${card.currentBalance}" data-pg-card="${card.id}" data-field="currentBalance"></label>
+        </div>
+        <button class="btn" data-pg-done="${card.id}">Done</button>`
+        : `<button class="btn ghost" data-pg-update="${card.id}">${upd ? 'Update now' : 'Update'}</button>`}
+    </div>`;
+  }).join('');
+  setHtmlIfChanged(document.getElementById('pgCards'), cc.cards.length ? `<div class="pg-card-grid">${html}</div>` : '<div class="pg-empty" style="padding:14px 16px;">Add your cards on the Credit Cards tab first.</div>');
+
+  const note = document.getElementById('pgBankNote');
+  const bank = num(cc.settings.bankBalance);
+  const known = !(cc.settings.bankBalance === '' || cc.settings.bankBalance == null);
+  if(!known){ note.className = 'pg-bank-note'; note.textContent = 'Enter what is in checking right now.'; }
+  else if(dueSoon > 0.005){
+    const gap = dueSoon - bank;
+    note.className = 'pg-bank-note ' + (gap > 0.005 ? 'bad' : 'ok');
+    note.textContent = gap > 0.005
+      ? `Card payments due in the next 14 days total ${money(dueSoon)}, which is ${money(gap)} more than is in checking.`
+      : `Checking covers the ${money(dueSoon)} due on cards in the next 14 days, with ${money(bank - dueSoon)} left over.`;
+  }else{ note.className = 'pg-bank-note'; note.textContent = 'No card payments are due in the next 14 days.'; }
+}
+
+/* ---------- render: plan chips + editor ---------- */
+
+function renderChips(report){
+  const el = document.getElementById('pgChips');
+  const plans = sortedPlans();
+  if(!plans.length){ setHtmlIfChanged(el, '<div class="pg-empty">No plans yet. Pick your next pay date below and start your first plan.</div>'); return; }
+  setHtmlIfChanged(el, plans.map(p => {
+    const d = parseDateInput(p.date);
+    const r = report[p.id];
+    const bad = r && r.warns.some(w => w.level === 'bad');
+    const t = planTotals(p);
+    return `<button class="pg-chip ${p.id === state.budget.selectedId ? 'active' : ''} ${p.done ? 'done' : ''} ${bad && !p.done ? 'warn' : ''}" data-pg-select="${p.id}">
+      <span>${d ? fmtDay(d) : 'No date'}${p.done ? ' ✓' : ''}</span><small>${money(t.income)} paycheck</small></button>`;
+  }).join(''));
+}
+
+function renderPlanEditor(){
+  const host = document.getElementById('pgEditor');
+  const plan = selectedPlan();
+  if(!plan){ host.innerHTML = ''; return; }
+  const cc = state.cc;
+  const d = parseDateInput(plan.date);
+  const cardOpts = (sel) => cc.cards.map(c => `<option value="${c.id}" ${sel === c.id ? 'selected' : ''}>${escHtml(c.name || 'Card')}</option>`).join('');
+  const typeOpts = (sel) => Object.keys(PLAN_TYPES).map(k => `<option value="${k}" ${sel === k ? 'selected' : ''}>${PLAN_TYPES[k].label}</option>`).join('');
+  const li = (l, f) => `data-pg-line="${l.id}" data-field="${f}"`;
+
+  const incomeRows = plan.income.map(i => `
+    <tr>
+      <td data-label="Income"><input type="text" value="${escapeAttr(i.label)}" data-pg-inc="${i.id}" data-field="label"></td>
+      <td class="col-amount" data-label="Amount ($)"><input type="number" min="0" step="0.01" value="${i.amount}" data-pg-inc="${i.id}" data-field="amount"></td>
+      <td><button class="remove-btn" data-pg-rm-inc="${i.id}" title="Remove" aria-label="Remove income line">×</button></td>
+    </tr>`).join('') || '<tr class="empty-row"><td colspan="3">No income yet. Add the paycheck below.</td></tr>';
+
+  const lineRows = plan.lines.map(l => {
+    const t = PLAN_TYPES[l.type] || PLAN_TYPES.other;
+    const what = t.hasCard
+      ? `<select ${li(l, 'cardId')}>${cardOpts(l.cardId)}</select>`
+      : `<input type="text" placeholder="${l.type === 'other' ? 'e.g. Savings, gas, fun money' : 'e.g. Rent'}" value="${escapeAttr(l.label)}" ${li(l, 'label')}>`;
+    const dateTitle = l.type === 'cardPay' ? 'Pay by (the due date)' : 'Date (optional)';
+    return `<tr>
+      <td data-label="Type"><select ${li(l, 'type')}>${typeOpts(l.type)}</select></td>
+      <td data-label="What">${what}</td>
+      <td class="col-amount" data-label="Planned ($)"><input type="number" min="0" step="0.01" value="${l.amount}" ${li(l, 'amount')}></td>
+      <td data-label="${l.type === 'cardPay' ? 'Pay by' : 'Date'}"><input type="date" title="${dateTitle}" value="${l.date || ''}" ${li(l, 'date')}></td>
+      <td class="col-amount" data-label="${t.cash ? 'Spent so far ($)' : 'Charged so far ($)'}"><input type="number" min="0" step="0.01" placeholder="-" value="${l.actual === '' || l.actual == null ? '' : l.actual}" ${li(l, 'actual')}></td>
+      <td data-label="Left" class="pg-left" data-pg-left="${l.id}"></td>
+      <td><button class="remove-btn" data-pg-rm-line="${l.id}" title="Remove" aria-label="Remove line">×</button></td>
+    </tr>`;
+  }).join('') || '<tr class="empty-row"><td colspan="7">Nothing planned yet. Use the buttons below to add escrow, card payments, card spending and bills.</td></tr>';
+
+  const prev = sortedPlans().filter(p => p.date < plan.date).pop();
+  host.innerHTML = `
+  <div class="section">
+    <div class="section-head">
+      <h2>Plan for ${d ? fmtDay(d) : 'this paycheck'}</h2>
+      <span class="hint">saved automatically</span>
+    </div>
+    <div class="panel">
+      <div class="pg-edit-head">
+        <div class="row">
+          <label class="chk">Paycheck date <input type="date" value="${plan.date}" data-pg-plan="date"></label>
+          <label class="chk"><input type="checkbox" ${plan.done ? 'checked' : ''} data-pg-plan="done"> This paycheck is finished</label>
+        </div>
+        <button class="btn ghost" data-pg-delete="${plan.id}">Delete this plan</button>
+      </div>
+
+      <div class="pg-strip" id="pgSummary"></div>
+      <div id="pgWarn" style="padding:0 16px 6px;"></div>
+
+      <div class="pg-subhead">1. Money coming in</div>
+      <div class="table-scroll-x"><table class="items-table stack-table" style="min-width:420px;">
+        <thead><tr><th style="width:60%">Income</th><th style="width:30%">Amount ($)</th><th style="width:10%"></th></tr></thead>
+        <tbody>${incomeRows}</tbody></table></div>
+      <div class="pg-actions"><button class="btn ghost" data-pg-add-inc="1">+ Add income (bonus, other)</button></div>
+      <div class="pg-carry">
+        <label for="pgCarry">Left over from the last paycheck ($)</label>
+        <input type="number" step="0.01" id="pgCarry" value="${plan.carry || ''}" placeholder="0.00" data-pg-plan="carry">
+        ${prev ? `<button class="btn ghost" data-pg-roll="${prev.id}" style="padding:6px 10px;font-size:12.5px;">Use ${escHtml(fmtDay(parseDateInput(prev.date)))} plan's leftover</button>` : ''}
+      </div>
+
+      <div class="pg-subhead">2. Where it goes</div>
+      <div class="pg-help">Add each item and the amount you plan to set aside. Later, type what you really spent in <b>Spent so far</b> to see if you stayed on plan. <b>Card spending</b> is money you plan to charge to a card, so it isn't taken from this paycheck. It will need a card payment in a later paycheck.</div>
+      <div class="table-scroll-x"><table class="items-table stack-table" style="min-width:820px;">
+        <thead><tr>
+          <th style="width:15%">Type</th><th style="width:22%">What</th><th style="width:13%">Planned ($)</th>
+          <th style="width:16%">Date / pay by</th><th style="width:14%">Spent so far ($)</th><th style="width:12%">Left</th><th style="width:5%"></th>
+        </tr></thead>
+        <tbody>${lineRows}</tbody></table></div>
+      <div class="pg-actions">
+        <button class="btn ghost" data-pg-add="escrow">+ Escrow</button>
+        <button class="btn ghost" data-pg-add="cardPay">+ Card payment</button>
+        <button class="btn ghost" data-pg-add="cardUse">+ Card spending</button>
+        <button class="btn ghost" data-pg-add="bill">+ Bill</button>
+        <button class="btn ghost" data-pg-add="other">+ Savings / other</button>
+      </div>
+      <div class="pg-subhead" id="pgWatchHead" hidden>Card balances if you follow this plan</div>
+      <div class="pg-side" id="pgWatch"></div>
+    </div>
+  </div>`;
+  updatePlanDerived();
+}
+
+/* updates only the computed parts, so typing never loses focus */
+function updatePlanDerived(){
+  const report = budgetReport();
+  renderChips(report);
+  const plan = selectedPlan();
+  if(!plan) return;
+  const r = report[plan.id]; if(!r) return;
+  const t = r.t;
+
+  const sum = document.getElementById('pgSummary');
+  if(sum){
+    const box = (label, val, cls, sub) => `<div class="pg-stat ${cls || ''}"><div class="k">${label}</div><div class="v">${val}</div>${sub ? '<div class="s">' + sub + '</div>' : ''}</div>`;
+    setHtmlIfChanged(sum,
+      box('Money in', money(t.available), '', t.carry ? 'includes ' + money(t.carry) + ' left over' : '') +
+      box('Planned to set aside', money(t.planned), '', t.plannedCards > 0 ? '+ ' + money(t.plannedCards) + ' on cards' : '') +
+      box('Still to assign', money(t.toAllocate), t.toAllocate < -0.005 ? 'bad' : (t.toAllocate > 0.005 ? 'hl' : 'ok'), t.toAllocate < -0.005 ? 'over the paycheck' : (t.toAllocate > 0.005 ? 'give every dollar a job' : 'fully planned')) +
+      (t.anyActual ? box('Spent so far', money(t.spent), '', '') + box(t.leftover >= 0 ? 'Could save or reuse' : 'Over by', money(Math.abs(t.leftover)), t.leftover >= 0 ? 'ok' : 'bad', t.leftover >= 0 ? 'if the rest goes to plan' : '') : ''));
+  }
+  const warnEl = document.getElementById('pgWarn');
+  if(warnEl){
+    const items = r.warns.slice().sort((a, b) => ({ bad: 0, warn: 1, info: 2 }[a.level] - { bad: 0, warn: 1, info: 2 }[b.level]));
+    setHtmlIfChanged(warnEl, plan.done ? '' : (items.length
+      ? '<ul class="pg-warn-list">' + items.map(w => `<li class="${w.level}">${escHtml(w.text)}</li>`).join('') + '</ul>'
+      : '<div class="pg-ok">Looks good. Every card payment due before your next paycheck is covered.</div>'));
+  }
+  plan.lines.forEach(l => {
+    const cell = document.querySelector(`[data-pg-left="${l.id}"]`);
+    if(!cell) return;
+    if(l.actual === '' || l.actual == null){ cell.textContent = ''; cell.className = 'pg-left'; return; }
+    const left = num(l.amount) - num(l.actual);
+    cell.textContent = left >= 0 ? money(left) + ' left' : money(-left) + ' over';
+    cell.className = 'pg-left ' + (left < -0.005 ? 'over' : 'under');
+  });
+  const watch = document.getElementById('pgWatch'), wh = document.getElementById('pgWatchHead');
+  if(watch){
+    watch.innerHTML = r.watch.map(w => `<div class="pg-watch-row ${w.level}"><span>${escHtml(w.name)}</span><b>${money(w.bal)}${w.pct !== null ? ' (' + pctText(w.pct) + ')' : ''}</b></div>`).join('');
+    if(wh) wh.hidden = !r.watch.length;
+  }
+}
+
+function renderPlans(){
+  ensureBudget();
+  renderGlance();
+  const ds = document.getElementById('pgNewDate');
+  if(!ds.value || !pgDateTouched) ds.value = formatDateInput(suggestNextPlanDate());
+  renderPlanEditor();
+  document.getElementById('pgNewCopy').disabled = !selectedPlan();
+}
+
+/* ---------- events ---------- */
+
+function onPlansInput(e){
+  const t = e.target;
+  if(t.id === 'pgNewDate'){ pgDateTouched = true; return; }
+  if(t.id === 'pgBank'){
+    state.cc.settings.bankBalance = t.value === '' ? '' : num(t.value);
+    const other = document.getElementById('ccBankBalance'); if(other) other.value = t.value;
+    renderGlance(); updatePlanDerived(); scheduleSave(); return;
+  }
+  if(t.dataset.pgCard){
+    const card = cardById(t.dataset.pgCard); if(!card) return;
+    card[t.dataset.field] = t.value === '' ? 0 : parseFloat(t.value);
+    touchCard(card);
+    scheduleSave();
+    return;
+  }
+  const plan = selectedPlan(); if(!plan) return;
+  const field = t.dataset.field;
+  if(t.dataset.pgPlan){
+    const k = t.dataset.pgPlan;
+    if(k === 'done') plan.done = t.checked;
+    else if(k === 'carry') plan.carry = t.value === '' ? 0 : parseFloat(t.value);
+    else if(k === 'date'){ plan.date = t.value; if(e.type === 'change'){ renderPlanEditor(); scheduleSave(); return; } }
+    updatePlanDerived(); scheduleSave(); return;
+  }
+  if(t.dataset.pgInc){
+    const inc = plan.income.find(x => x.id === t.dataset.pgInc); if(!inc) return;
+    inc[field] = t.type === 'number' ? (t.value === '' ? 0 : parseFloat(t.value)) : t.value;
+    updatePlanDerived(); scheduleSave(); return;
+  }
+  if(t.dataset.pgLine){
+    const l = plan.lines.find(x => x.id === t.dataset.pgLine); if(!l) return;
+    if(t.type === 'number') l[field] = t.value === '' ? '' : parseFloat(t.value);
+    else l[field] = t.value;
+    if(e.type === 'change'){
+      if(field === 'type'){
+        const tp = PLAN_TYPES[l.type] || PLAN_TYPES.other;
+        if(tp.hasCard && !cardById(l.cardId)) l.cardId = (state.cc.cards[0] || {}).id || '';
+        if(l.type === 'cardPay'){ const c = cardById(l.cardId); if(c){ if(l.amount === '') l.amount = r2(num(c.owed)); if(!l.date) l.date = formatDateInput(nextDueOnOrAfter(c, parseDateInput(plan.date) || startOfDay(new Date()))); } }
+        if(l.type === 'escrow' && !l.label) l.label = 'Escrow savings';
+        renderPlanEditor(); scheduleSave(); return;
+      }
+      if(field === 'cardId' && l.type === 'cardPay'){
+        const c = cardById(l.cardId);
+        if(c){ l.amount = r2(num(c.owed)); l.date = formatDateInput(nextDueOnOrAfter(c, parseDateInput(plan.date) || startOfDay(new Date()))); }
+        renderPlanEditor(); scheduleSave(); return;
+      }
+    }
+    updatePlanDerived(); scheduleSave();
+  }
+}
+
+function onPlansClick(e){
+  const q = (sel) => e.target.closest(sel);
+  let b;
+  if((b = q('[data-pg-select]'))){ state.budget.selectedId = b.dataset.pgSelect; renderChips(budgetReport()); renderPlanEditor(); scheduleSave(); return; }
+  if((b = q('[data-pg-update]'))){ pgEditCard = b.dataset.pgUpdate; renderGlance(); return; }
+  if((b = q('[data-pg-done]'))){
+    const card = cardById(b.dataset.pgDone); if(card) touchCard(card);
+    pgEditCard = null;
+    renderCardInputs(); renderCardOutputs(); updatePlanDerived(); scheduleSave(); return;
+  }
+  const plan = selectedPlan();
+  if((b = q('[data-pg-add]')) && plan){ newLine(plan, b.dataset.pgAdd); renderPlanEditor(); scheduleSave(); return; }
+  if((b = q('[data-pg-add-inc]')) && plan){ plan.income.push({ id: newId(), label: 'Bonus', amount: 0 }); renderPlanEditor(); scheduleSave(); return; }
+  if((b = q('[data-pg-rm-line]')) && plan){ plan.lines = plan.lines.filter(l => l.id !== b.dataset.pgRmLine); renderPlanEditor(); scheduleSave(); return; }
+  if((b = q('[data-pg-rm-inc]')) && plan){ plan.income = plan.income.filter(i => i.id !== b.dataset.pgRmInc); renderPlanEditor(); scheduleSave(); return; }
+  if((b = q('[data-pg-roll]')) && plan){
+    const prev = state.budget.plans.find(p => p.id === b.dataset.pgRoll);
+    if(prev){ plan.carry = r2(Math.max(0, planTotals(prev).leftover)); renderPlanEditor(); scheduleSave(); }
+    return;
+  }
+  if((b = q('[data-pg-delete]'))){
+    const id = b.dataset.pgDelete;
+    if(b.dataset.armed !== '1'){ b.dataset.armed = '1'; b.textContent = 'Press again to delete'; setTimeout(() => { if(b.isConnected){ b.dataset.armed = ''; b.textContent = 'Delete this plan'; } }, 3000); return; }
+    state.budget.plans = state.budget.plans.filter(p => p.id !== id);
+    state.budget.selectedId = '';
+    ensureBudget(); renderPlans(); scheduleSave(); return;
+  }
+  if(q('#pgNewBlank') || q('#pgNewCopy')){
+    const copy = !!q('#pgNewCopy');
+    const dateStr = document.getElementById('pgNewDate').value;
+    if(!parseDateInput(dateStr)){ document.getElementById('pgNewDate').focus(); return; }
+    const src = copy ? selectedPlan() : null;
+    const made = createPlan(dateStr, src);
+    if(made){
+      document.getElementById('pgNewDate').value = '';
+      pgDateTouched = false;
+      renderPlans(); scheduleSave();
+    }
+  }
+}
+
+function initPlans(){
+  const pane = document.getElementById('tab-plans');
+  pane.addEventListener('input', onPlansInput);
+  pane.addEventListener('change', onPlansInput);
+  pane.addEventListener('click', onPlansClick);
+  renderPlans();
+}
 
 
 /* ============================= CUSHION INFO + QUICK FILL ============================= */
@@ -3218,12 +3873,14 @@ function initTheme(){
 (async function init(){
   await loadState();
   ensureCards();
+  ensureBudget();
   populateSettingsInputs();
   bindSettingsInputs();
   renderItems();
   renderIncome();
   recalcAndRender();
   initCards();
+  initPlans();
   initTheme();
   initCushionHelp();
 })();
