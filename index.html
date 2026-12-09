@@ -713,6 +713,23 @@
     gap: clamp(12px, 3vw, 20px);
     flex: 0 0 auto;
   }
+  .cloud-btn{
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: none;
+    border: 1px solid rgba(251,246,233,0.55);
+    border-radius: 999px;
+    padding: 5px 12px;
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: 13px;
+    color: var(--gold-soft);
+    white-space: nowrap;
+  }
+  .cloud-btn:hover{ background: rgba(251,246,233,0.12); }
+  .cloud-btn img{ width: 20px; height: 20px; border-radius: 50%; }
+  .cloud-btn[hidden]{ display: none; }
   .theme-switch{
     display: inline-flex;
     align-items: center;
@@ -1524,6 +1541,7 @@ body.pgd-lock{ overflow: hidden; }
 
     </div>
     <div class="masthead-tools">
+      <button type="button" class="cloud-btn" id="cloudBtn" hidden title="Sign in to sync your data across devices">Sign in to sync</button>
       <button type="button" class="theme-switch" id="themeSwitch" role="switch" aria-checked="false" aria-label="Dark mode">
         <span class="lbl" id="themeLabel">Light</span>
         <span class="track"><span class="thumb">
@@ -2136,8 +2154,10 @@ function setSaveStatus(text){
 
 async function saveNow(){
   try{
-    await LocalStore.set('escrow-state', JSON.stringify(state));
+    const json = JSON.stringify(state);
+    await LocalStore.set('escrow-state', json);
     saveRetryCount = 0;
+    if(typeof window.cloudSave === 'function') window.cloudSave(json);
     if(LocalStore.backend === 'memory'){
       setSaveStatus('kept for this tab only');
     }else{
@@ -5763,7 +5783,7 @@ function initTheme(){
 
 /* ============================= INIT ============================= */
 
-(async function init(){
+window.appReady = (async function init(){
   await loadState();
   ensureCards();
   ensureBudget();
@@ -5779,6 +5799,131 @@ function initTheme(){
   initTheme();
   initCushionHelp();
 })();
+</script>
+
+<!-- ============================= CLOUD SYNC (Firebase) =============================
+  Optional Google sign-in. When signed in, the same saved state the app keeps in
+  this browser is also stored in Firestore at users/{uid}, so it follows you to
+  other devices. Security rules only let each signed-in user read/write their own
+  document. The config values below are public identifiers, not secrets.
+-->
+<script type="module">
+const firebaseConfig = {
+  apiKey: "AIzaSyDk6mx_MTTfTAQ1xxCex7ciwAJB5V8FRNc",
+  authDomain: "paycheck-pantry.firebaseapp.com",
+  projectId: "paycheck-pantry",
+  storageBucket: "paycheck-pantry.firebasestorage.app",
+  messagingSenderId: "748210095701",
+  appId: "1:748210095701:web:2ef466c54433bf265576dc"
+};
+const V = '10.12.2';
+const btn = document.getElementById('cloudBtn');
+
+try{
+  const [{ initializeApp }, A, F] = await Promise.all([
+    import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
+    import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),
+    import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`)
+  ]);
+  const app = initializeApp(firebaseConfig);
+  const auth = A.getAuth(app);
+  const db = F.getFirestore(app);
+  const provider = new A.GoogleAuthProvider();
+
+  let user = null;
+  let ready = false;      // true once the first cloud sync for this sign-in is done
+  let pending = null;
+  let timer = null;
+
+  async function push(json){
+    if(!user || !ready) return;
+    try{
+      await F.setDoc(F.doc(db, 'users', user.uid), { state: json, updatedAt: F.serverTimestamp() });
+    }catch(e){
+      console.error('Cloud save error:', e);
+      setSaveStatus('saved on this device only');
+    }
+  }
+  window.cloudSave = (json) => {
+    pending = json;
+    clearTimeout(timer);
+    timer = setTimeout(() => { push(pending); pending = null; }, 1500);
+  };
+  const flush = () => { if(pending){ clearTimeout(timer); push(pending); pending = null; } };
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') flush(); });
+  window.addEventListener('pagehide', flush);
+
+  function showSignedOut(){
+    btn.textContent = 'Sign in to sync';
+    btn.title = 'Sign in with Google to sync your data across devices';
+  }
+  function showSignedIn(u){
+    btn.textContent = '';
+    if(u.photoURL){
+      const img = document.createElement('img');
+      img.src = u.photoURL; img.alt = ''; img.referrerPolicy = 'no-referrer';
+      btn.appendChild(img);
+    }
+    btn.appendChild(document.createTextNode('Synced · Sign out'));
+    btn.title = 'Signed in as ' + (u.email || u.displayName || 'you') + '. Click to sign out.';
+  }
+
+  btn.addEventListener('click', async () => {
+    if(user){
+      if(!confirm('Sign out? Your data stays on this device, but changes will stop syncing.')) return;
+      flush();
+      await A.signOut(auth);
+      return;
+    }
+    try{
+      await A.signInWithPopup(auth, provider);
+    }catch(e){
+      if(e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment'){
+        await A.signInWithRedirect(auth, provider);
+      }else if(e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request'){
+        console.error(e);
+        alert('Sign-in did not work: ' + (e.message || e.code));
+      }
+    }
+  });
+
+  A.onAuthStateChanged(auth, async (u) => {
+    user = u; ready = false;
+    await window.appReady;
+    if(!u){ showSignedOut(); btn.hidden = false; return; }
+    showSignedIn(u); btn.hidden = false;
+    try{
+      setSaveStatus('syncing…');
+      const snap = await F.getDoc(F.doc(db, 'users', u.uid));
+      const local = JSON.stringify(state);
+      const cloud = snap.exists() ? snap.data().state : null;
+      const justLoaded = sessionStorage.getItem('pp-cloud-loaded') === u.uid;
+      sessionStorage.removeItem('pp-cloud-loaded');
+      if(typeof cloud === 'string' && cloud !== local && !justLoaded){
+        // The account already has data: it wins. Store it locally and reload so
+        // every part of the app redraws from it.
+        await LocalStore.set('escrow-state', cloud);
+        sessionStorage.setItem('pp-cloud-loaded', u.uid);
+        location.reload();
+        return;
+      }
+      ready = true;
+      if(typeof cloud !== 'string' || (justLoaded && cloud !== local)){
+        // First sign-in for this account (upload what's on this device), or the
+        // app just tidied up the cloud copy on load (save the tidied version).
+        await push(local);
+      }
+      setSaveStatus('synced');
+      setTimeout(() => setSaveStatus(' '), 1500);
+    }catch(e){
+      console.error('Cloud sync error:', e);
+      setSaveStatus('could not sync');
+    }
+  });
+}catch(e){
+  // Offline or Firebase blocked: the app keeps working with on-device storage.
+  console.warn('Cloud sync unavailable:', e);
+}
 </script>
 </body>
 </html>
