@@ -1644,6 +1644,30 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
 }
 @media (prefers-reduced-motion: reduce){ .pgd-panel, .pgd-backdrop{ transition: none; } .pgd-body.nav-next, .pgd-body.nav-prev{ animation: none; } }
 
+
+/* planned / left switch on the pills, and roomier transaction screen for phones */
+.pill-mode{ display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin: 0 2px 10px; font-size: 14px; font-weight: 700; color: var(--ink-soft); }
+.pill-mode .pm-lab.on{ color: var(--ink); }
+.pm-sw{ position: relative; width: 56px; height: 32px; border-radius: 999px; border: 1px solid var(--rule-strong, var(--rule)); background: var(--c-pay, #3a7a4f); cursor: pointer; padding: 0; flex: 0 0 auto; transition: background .2s; }
+.pm-sw[aria-checked=false]{ background: color-mix(in srgb, var(--ink-soft) 55%, transparent); }
+.pm-sw i{ position: absolute; top: 3px; left: 27px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); transition: left .2s; }
+.pm-sw[aria-checked=false] i{ left: 3px; }
+.pg-ci-amt.over{ color: var(--c-bill, #b3261e); }
+.pgd-figs{ font-size: 16px; gap: 6px 18px; }
+.pgd-figs b{ font-size: 17px; }
+.pgd-left.under, .pgd-left.over{ font-size: 17px; }
+.pgd-bar{ height: 12px; }
+.pgd-tx{ gap: 8px; }
+.pgd-tx input{ font-size: 17px; min-height: 50px; box-sizing: border-box; padding: 8px 12px; }
+.pgd-tx .remove-btn{ width: 50px; height: 50px; font-size: 24px; }
+.pgd-unit .pg-sub-add{ font-size: 16px; padding: 12px 18px; margin-top: 8px; border-width: 2px; }
+.pgd-f, .pgd-mini{ font-size: 14px; }
+.pgd-sec{ font-size: 14px; }
+.pgd-effect, .pgd-note{ font-size: 15px; }
+.pgd-del{ font-size: 16px; padding: 12px 20px; }
+.pgd .pgd-f input, .pgd .pgd-f select{ font-size: 17px; min-height: 50px; }
+@media (max-width: 860px){ .pgd-tx{ grid-template-columns: 1fr 1fr auto; } }
+
 /* heads-up tab, delete plan, undo toast */
 .pg-heads{ border-radius: 16px; overflow: hidden; border: 1px solid var(--rule); background: var(--glass-strong, transparent); }
 .pg-heads.bad{ border-color: color-mix(in srgb, var(--c-bill) 55%, transparent); } .pg-heads.warn{ border-color: color-mix(in srgb, var(--c-use) 55%, transparent); }
@@ -4350,22 +4374,30 @@ function compactWhat(l){
   }
   return l.label || '';
 }
+function lineSpentNow(l){ return (l.txns && l.txns.length) ? sumTxns(l) : (hasActual(l) ? num(l.actual) : 0); }
+function pillAmtText(l){
+  if(!state.pgPillLeft) return money(num(l.amount));
+  const left = r2(num(l.amount) - lineSpentNow(l));
+  return left < -0.004 ? money(-left) + ' over' : money(left) + ' left';
+}
+function pillAmtClass(l){ return state.pgPillLeft && num(l.amount) - lineSpentNow(l) < -0.004 ? ' over' : ''; }
 function compactListHtml(plan){
   if(!plan.lines.length) return '<div class="pg-ci-empty">Nothing planned yet. Use the buttons below to add what this paycheck should cover.</div>';
-  return plan.lines.map(l => {
+  const tog = `<div class="pill-mode"><span class="pm-lab${state.pgPillLeft ? '' : ' on'}">Planned</span><button type="button" class="pm-sw" role="switch" aria-checked="${state.pgPillLeft ? 'false' : 'true'}" data-pg-pillmode="1" aria-label="Show planned amounts (on) or amounts left (off)"><i></i></button><span class="pm-lab${state.pgPillLeft ? ' on' : ''}">Left</span></div>`;
+  return tog + plan.lines.map(l => {
     const t = PLAN_TYPES[l.type] || PLAN_TYPES.other;
     return `<div class="pg-ci pg-t-${l.type}" data-rid="${l.id}">
       <button type="button" class="pg-ci-main" data-pg-open="${l.id}" aria-label="Open ${escapeAttr(t.label)} details">
         <span class="pg-ci-ico">${l.icon || PG_ICON_DEFAULT[l.type] || '⭐'}</span>
         <span class="pg-ci-txt"><b>${t.label}</b><small data-pg-ci-what="${l.id}">${escHtml(compactWhat(l))}</small></span>
-        <span class="pg-ci-amt" data-pg-ci-amt="${l.id}">${money(num(l.amount))}</span>
+        <span class="pg-ci-amt${pillAmtClass(l)}" data-pg-ci-amt="${l.id}">${pillAmtText(l)}</span>
         <span class="pg-ci-chev" aria-hidden="true">›</span>
       </button>${gripHtml('line')}</div>`;
   }).join('');
 }
 function updateCompact(plan){
   plan.lines.forEach(l => {
-    const a = document.querySelector(`[data-pg-ci-amt="${l.id}"]`); if(a) a.textContent = money(num(l.amount));
+    const a = document.querySelector(`[data-pg-ci-amt="${l.id}"]`); if(a){ a.textContent = pillAmtText(l); a.className = 'pg-ci-amt' + pillAmtClass(l); }
     const w = document.querySelector(`[data-pg-ci-what="${l.id}"]`); if(w) w.textContent = compactWhat(l);
   });
 }
@@ -5617,6 +5649,7 @@ function onPlansClick(e){
   }
   if((b = q('[data-pg-add]')) && plan){ pgNewLineId = newLine(plan, b.dataset.pgAdd).id; renderPlanEditor(); scheduleSave(); if(pgIsMobile()) openPgDetail(pgNewLineId); return; }
   if((b = q('[data-pg-add-inc]')) && plan){ plan.income.push({ id: newId(), label: 'Bonus', amount: 0 }); renderPlanEditor(); scheduleSave(); return; }
+  if((b = q('[data-pg-pillmode]')) && plan){ state.pgPillLeft = !state.pgPillLeft; const host = document.getElementById('pgCompact'); if(host) host.innerHTML = compactListHtml(plan); scheduleSave(); return; }
   if((b = q('[data-pg-sort]')) && plan){ sortPlanLines(b.dataset.pgSort); return; }
   if((b = q('[data-pg-toggle-subs]')) && plan){
     const l = plan.lines.find(x => x.id === b.dataset.pgToggleSubs);
