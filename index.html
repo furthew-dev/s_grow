@@ -1646,7 +1646,7 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
 
 
 /* planned / left switch on the pills, and roomier transaction screen for phones */
-.pill-mode{ display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin: 0 2px 10px; font-size: 14px; font-weight: 700; color: var(--ink-soft); }
+.pill-mode{ position: sticky; top: calc(var(--strip-h, 0px) + 18px); z-index: 25; display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin: 0 0 10px auto; width: fit-content; padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--ink-soft); background: color-mix(in srgb, var(--paper-panel, #fff) 92%, transparent); border: 1px solid var(--rule); box-shadow: 0 4px 14px rgba(0,0,0,.14); backdrop-filter: blur(6px); }
 .pill-mode .pm-lab.on{ color: var(--ink); }
 .pm-sw{ position: relative; width: 56px; height: 32px; border-radius: 999px; border: 1px solid var(--rule-strong, var(--rule)); background: var(--c-pay, #3a7a4f); cursor: pointer; padding: 0; flex: 0 0 auto; transition: background .2s; }
 .pm-sw[aria-checked=false]{ background: color-mix(in srgb, var(--ink-soft) 55%, transparent); }
@@ -1690,6 +1690,18 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
 .rc-amt{ display: flex; align-items: center; gap: 3px; font-weight: 700; } .rc-amt input{ width: 100%; }
 .rc-tax{ display: flex; justify-content: space-between; font-size: 14px; color: var(--ink-soft); padding-top: 6px; border-top: 1px dashed var(--rule); }
 .rc-foot{ display: flex; flex-direction: column; gap: 10px; padding: 4px 0 24px; }
+
+
+/* home: monthly pie */
+.home-pie{ position: relative; margin-top: 14px; padding: 18px 20px; border-radius: 22px; border: 1px solid rgba(255,255,255,.35); background: var(--hs-tile); color: var(--hs-ink); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.hp-title{ font-family: var(--font-heading); font-size: 20px; font-weight: 700; margin-bottom: 10px; }
+.hp-body{ display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px 22px; }
+.hp-svg{ width: 190px; height: 190px; flex: 0 0 auto; filter: drop-shadow(0 6px 14px rgba(0,0,0,.2)); }
+.hp-legend{ list-style: none; margin: 0; padding: 0; flex: 1 1 200px; min-width: 200px; display: grid; gap: 8px; font-size: 16px; }
+.hp-legend li{ display: grid; grid-template-columns: 14px 1fr auto auto; align-items: center; gap: 8px; }
+.hp-legend i{ width: 14px; height: 14px; border-radius: 4px; }
+.hp-n{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .hp-a{ opacity: .8; font-size: 14px; min-width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
+.hp-foot, .hp-empty{ margin-top: 10px; font-size: 14px; opacity: .85; }
 
 /* heads-up tab, delete plan, undo toast */
 .pg-heads{ border-radius: 16px; overflow: hidden; border: 1px solid var(--rule); background: var(--glass-strong, transparent); }
@@ -1808,6 +1820,7 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
       <button type="button" class="home-tile" data-home-go="plans"><span class="ht-k">Checking balance</span><b class="ht-v" id="homeChecking">-</b><span class="ht-s" id="homeCheckingSub"></span></button>
       <button type="button" class="home-tile" data-home-go="cards"><span class="ht-k">Next card due</span><b class="ht-v" id="homeDue">-</b><span class="ht-s" id="homeDueSub"></span></button>
     </div>
+    <div class="home-pie" id="homePie"></div>
   </div>
 </div>
 </div>
@@ -4420,7 +4433,10 @@ function compactListHtml(plan){
       </button>${gripHtml('line')}</div>`;
   }).join('');
 }
+function syncStripH(){ const st = document.querySelector('#tab-plans .pg-strip'), t = document.getElementById('tab-plans'); if(st && t) t.style.setProperty('--strip-h', st.offsetHeight + 'px'); }
+window.addEventListener('resize', syncStripH);
 function updateCompact(plan){
+  syncStripH();
   plan.lines.forEach(l => {
     const a = document.querySelector(`[data-pg-ci-amt="${l.id}"]`); if(a){ a.textContent = pillAmtText(l); a.className = 'pg-ci-amt' + pillAmtClass(l); }
     const w = document.querySelector(`[data-pg-ci-what="${l.id}"]`); if(w) w.textContent = compactWhat(l);
@@ -5674,7 +5690,7 @@ function onPlansClick(e){
   }
   if((b = q('[data-pg-add]')) && plan){ pgNewLineId = newLine(plan, b.dataset.pgAdd).id; renderPlanEditor(); scheduleSave(); if(pgIsMobile()) openPgDetail(pgNewLineId); return; }
   if((b = q('[data-pg-add-inc]')) && plan){ plan.income.push({ id: newId(), label: 'Bonus', amount: 0 }); renderPlanEditor(); scheduleSave(); return; }
-  if((b = q('[data-pg-pillmode]')) && plan){ state.pgPillLeft = !state.pgPillLeft; const host = document.getElementById('pgCompact'); if(host) host.innerHTML = compactListHtml(plan); scheduleSave(); return; }
+  if((b = q('[data-pg-pillmode]')) && plan){ state.pgPillLeft = !state.pgPillLeft; const host = document.getElementById('pgCompact'); if(host) host.innerHTML = compactListHtml(plan); syncStripH(); scheduleSave(); return; }
   if((b = q('[data-pg-sort]')) && plan){ sortPlanLines(b.dataset.pgSort); return; }
   if((b = q('[data-pg-toggle-subs]')) && plan){
     const l = plan.lines.find(x => x.id === b.dataset.pgToggleSubs);
@@ -6223,6 +6239,44 @@ function renderHome(){
     const when = nd.days < 0 ? 'past due' : nd.days === 0 ? 'due today' : nd.days === 1 ? 'tomorrow' : 'in ' + nd.days + ' days';
     ds.textContent = (nd.card.name || 'Card') + ' · ' + money(nd.owed) + ' · ' + when;
   }
+  renderHomePie(now);
+}
+const PIE_COLORS = ['#2f8f5b', '#3b82c4', '#e0902a', '#c0566b', '#7a5bbf', '#2bb0a6', '#b8a22e', '#8d9aa8'];
+function monthSpendByCategory(now){
+  const y = now.getFullYear(), m = now.getMonth(), cats = {}; let n = 0;
+  (state.budget.plans || []).forEach(pl => {
+    const d = parseDateInput(pl.date); if(!d || d.getFullYear() !== y || d.getMonth() !== m) return; n++;
+    (pl.lines || []).forEach(l => {
+      if(l.type === 'cardPay') return;     // the spending itself is counted instead
+      const add = (name, v) => { v = num(v); if(v > 0){ name = String(name || '').trim() || 'Other'; cats[name] = r2((cats[name] || 0) + v); } };
+      if(l.type === 'cardUse'){
+        if((l.subs || []).length) l.subs.forEach(x => add(x.label || 'Card spending', x.amount));
+        else { const c = cardById(l.cardId); add((c && c.name ? c.name + ' ' : '') + 'spending', l.amount); }
+      } else add(l.label || (PLAN_TYPES[l.type] || {}).label, l.amount);
+    });
+  });
+  return { cats, plans: n };
+}
+function renderHomePie(now){
+  const el = document.getElementById('homePie'); if(!el) return;
+  const mn = now.toLocaleDateString('en-US', { month: 'long' }), { cats, plans } = monthSpendByCategory(now);
+  let rows = Object.keys(cats).map(k => ({ name: k, v: cats[k] })).sort((a, b) => b.v - a.v);
+  if(rows.length > 7){ const rest = rows.slice(7).reduce((t, r) => t + r.v, 0); rows = rows.slice(0, 7).concat([{ name: 'Everything else', v: r2(rest) }]); }
+  const total = rows.reduce((t, r) => t + r.v, 0);
+  if(!total){ setHtmlIfChanged(el, `<div class="hp-title">${mn}\u2019s plan</div><div class="hp-empty">${plans ? 'Your ' + mn + ' plans have no spending amounts yet.' : 'No paycheck plans are dated in ' + mn + ' yet.'}</div>`); return; }
+  let a0 = -Math.PI / 2, paths = '';
+  const R = 80, C = 90;
+  rows.forEach((r, i) => {
+    const frac = r.v / total, a1 = a0 + frac * 2 * Math.PI, col = PIE_COLORS[i % PIE_COLORS.length];
+    if(rows.length === 1) paths += `<circle cx="${C}" cy="${C}" r="${R}" fill="${col}"/>`;
+    else{
+      const x0 = C + R * Math.cos(a0), y0 = C + R * Math.sin(a0), x1 = C + R * Math.cos(a1), y1 = C + R * Math.sin(a1);
+      paths += `<path d="M${C} ${C} L${x0.toFixed(2)} ${y0.toFixed(2)} A${R} ${R} 0 ${frac > .5 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z" fill="${col}" stroke="rgba(255,255,255,.85)" stroke-width="2"/>`;
+    }
+    a0 = a1;
+  });
+  const legend = rows.map((r, i) => `<li><i style="background:${PIE_COLORS[i % PIE_COLORS.length]}"></i><span class="hp-n">${escHtml(r.name)}</span><b>${Math.round(r.v / total * 100)}%</b><span class="hp-a">${money(r.v)}</span></li>`).join('');
+  setHtmlIfChanged(el, `<div class="hp-title">Where ${mn} goes</div><div class="hp-body"><svg viewBox="0 0 180 180" class="hp-svg" role="img" aria-label="Pie chart of planned spending for ${mn}">${paths}</svg><ul class="hp-legend">${legend}</ul></div><div class="hp-foot">${money(total)} planned across ${plans} paycheck plan${plans === 1 ? '' : 's'} dated ${mn} 1 to ${new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()}.</div>`);
 }
 document.addEventListener('click', (e) => { const g = e.target.closest('[data-home-go]'); if(g) setTab(g.dataset.homeGo, true); });
 setInterval(() => { if(state && state.activeTab === 'home' && !document.hidden) renderHome(); }, 60000);
