@@ -1482,6 +1482,26 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
   .pg-plan-list{ max-width: none; }
 }
 
+
+/* ---- home screen ---- */
+#tab-home .collapse-tools{ display: none; }
+.home-scene{ --hs-bg: linear-gradient(160deg,#ffd9a0,#ffb3a0 55%,#9cc9ee); --hs-ink: #3a2412; --hs-tile: rgba(255,255,255,.55); position: relative; overflow: hidden; border-radius: 28px; padding: clamp(22px, 5vw, 40px); min-height: 440px; color: var(--hs-ink); background: var(--hs-bg); box-shadow: 0 16px 40px rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 26px; transition: background .6s; }
+.home-scene[data-scene="afternoon"]{ --hs-bg: linear-gradient(170deg,#4aa8f0,#86cdfa 60%,#d6f0ff); --hs-ink: #0c2b48; --hs-tile: rgba(255,255,255,.6); }
+.home-scene[data-scene="evening"]{ --hs-bg: linear-gradient(170deg,#3b2c6e,#c0566b 55%,#ffa45c); --hs-ink: #fff4e6; --hs-tile: rgba(30,16,50,.38); }
+.home-scene[data-scene="night"]{ --hs-bg: linear-gradient(170deg,#070d24,#142556 60%,#2b2a63); --hs-ink: #eef1ff; --hs-tile: rgba(255,255,255,.1); }
+.home-scene[data-scene="night"]::before{ content: ""; position: absolute; inset: 0; background-image: radial-gradient(2px 2px at 12% 18%, #fff, transparent), radial-gradient(1.6px 1.6px at 30% 8%, #fff, transparent), radial-gradient(2px 2px at 55% 22%, #fff, transparent), radial-gradient(1.5px 1.5px at 78% 12%, #fff, transparent), radial-gradient(2px 2px at 90% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 66% 6%, #fff, transparent), radial-gradient(1.5px 1.5px at 22% 34%, #fff, transparent); opacity: .85; pointer-events: none; }
+.home-head{ position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.home-icon{ filter: drop-shadow(0 4px 12px rgba(0,0,0,.2)); }
+.home-greet{ margin: 6px 0 0; font-family: var(--font-heading); font-size: clamp(34px, 9vw, 52px); line-height: 1.05; font-weight: 700; color: var(--hs-ink); }
+.home-date{ font-size: 16px; opacity: .85; }
+.home-tiles{ position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.home-tile{ display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; border-radius: 22px; border: 1px solid rgba(255,255,255,.35); background: var(--hs-tile); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--hs-ink); font-family: var(--font-body); text-align: left; cursor: pointer; transition: transform .18s, box-shadow .18s; }
+.home-tile:hover{ transform: translateY(-3px); box-shadow: 0 12px 26px rgba(0,0,0,.2); }
+.ht-k{ font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
+.ht-v{ font-family: var(--font-heading); font-size: clamp(30px, 8vw, 40px); line-height: 1.1; font-weight: 700; }
+.ht-s{ font-size: 14px; opacity: .85; }
+.esc-hero{ margin-bottom: 22px; }
+
 /* ---- sign in and sync ---- */
 .acct-chip{ display: inline-flex; align-items: center; justify-content: center; position: relative; min-height: 36px; min-width: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(251,246,233,.4); background: transparent; color: var(--gold-soft); font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; }
 .acct-chip[hidden]{ display: none; }
@@ -1626,10 +1646,9 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
 .menu-item:hover{ background: var(--hover); }
 .menu-item.active{ background: var(--accent-fill); color: var(--on-fill); }
 .mi-ico{ width: 28px; text-align: center; font-size: 19px; }
-@media (max-width: 860px){
-  .tabbar{ display: none; }
-  .menubar{ display: block; margin-bottom: 4px; }
-}
+.tabbar{ display: none; }
+.menubar{ display: block; margin-bottom: 4px; max-width: 420px; }
+@media (max-width: 860px){ .menubar{ max-width: none; } }
 @media (prefers-reduced-motion: reduce){ .menu-list, .burger i{ transition: none; } }
 
 .row-ico{ display: inline-block; width: 1.5em; text-align: center; }
@@ -1659,7 +1678,8 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
 
 <div class="tabbar-wrap">
   <div class="tabbar" id="tabbar" role="tablist">
-    <button class="tab-btn active" role="tab" data-tab="escrow" aria-selected="true">Escrow Planner</button>
+    <button class="tab-btn active" role="tab" data-tab="home" aria-selected="true">Home</button>
+    <button class="tab-btn" role="tab" data-tab="escrow" aria-selected="false">Escrow Planner</button>
     <button class="tab-btn" role="tab" data-tab="cards" aria-selected="false">Credit Cards</button>
     <button class="tab-btn" role="tab" data-tab="plans" aria-selected="false">Paycheck Plans</button>
     <button class="tab-btn" role="tab" data-tab="settings" aria-selected="false">Settings</button>
@@ -1667,11 +1687,12 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
   <nav class="menubar" id="menubar" aria-label="Pages">
     <button type="button" class="menu-btn" id="menuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="menuList">
       <span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span class="menu-label" id="menuLabel">Escrow Planner</span>
+      <span class="menu-label" id="menuLabel">Home</span>
       <span class="menu-chev" aria-hidden="true"></span>
     </button>
     <div class="menu-list" id="menuList" role="menu" hidden>
-      <button type="button" role="menuitem" class="menu-item active" data-menu-tab="escrow"><span class="mi-ico" aria-hidden="true">🏦</span>Escrow Planner</button>
+      <button type="button" role="menuitem" class="menu-item active" data-menu-tab="home"><span class="mi-ico" aria-hidden="true">🏠</span>Home</button>
+      <button type="button" role="menuitem" class="menu-item" data-menu-tab="escrow"><span class="mi-ico" aria-hidden="true">🏦</span>Escrow Planner</button>
       <button type="button" role="menuitem" class="menu-item" data-menu-tab="cards"><span class="mi-ico" aria-hidden="true">💳</span>Credit Cards</button>
       <button type="button" role="menuitem" class="menu-item" data-menu-tab="plans"><span class="mi-ico" aria-hidden="true">📅</span>Paycheck Plans</button>
       <button type="button" role="menuitem" class="menu-item" data-menu-tab="settings"><span class="mi-ico" aria-hidden="true">⚙️</span>Settings</button>
@@ -1679,10 +1700,38 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
   </nav>
 </div>
 
-<div class="tab-pane" id="tab-escrow">
+<div class="tab-pane" id="tab-home">
+<div class="wrap">
+  <div class="home-scene" id="homeScene" data-scene="morning">
+    <div class="home-sky" aria-hidden="true" id="homeSky"></div>
+    <div class="home-head">
+      <div class="home-icon" id="homeIcon" aria-hidden="true"></div>
+      <h2 class="home-greet" id="homeGreet">Good morning</h2>
+      <div class="home-date" id="homeDate"></div>
+    </div>
+    <div class="home-tiles">
+      <button type="button" class="home-tile" data-home-go="escrow"><span class="ht-k">Escrow balance</span><b class="ht-v" id="homeEscrow">-</b><span class="ht-s">saved for your bills</span></button>
+      <button type="button" class="home-tile" data-home-go="plans"><span class="ht-k">Checking balance</span><b class="ht-v" id="homeChecking">-</b><span class="ht-s" id="homeCheckingSub"></span></button>
+      <button type="button" class="home-tile" data-home-go="cards"><span class="ht-k">Next card due</span><b class="ht-v" id="homeDue">-</b><span class="ht-s" id="homeDueSub"></span></button>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="tab-pane" id="tab-escrow" hidden>
 <div class="wrap">
 
   <div class="save-status" id="saveStatus">&nbsp;</div>
+
+  <div class="panel esc-hero">
+    <div class="bal-hero">
+      <span class="k">Current escrow balance</span>
+      <div class="bal-row">
+        <button type="button" class="bal-big" id="escBig" data-ed-open="setup" data-id="bal" aria-label="Edit escrow balance"></button>
+        <button type="button" class="bal-pencil" data-ed-open="setup" data-id="bal" title="Edit balance" aria-label="Edit escrow balance">\u270F\uFE0F</button>
+      </div>
+    </div>
+  </div>
 
   <div class="grid-2">
     <!-- LEFT COLUMN -->
@@ -1821,15 +1870,6 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
     <div>
       <div class="section">
         <div class="section-head">
-          <h2>Heads up</h2>
-          <span class="hint">fees and cash</span>
-        </div>
-        <div class="panel cc-heads-panel">
-          <div id="ccBanner"></div>
-        </div>
-      </div>
-      <div class="section">
-        <div class="section-head">
           <h2>Month at a glance</h2>
           <span class="hint" id="ccToday"></span>
         </div>
@@ -1881,14 +1921,6 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
       </div>
       <div class="section-note" id="ccEscrowNote" style="padding-top:10px;"></div>
     </div>
-  </div>
-
-  <div class="section">
-    <div class="section-head">
-      <h2>Paycheck by paycheck</h2>
-      <span class="hint">what each paycheck has to cover</span>
-    </div>
-    <div class="period-grid" id="ccPeriods"></div>
   </div>
 
   <div class="section">
@@ -2430,7 +2462,14 @@ const SETUP_GROUPS = {
 };
 const SETUP_PAY_LABEL = { weekly: 'Weekly', biweekly: 'Every 2 weeks', monthly: 'Monthly', quarterly: 'Quarterly' };
 function populateSettingsInputs(){ renderSetup(); }
+function renderEscHero(){
+  const el = document.getElementById('escBig'); if(!el) return;
+  const raw = state.startingBalance, known = !(raw === '' || raw == null);
+  el.textContent = known ? money(num(raw)) : 'Tap to set';
+  el.classList.toggle('unset', !known); el.classList.toggle('neg', known && num(raw) < 0);
+}
 function renderSetup(){
+  renderEscHero();
   const body = document.getElementById('setupBody'); if(!body) return;
   const c = lastComputation;
   const nd = parseDateInput(state.nextPayDate), fd = parseDateInput(state.forecastStart);
@@ -2919,7 +2958,7 @@ function ensureCards(){
     delete c.cycleCharges;
   });
   cc.income.forEach(i => { if(!i.nextDate) i.nextDate = nextPayAnchor(); });
-  if(!['cards', 'plans', 'settings'].includes(state.activeTab)) state.activeTab = 'escrow';
+  if(!['escrow', 'cards', 'plans', 'settings'].includes(state.activeTab)) state.activeTab = 'home';
 }
 
 /* ---------- date helpers ---------- */
@@ -3332,7 +3371,6 @@ function renderCardOutputs(){
     </div>`).join('');
   animateSummary(document.getElementById('ccSummary'), 'cc');
 
-  renderPeriods(r);
   renderCardPlans(r);
   renderTimeline(r);
 
@@ -3756,7 +3794,8 @@ function addCCItem(list){
 /* ---------- tabs ---------- */
 
 function setTab(name, persist){
-  state.activeTab = ['cards', 'plans', 'settings'].includes(name) ? name : 'escrow';
+  state.activeTab = ['escrow', 'cards', 'plans', 'settings'].includes(name) ? name : 'home';
+  document.getElementById('tab-home').hidden = state.activeTab !== 'home';
   document.getElementById('tab-escrow').hidden = state.activeTab !== 'escrow';
   document.getElementById('tab-cards').hidden = state.activeTab !== 'cards';
   document.getElementById('tab-plans').hidden = state.activeTab !== 'plans';
@@ -3766,9 +3805,10 @@ function setTab(name, persist){
     b.classList.toggle('active', on);
     b.setAttribute('aria-selected', on ? 'true' : 'false');
   });
-  const names = { escrow: 'Escrow Planner', cards: 'Credit Cards', plans: 'Paycheck Plans', settings: 'Settings' };
+  const names = { home: 'Home', escrow: 'Escrow Planner', cards: 'Credit Cards', plans: 'Paycheck Plans', settings: 'Settings' };
   const ml = document.getElementById('menuLabel'); if(ml) ml.textContent = names[state.activeTab];
   document.querySelectorAll('.menu-item').forEach(b => b.classList.toggle('active', b.dataset.menuTab === state.activeTab));
+  if(state.activeTab === 'home') renderHome();
   if(state.activeTab === 'escrow' && lastComputation) renderChart(lastComputation);
   if(state.activeTab === 'cards') renderCardOutputs();
   if(state.activeTab === 'plans') renderPlans();
@@ -5148,10 +5188,8 @@ function renderPlanEditor(){
         <div class="pg-stat assign" data-stat="assign"><div class="k">Still to assign</div><div class="v"></div><div class="s"></div></div>
         <div class="pg-stat spent" data-stat="spent" hidden><div class="k">Spent so far</div><div class="v"></div><div class="s"></div></div>
         <div class="pg-stat left" data-stat="leftover" hidden><div class="k">Could save or reuse</div><div class="v"></div><div class="s"></div></div>
-        <div class="pg-stat chk" data-stat="check"><div class="k">Heads-up</div><div class="v txt"></div><div class="s"></div></div>
         <div class="pg-bar" aria-hidden="true"><i></i></div>
       </div>
-      <div id="pgWarn" style="padding:0 16px 6px;"></div>
 
       <div class="pg-subhead">1. Money coming in</div>
       <div class="pill-list pg-inc-list">${incomeRows}</div>
@@ -5969,6 +6007,52 @@ function initTheme(){
   document.addEventListener('keydown', (e) => { if(e.target && e.target.id === 'pgBank' && (e.key === 'Enter' || e.key === 'Escape')){ e.preventDefault(); inp().blur(); } });
 })();
 
+
+/* ============================= HOME SCREEN ============================= */
+const HOME_SCENES = {
+  morning:   { greet: 'Good morning',   icon: '<svg viewBox="0 0 120 120" width="96" height="96"><g stroke="#fff6dc" stroke-width="5" stroke-linecap="round"><path d="M60 14v14M22 34l10 10M98 34L88 44M10 76h14M96 76h14"/></g><path d="M30 80a30 30 0 0 1 60 0z" fill="#ffd978"/><path d="M12 80h96" stroke="#fff6dc" stroke-width="5" stroke-linecap="round"/><path d="M60 100V88m-7 6l7-7 7 7" stroke="#fff6dc" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>' },
+  afternoon: { greet: 'Good afternoon', icon: '<svg viewBox="0 0 120 120" width="96" height="96"><g stroke="#fff3b0" stroke-width="6" stroke-linecap="round"><path d="M60 8v14M60 98v14M8 60h14M98 60h14M23 23l10 10M87 87l10 10M97 23L87 33M33 87L23 97"/></g><circle cx="60" cy="60" r="26" fill="#ffd23f"/></svg>' },
+  evening:   { greet: 'Good evening',   icon: '<svg viewBox="0 0 120 120" width="96" height="96"><g stroke="#ffe3c4" stroke-width="5" stroke-linecap="round"><path d="M60 22v10M24 40l8 8M96 40l-8 8M10 80h14M96 80h14"/></g><path d="M30 82a30 30 0 0 1 60 0z" fill="#ff9a5c"/><path d="M12 82h96" stroke="#ffe3c4" stroke-width="5" stroke-linecap="round"/><path d="M60 92v12m-7-6l7 7 7-7" stroke="#ffe3c4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>' },
+  night:     { greet: 'Good night',     icon: '<svg viewBox="0 0 120 120" width="96" height="96"><path d="M82 70A34 34 0 0 1 44 22a36 36 0 1 0 38 48z" fill="#f4f1d0"/><g fill="#fff"><circle cx="86" cy="26" r="3"/><circle cx="102" cy="48" r="2.2"/><circle cx="70" cy="14" r="2"/></g></svg>' }
+};
+function homeScene(d){
+  const h = (d || new Date()).getHours();
+  return h >= 5 && h < 12 ? 'morning' : h >= 12 && h < 17 ? 'afternoon' : h >= 17 && h < 21 ? 'evening' : 'night';
+}
+function nextCardDue(){
+  const today = startOfDay(new Date()); let best = null;
+  state.cc.cards.forEach(card => {
+    const owed = num(card.owed); if(!(owed > 0.005)) return;
+    const due = dueAfter(lastStatementDate(card, today), card.dueDay);
+    if(!best || due < best.due) best = { card, due, owed };
+  });
+  return best ? Object.assign(best, { days: daysBetween(today, best.due) }) : null;
+}
+function renderHome(){
+  const el = document.getElementById('homeScene'); if(!el) return;
+  const now = new Date(), sc = homeScene(now), cfg = HOME_SCENES[sc];
+  if(el.dataset.scene !== sc || !document.getElementById('homeIcon').innerHTML){
+    el.dataset.scene = sc; document.getElementById('homeIcon').innerHTML = cfg.icon;
+    document.getElementById('homeGreet').textContent = cfg.greet;
+  }
+  document.getElementById('homeDate').textContent = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const sb = state.startingBalance, sbKnown = !(sb === '' || sb == null);
+  document.getElementById('homeEscrow').textContent = sbKnown ? money(num(sb)) : 'Not set';
+  const cb = state.cc.settings.bankBalance, cbKnown = !(cb === '' || cb == null);
+  document.getElementById('homeChecking').textContent = cbKnown ? money(num(cb)) : 'Not set';
+  document.getElementById('homeCheckingSub').textContent = cbKnown ? 'in your checking account' : 'tap to enter it';
+  const nd = nextCardDue(), dv = document.getElementById('homeDue'), ds = document.getElementById('homeDueSub');
+  if(!nd){ dv.textContent = 'Nothing due'; ds.textContent = 'all cards are paid up'; }
+  else{
+    dv.textContent = fmtDay(nd.due);
+    const when = nd.days < 0 ? 'past due' : nd.days === 0 ? 'due today' : nd.days === 1 ? 'tomorrow' : 'in ' + nd.days + ' days';
+    ds.textContent = (nd.card.name || 'Card') + ' · ' + money(nd.owed) + ' · ' + when;
+  }
+}
+document.addEventListener('click', (e) => { const g = e.target.closest('[data-home-go]'); if(g) setTab(g.dataset.homeGo, true); });
+setInterval(() => { if(state && state.activeTab === 'home' && !document.hidden) renderHome(); }, 60000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden && state && state.activeTab === 'home') renderHome(); });
+
 /* ============================= CLOUD SYNC (Firebase) ============================= */
 
 /* The Firebase pieces live in a separate module script and are reached through window.FB:
@@ -6163,6 +6247,7 @@ const Sync = {
 (async function init(){
   await loadState();
   ensureCards();
+  state.activeTab = 'home';   // the app always opens on Home
   ensureBudget();
   populateSettingsInputs();
   bindSettingsInputs();
