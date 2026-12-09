@@ -8,6 +8,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;700&display=swap" rel="stylesheet">
 <script>
+  /* Firebase web app config. Paste the values from Firebase console > Project settings > Your apps.
+     Leave apiKey empty to keep cloud sync switched off. These values are safe to be public;
+     your data is protected by the Firestore security rules and your Google sign-in. */
+  window.FIREBASE_CONFIG = { apiKey: "AIzaSyDk6mx_MTTfTAQ1xxCex7ciwAJB5V8FRNc", authDomain: "paycheck-pantry.firebaseapp.com", projectId: "paycheck-pantry", storageBucket: "paycheck-pantry.firebasestorage.app", messagingSenderId: "748210095701", appId: "1:748210095701:web:2ef466c54433bf265576dc" };
+</script>
+<script>
   (function(){
     try{
       var t = localStorage.getItem('escrow-theme');
@@ -1388,6 +1394,33 @@ body.pgd-lock{ overflow: hidden; }
 .rules-chip span{ font-size: 12.5px; color: var(--ink-soft); }
 .rules-chip b{ font-size: 17px; font-variant-numeric: tabular-nums; }
 .rules-edit{ align-self: stretch; min-height: 46px; }
+
+/* ---- sign in and sync ---- */
+.acct-chip{ display: inline-flex; align-items: center; justify-content: center; position: relative; min-height: 36px; min-width: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(251,246,233,.4); background: transparent; color: var(--gold-soft); font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; }
+.acct-chip[hidden]{ display: none; }
+.acct-chip.in{ padding: 0; width: 38px; height: 38px; border-radius: 50%; }
+.acct-chip img, .sync-who img{ width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.acct-chip .ini, .sync-who .ini{ width: 100%; height: 100%; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; background: var(--gold-soft); color: var(--ledger-green); }
+.sdot{ display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #8a8f86; border: 2px solid var(--masthead-bg, #1E3B2C); flex: 0 0 auto; }
+.acct-chip .sdot{ position: absolute; right: -2px; bottom: -2px; }
+.ok .sdot{ background: #3fa66b; } .busy .sdot{ background: #d9a73b; } .warn .sdot{ background: #d9a73b; } .bad .sdot{ background: #d1503b; }
+.sync-card{ padding: 16px 14px; }
+.sync-off, .sync-msg{ font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
+.sync-msg.bad{ color: #b3261e; font-weight: 600; }
+.sync-out{ display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.gbtn{ display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 20px; border-radius: 12px; border: 1px solid #dadce0; background: #fff; color: #3c4043; font-family: var(--font-body); font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.gbtn:hover{ background: #f8f9fa; }
+.sync-in{ display: flex; flex-direction: column; gap: 14px; }
+.sync-who{ display: flex; align-items: center; gap: 12px; }
+.sync-who > img, .sync-who > .ini{ width: 48px; height: 48px; flex: 0 0 auto; }
+.sync-who div{ display: flex; flex-direction: column; min-width: 0; }
+.sync-who b{ font-size: 16px; } .sync-who small{ font-size: 13px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; }
+.sync-state{ display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--rule) 28%, transparent); font-size: 14px; }
+.sync-state small{ color: var(--ink-soft); margin-left: 4px; }
+.sync-state .sdot{ border-color: transparent; }
+.sync-btns{ display: flex; gap: 10px; flex-wrap: wrap; } .sync-btns .btn{ min-height: 44px; }
+.sync-foot{ flex-wrap: wrap; }
+@media (max-width: 700px){ .sync-foot .btn{ flex: 1 1 auto; } .sync-foot .grow{ display: none; } }
 /* ---- bigger touch targets on phones ---- */
 .toggle button, .sort-tools .btn.sm, .collapse-tools button{ min-height: 40px; }
 .sort-tools .btn.sm{ padding: 8px 14px; }
@@ -1524,6 +1557,7 @@ body.pgd-lock{ overflow: hidden; }
 
     </div>
     <div class="masthead-tools">
+      <button type="button" class="acct-chip" id="acctChip" hidden></button>
       <button type="button" class="theme-switch" id="themeSwitch" role="switch" aria-checked="false" aria-label="Dark mode">
         <span class="lbl" id="themeLabel">Light</span>
         <span class="track"><span class="thumb">
@@ -1858,6 +1892,17 @@ body.pgd-lock{ overflow: hidden; }
 
   <div class="save-status">&nbsp;</div>
 
+  <div class="section" id="syncSection">
+    <div class="section-head">
+      <h2>Sign in and sync <button type="button" class="info-i" data-info-for="infoSync" aria-expanded="false" aria-controls="infoSync" aria-label="More information">i</button></h2>
+      <span class="hint" id="syncHint">same data on every device</span>
+    </div>
+    <div class="panel">
+      <div id="infoSync" hidden class="info-note section-note">Sign in with Google and your plan is saved online under your account. Open this page on any phone or computer, sign in, and it is all there. Every change uploads a few seconds after you make it. Without signing in, everything still works and stays on this device only.</div>
+      <div id="syncBox" class="sync-card"></div>
+    </div>
+  </div>
+
   <div class="section">
     <div class="section-head">
       <h2>Alchemy: recurring bills <button type="button" class="info-i" data-info-for="infoNote6" aria-expanded="false" aria-controls="infoNote6" aria-label="More information">i</button></h2>
@@ -2157,6 +2202,7 @@ async function saveNow(){
 }
 
 function scheduleSave(){
+  try{ if(typeof Sync !== 'undefined') Sync.onLocalChange(); }catch(_){}
   setSaveStatus('saving…');
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveNow, 400);
@@ -2221,10 +2267,12 @@ async function loadState(){
       recomputeIdCounter();
     }else{
       // No record exists at all — this is a genuine first visit.
+      window.__freshInstall = true;
       seedDefaults();
     }
   }catch(e){
     console.warn('Could not read saved state, starting fresh:', e.message);
+    window.__freshInstall = true;
     seedDefaults();
   }
 }
@@ -5761,6 +5809,195 @@ function initTheme(){
   }catch(e){}
 }
 
+/* ============================= CLOUD SYNC (Firebase) ============================= */
+
+/* The Firebase pieces live in a separate module script and are reached through window.FB:
+   { user, signIn(), signOut(), pull(), push(json, expectedRev) }.
+   Everything here works the same if FB is missing: the app just stays local-only. */
+const Sync = {
+  meta: { uid: '', rev: 0, dirty: false, edited: false, editedAt: 0, syncedAt: 0 },
+  status: 'off',            // off | out | idle | syncing | offline | paused | error
+  detail: '',
+  pushTimer: 0, busy: false, dialogOpen: false, ready: false,
+
+  enabled(){ return !!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey); },
+  fb(){ return window.FB && !window.FB.failed ? window.FB : null; },
+  user(){ const f = this.fb(); return f && f.user ? f.user : null; },
+  /* Encryption hooks: today they pass the text straight through. */
+  encode(text){ return text; },
+  decode(text){ return text; },
+
+  async init(){
+    try{ const raw = await LocalStore.get('escrow-sync'); if(raw) Object.assign(this.meta, JSON.parse(raw)); }catch(_){}
+    window.addEventListener('fb-ready', () => this.refresh());
+    window.addEventListener('fb-auth', () => this.onAuth());
+    window.addEventListener('online', () => { if(this.user() && this.meta.dirty) this.queuePush(300); });
+    document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') this.onFocus(); });
+    const box = document.getElementById('syncBox');
+    box.addEventListener('click', (e) => {
+      if(e.target.closest('[data-sync-in]')) this.signIn();
+      else if(e.target.closest('[data-sync-out]')) this.signOut();
+      else if(e.target.closest('[data-sync-now]')) this.syncNow(true);
+    });
+    document.getElementById('acctChip').addEventListener('click', () => { setTab('settings', true); const s = document.getElementById('syncSection'); if(s) s.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+    this.refresh();
+    setTimeout(() => { this.ready = true; this.seedJson = this.sig(); }, 800);
+    if(this.user()) this.onAuth();
+  },
+  async saveMeta(){ try{ await LocalStore.set('escrow-sync', JSON.stringify(this.meta)); }catch(_){} },
+  onLocalChange(){
+    if(!this.ready) return;   // startup seeding and migration are not user edits
+    this.meta.edited = true; this.meta.editedAt = Date.now();
+    if(this.user() && this.status !== 'paused'){ this.meta.dirty = true; this.saveMeta(); this.queuePush(2500); }
+    else if(this.meta.uid){ this.meta.dirty = true; this.saveMeta(); }
+    else this.saveMeta();
+  },
+  queuePush(ms){ clearTimeout(this.pushTimer); this.pushTimer = setTimeout(() => this.syncNow(false), ms); },
+  set(status, detail){ this.status = status; this.detail = detail || ''; this.refresh(); },
+
+  async signIn(){
+    const f = this.fb(); if(!f){ this.set('error', 'Sign-in could not load. Check your connection and refresh.'); return; }
+    this.set('syncing', 'Opening Google sign-in…');
+    try{ await f.signIn(); }catch(e){ this.set('out', e && e.message ? 'Sign-in did not finish: ' + e.message : 'Sign-in did not finish.'); }
+  },
+  async signOut(){
+    const f = this.fb(); if(f){ try{ await f.signOut(); }catch(_){} }
+    clearTimeout(this.pushTimer);
+    this.set('out', 'Signed out. Your data stays on this device.');
+  },
+  async onAuth(){
+    const u = this.user();
+    if(!u){ this.set('out', ''); return; }
+    await this.syncNow(true, true);
+  },
+  onFocus(){
+    if(!this.user() || this.busy || this.dialogOpen) return;
+    if(document.getElementById('edOv') && !document.getElementById('edOv').hidden) return;
+    this.syncNow(false);
+  },
+  isPristine(){ return !!window.__freshInstall && !!this.seedJson && this.sig() === this.seedJson; },
+  /* fingerprint of the real data, ignoring which tab is open and which sections are folded */
+  sig(){ const c = Object.assign({}, state); delete c.activeTab; delete c.collapsed; return JSON.stringify(c); },
+
+  async syncNow(manual, firstLink){
+    const f = this.fb(), u = this.user();
+    if(!f || !u || this.busy) return;
+    this.busy = true; clearTimeout(this.pushTimer);
+    this.set('syncing', 'Syncing…');
+    try{
+      const same = this.meta.uid === u.uid;
+      const cloud = await f.pull();
+      if(!cloud){
+        const r = await f.push(this.encode(JSON.stringify(state)), 0);
+        if(r.conflict){ await this.decide(r.cloud, u); }
+        else await this.pushed(u, r.rev);
+      }else if(this.isPristine() && !same){
+        await this.applyCloud(cloud, u);
+      }else if(same && this.meta.rev === cloud.rev){
+        if(this.meta.dirty){
+          const r = await f.push(this.encode(JSON.stringify(state)), cloud.rev);
+          if(r.conflict) await this.decide(r.cloud, u); else await this.pushed(u, r.rev);
+        }else this.set('idle', 'Up to date');
+      }else if(same && !this.meta.dirty){
+        await this.applyCloud(cloud, u);
+      }else{
+        await this.decide(cloud, u);
+      }
+    }catch(e){
+      const offline = !navigator.onLine || /offline|unavailable|network/i.test(String(e && (e.code || e.message)));
+      if(offline){ this.set('offline', 'Waiting for a connection. Changes will upload when you are back online.'); }
+      else if(e && /permission|insufficient/i.test(String(e.code || e.message))) this.set('error', 'The online database refused the request. Check the Firestore security rules.');
+      else this.set('error', 'Could not sync: ' + (e && e.message ? e.message : 'unknown error'));
+    }finally{ this.busy = false; }
+  },
+  async pushed(u, rev){
+    this.meta.uid = u.uid; this.meta.rev = rev; this.meta.dirty = false; this.meta.syncedAt = Date.now();
+    await this.saveMeta();
+    this.set('idle', 'Saved online just now');
+  },
+  async applyCloud(cloud, u){
+    let text;
+    try{ text = this.decode(cloud.data); const parsed = JSON.parse(text); if(!parsed || typeof parsed !== 'object') throw new Error('bad'); }
+    catch(_){ this.set('error', 'The saved online copy could not be read, so nothing was changed.'); return; }
+    clearTimeout(saveTimer); saveTimer = null;
+    await LocalStore.set('escrow-state', text);
+    this.meta = Object.assign(this.meta, { uid: u.uid, rev: cloud.rev, dirty: false, edited: true, syncedAt: Date.now() });
+    await this.saveMeta();
+    this.set('syncing', 'Loading your saved plan…');
+    setTimeout(() => location.reload(), 350);
+  },
+  async decide(cloud, u){
+    this.dialogOpen = true;
+    this.set('paused', 'Choose which copy to keep.');
+    const choice = await this.chooseDialog(cloud);
+    this.dialogOpen = false;
+    if(choice === 'cloud'){ await this.applyCloud(cloud, u); return; }
+    if(choice === 'local'){
+      const f = this.fb();
+      const r = await f.push(this.encode(JSON.stringify(state)), cloud ? cloud.rev : 0);
+      if(r.conflict){ this.set('error', 'The online copy changed again. Press Sync now to try once more.'); return; }
+      await this.pushed(u, r.rev); return;
+    }
+    this.set('paused', 'Not synced yet. Press Sync now when you have decided.');
+  },
+  chooseDialog(cloud){
+    return new Promise(resolve => {
+      let cs = null; try{ cs = JSON.parse(this.decode(cloud.data)); }catch(_){}
+      const fmt = (ms) => ms ? new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'unknown time';
+      const block = (title, when, st) => `<div class="pgd-card"><div class="pgd-sec">${title}</div><div class="pgd-note"><b>${when}</b><br>${st ? summaryLines(dataSummary(st)).map(escHtml).join('<br>') : 'Could not read this copy.'}</div></div>`;
+      const ov = document.createElement('div');
+      ov.className = 'pgd ed ed-modal tab-pane pg-t-escrow'; ov.id = 'syncDlg';
+      ov.innerHTML = `<div class="pgd-backdrop"></div><section class="pgd-panel" role="dialog" aria-modal="true" aria-labelledby="syncDlgT">
+        <header class="pgd-head"><div class="pgd-title"><b id="syncDlgT">Two different copies found</b><small>Pick the one to keep. The other is replaced.</small></div></header>
+        <div class="pgd-body">${block('Saved online', 'Last saved ' + fmt(cloud.savedAt), cs)}${block('On this device', 'Last changed ' + fmt(this.meta.editedAt), state)}</div>
+        <footer class="ed-foot sync-foot"><button type="button" class="btn ghost" data-pick="later">Later</button><span class="grow"></span><button type="button" class="btn ghost" data-pick="cloud">Use online</button><button type="button" class="btn" data-pick="local">Keep this device</button></footer></section>`;
+      document.body.appendChild(ov); document.body.classList.add('pgd-lock');
+      void ov.offsetWidth; ov.classList.add('open');
+      ov.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-pick]'); if(!b) return;
+        document.body.classList.remove('pgd-lock'); ov.classList.remove('open');
+        setTimeout(() => ov.remove(), 250);
+        resolve(b.dataset.pick === 'later' ? null : b.dataset.pick);
+      });
+    });
+  },
+
+  refresh(){
+    const chip = document.getElementById('acctChip'), box = document.getElementById('syncBox'), hint = document.getElementById('syncHint');
+    if(!box) return;
+    if(!this.enabled()){
+      if(chip) chip.hidden = true;
+      if(hint) hint.textContent = 'not set up yet';
+      box.innerHTML = '<div class="sync-off"><b>Cloud sync is not switched on yet.</b> It needs a one-time Firebase setup. Until then, your data stays on this device, and the backup below still works.</div>';
+      return;
+    }
+    const f = this.fb(), u = this.user();
+    const dot = { idle: 'ok', syncing: 'busy', offline: 'warn', paused: 'warn', error: 'bad' }[this.status] || '';
+    if(chip){
+      chip.hidden = false;
+      chip.className = 'acct-chip ' + (u ? 'in ' + dot : '');
+      chip.innerHTML = u ? `${u.photo ? `<img src="${escapeAttr(u.photo)}" alt="" referrerpolicy="no-referrer">` : `<span class="ini">${escHtml((u.name || u.email || '?').trim()[0].toUpperCase())}</span>`}<i class="sdot"></i>` : 'Sign in';
+      chip.setAttribute('aria-label', u ? 'Signed in as ' + (u.email || u.name) + '. Open sync settings.' : 'Sign in with Google');
+    }
+    if(hint) hint.textContent = u ? (this.status === 'idle' ? 'saved online' : this.status === 'syncing' ? 'syncing…' : 'needs attention') : 'same data on every device';
+    if(!f){
+      box.innerHTML = '<div class="sync-off">' + (window.FB && window.FB.failed ? 'Sign-in could not load. Check your connection and refresh the page.' : 'Loading sign-in…') + '</div>';
+      return;
+    }
+    if(!u){
+      box.innerHTML = `<div class="sync-out"><button type="button" class="gbtn" data-sync-in="1"><svg viewBox="0 0 18 18" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.72A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.18.29-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.82.96 4.05l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 9 0 9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>Sign in with Google</button>${this.detail ? `<div class="sync-msg ${this.status === 'error' ? 'bad' : ''}">${escHtml(this.detail)}</div>` : '<div class="sync-msg">Not signed in. Your data is on this device only.</div>'}</div>`;
+      return;
+    }
+    const ago = this.meta.syncedAt ? 'Last synced ' + new Date(this.meta.syncedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+    box.innerHTML = `<div class="sync-in">
+      <div class="sync-who">${u.photo ? `<img src="${escapeAttr(u.photo)}" alt="" referrerpolicy="no-referrer">` : `<span class="ini">${escHtml((u.name || u.email || '?').trim()[0].toUpperCase())}</span>`}
+        <div><b>${escHtml(u.name || 'Signed in')}</b><small>${escHtml(u.email || '')}</small></div></div>
+      <div class="sync-state ${dot}"><i class="sdot"></i><span>${escHtml(this.detail || (this.status === 'idle' ? 'Up to date' : ''))}${ago && this.status === 'idle' ? ' <small>' + escHtml(ago) + '</small>' : ''}</span></div>
+      <div class="sync-btns"><button type="button" class="btn" data-sync-now="1">Sync now</button><button type="button" class="btn ghost" data-sync-out="1">Sign out</button></div>
+    </div>`;
+  }
+};
+
 /* ============================= INIT ============================= */
 
 (async function init(){
@@ -5778,7 +6015,57 @@ function initTheme(){
   initCollapsibles();
   initTheme();
   initCushionHelp();
+  Sync.init();
 })();
+</script>
+<script type="module">
+/* Firebase layer: Google sign-in and one Firestore document per user (users/{uid}).
+   Loaded from Google's CDN only when FIREBASE_CONFIG has an apiKey. */
+const cfg = window.FIREBASE_CONFIG;
+if(cfg && cfg.apiKey){
+  try{
+    const V = '10.14.1', base = 'https://www.gstatic.com/firebasejs/' + V + '/';
+    const [{ initializeApp }, A, F] = await Promise.all([
+      import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')
+    ]);
+    const app = initializeApp(cfg), auth = A.getAuth(app), db = F.getFirestore(app);
+    const FB = {
+      user: null,
+      async signIn(){
+        const prov = new A.GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
+        try{ await A.signInWithPopup(auth, prov); }
+        catch(e){
+          if(e && ['auth/popup-blocked', 'auth/cancelled-popup-request', 'auth/operation-not-supported-in-this-environment'].includes(e.code)){ await A.signInWithRedirect(auth, prov); }
+          else if(e && e.code === 'auth/popup-closed-by-user'){ return; }
+          else throw e;
+        }
+      },
+      signOut(){ return A.signOut(auth); },
+      _ref(){ return F.doc(db, 'users', auth.currentUser.uid); },
+      _shape(snap){ if(!snap.exists()) return null; const d = snap.data(); return { rev: d.rev || 0, data: d.data, savedAt: d.savedAt && d.savedAt.toMillis ? d.savedAt.toMillis() : 0 }; },
+      async pull(){ return FB._shape(await F.getDoc(FB._ref())); },
+      async push(json, expectedRev){
+        const ref = FB._ref();
+        return F.runTransaction(db, async (tx) => {
+          const snap = await tx.get(ref), cur = snap.exists() ? (snap.data().rev || 0) : 0;
+          if(cur !== expectedRev) return { conflict: true, cloud: FB._shape(snap) };
+          tx.set(ref, { data: json, rev: cur + 1, savedAt: F.serverTimestamp(), schema: 1 });
+          return { ok: true, rev: cur + 1 };
+        });
+      }
+    };
+    window.FB = FB;
+    A.onAuthStateChanged(auth, (u) => {
+      FB.user = u ? { uid: u.uid, name: u.displayName || '', email: u.email || '', photo: u.photoURL || '' } : null;
+      window.dispatchEvent(new CustomEvent('fb-auth'));
+    });
+    window.dispatchEvent(new CustomEvent('fb-ready'));
+  }catch(e){
+    console.warn('Firebase could not load:', e && e.message);
+    window.FB = { failed: true };
+    window.dispatchEvent(new CustomEvent('fb-ready'));
+  }
+}
 </script>
 </body>
 </html>
