@@ -1668,6 +1668,29 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
 .pgd .pgd-f input, .pgd .pgd-f select{ font-size: 17px; min-height: 50px; }
 @media (max-width: 860px){ .pgd-tx{ grid-template-columns: 1fr 1fr auto; } }
 
+
+/* receipt capture */
+.rc-msg, .rc-start{ text-align: center; align-items: center; font-size: 16px; line-height: 1.45; }
+.rc-msg p, .rc-start p{ margin: 4px 0; }
+.rc-small{ font-size: 13px !important; color: var(--ink-soft); }
+.rc-btn{ display: flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; min-height: 54px; font-size: 17px; font-weight: 700; border-radius: 14px; cursor: pointer; }
+.rc-btn[disabled]{ opacity: .5; }
+.rc-spin{ width: 34px; height: 34px; border-radius: 50%; border: 4px solid var(--rule); border-top-color: var(--accent-fill, #2f6b4f); animation: rcspin .9s linear infinite; margin: 6px auto; }
+@keyframes rcspin{ to{ transform: rotate(360deg); } }
+.rc-two{ display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rc-sum{ font-size: 15px; color: var(--ink-soft); } .rc-sum b{ color: var(--ink); font-size: 16px; }
+.rc-warn{ font-size: 14px; color: var(--c-bill, #b3261e); font-weight: 700; }
+.rc-ghead{ display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 17px; }
+.rc-gtot{ font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; }
+.rc-group{ border-left: 5px solid var(--c-escrow, var(--accent-fill)); }
+.rc-skip{ border-left-color: var(--c-bill, #b3261e); opacity: .92; }
+.rc-item{ display: grid; grid-template-columns: 1fr 112px; gap: 6px 8px; padding: 8px 0; border-top: 1px solid var(--rule); }
+.rc-item select{ grid-column: 1 / -1; }
+.rc-item input, .rc-item select{ font-size: 16px; min-height: 46px; box-sizing: border-box; min-width: 0; }
+.rc-amt{ display: flex; align-items: center; gap: 3px; font-weight: 700; } .rc-amt input{ width: 100%; }
+.rc-tax{ display: flex; justify-content: space-between; font-size: 14px; color: var(--ink-soft); padding-top: 6px; border-top: 1px dashed var(--rule); }
+.rc-foot{ display: flex; flex-direction: column; gap: 10px; padding: 4px 0 24px; }
+
 /* heads-up tab, delete plan, undo toast */
 .pg-heads{ border-radius: 16px; overflow: hidden; border: 1px solid var(--rule); background: var(--glass-strong, transparent); }
 .pg-heads.bad{ border-color: color-mix(in srgb, var(--c-bill) 55%, transparent); } .pg-heads.warn{ border-color: color-mix(in srgb, var(--c-use) 55%, transparent); }
@@ -1765,6 +1788,7 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
       <button type="button" role="menuitem" class="menu-item" data-menu-tab="escrow"><span class="mi-ico" aria-hidden="true">🏦</span>Escrow Planner</button>
       <button type="button" role="menuitem" class="menu-item" data-menu-tab="cards"><span class="mi-ico" aria-hidden="true">💳</span>Credit Cards</button>
       <button type="button" role="menuitem" class="menu-item" data-menu-tab="plans"><span class="mi-ico" aria-hidden="true">📅</span>Paycheck Plans</button>
+      <button type="button" role="menuitem" class="menu-item" data-menu-act="receipt"><span class="mi-ico" aria-hidden="true">📷</span>Capture receipt</button>
       <button type="button" role="menuitem" class="menu-item" data-menu-tab="settings"><span class="mi-ico" aria-hidden="true">⚙️</span>Settings</button>
     </div>
   </nav>
@@ -3966,6 +3990,7 @@ function initMenu(){
   const btn = document.getElementById('menuBtn'); if(!btn) return;
   btn.addEventListener('click', () => setMenuOpen(btn.getAttribute('aria-expanded') !== 'true'));
   document.querySelectorAll('[data-menu-tab]').forEach(b => b.addEventListener('click', () => { setTab(b.dataset.menuTab, true); setMenuOpen(false); btn.focus({ preventScroll: true }); }));
+  document.querySelectorAll('[data-menu-act="receipt"]').forEach(b => b.addEventListener('click', () => { setMenuOpen(false); openReceipt(); }));
   document.addEventListener('click', (e) => { if(btn.getAttribute('aria-expanded') === 'true' && !e.target.closest('#menubar')) setMenuOpen(false); });
   document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true'){ setMenuOpen(false); btn.focus({ preventScroll: true }); } });
 }
@@ -6204,6 +6229,146 @@ setInterval(() => { if(state && state.activeTab === 'home' && !document.hidden) 
 document.addEventListener('visibilitychange', () => { if(!document.hidden && state && state.activeTab === 'home') renderHome(); });
 
 /* ============================= BANK LINK (SimpleFIN via your own proxy) ============================= */
+/* ---------- receipt capture: photo -> items sorted into plan categories -> approve and log ---------- */
+const Receipt = {
+  ov: null, rc: null,
+  targets(plan){
+    const out = [];
+    (plan ? plan.lines : []).forEach(l => {
+      if(!['other', 'bill', 'cardUse'].includes(l.type)) return;
+      const ic = l.icon || PG_ICON_DEFAULT[l.type] || '';
+      if(l.type === 'cardUse' && (l.subs || []).length){
+        const c = cardById(l.cardId); const cn = (c && c.name) || 'Card';
+        l.subs.forEach(x => out.push({ key: l.id + '|' + x.id, line: l.id, unit: x.id, label: (x.label || 'Item') + ' (' + cn + ')' }));
+      }else{
+        const c = l.type === 'cardUse' ? cardById(l.cardId) : null;
+        const nm = l.type === 'cardUse' ? ((c && c.name) || 'Card') + ' spending' : (l.label || (PLAN_TYPES[l.type] || {}).label || 'Item');
+        out.push({ key: l.id + '|' + l.id, line: l.id, unit: l.id, label: nm });
+      }
+    });
+    const seen = {}; out.forEach(t => { seen[t.label] = (seen[t.label] || 0) + 1; if(seen[t.label] > 1) t.label += ' #' + seen[t.label]; });
+    return out;
+  },
+  el(){
+    if(this.ov) return this.ov;
+    const ov = document.createElement('div');
+    ov.id = 'rcptDlg'; ov.className = 'pgd ed ed-modal tab-pane pg-t-escrow'; ov.hidden = true;
+    ov.innerHTML = '<div class="pgd-backdrop" data-rc-close="1"></div><section class="pgd-panel" role="dialog" aria-modal="true" aria-label="Capture a receipt"><header class="pgd-head"><button type="button" class="pgd-back" data-rc-close="1" aria-label="Close">‹</button><div class="pgd-title"><b>📷 Capture receipt</b><small id="rcSub"></small></div></header><div class="pgd-body" id="rcBody"></div></section>';
+    document.body.appendChild(ov); this.ov = ov;
+    ov.addEventListener('click', (e) => this.onClick(e));
+    ov.addEventListener('change', (e) => this.onChange(e));
+    document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && !ov.hidden) this.close(); });
+    return ov;
+  },
+  show(){ const ov = this.el(); ov.hidden = false; void ov.offsetWidth; ov.classList.add('open'); document.body.classList.add('pgd-lock'); },
+  close(){ const ov = this.ov; if(!ov) return; ov.classList.remove('open'); document.body.classList.remove('pgd-lock'); setTimeout(() => { ov.hidden = true; }, 250); this.rc = null; },
+  body(html, sub){ this.el(); document.getElementById('rcBody').innerHTML = html; document.getElementById('rcSub').textContent = sub || ''; },
+  open(){
+    const plan = selectedPlan();
+    this.show();
+    if(!Bank.enabled() || !Bank.fbUser()){
+      this.body('<div class="pgd-card rc-msg"><b>Sign in first</b><p>Receipt reading runs through your private Worker, so you need to be signed in with Google. Open Settings, sign in, then try again.</p></div>', ''); return;
+    }
+    if(!plan){ this.body('<div class="pgd-card rc-msg"><b>Pick a paycheck plan first</b><p>Receipts are logged into a paycheck plan. Open Paycheck Plans and choose or make one, then come back.</p></div>', ''); return; }
+    const t = this.targets(plan);
+    if(!t.length){ this.body('<div class="pgd-card rc-msg"><b>Nothing to log into yet</b><p>This plan has no card spending, bill or savings/other lines. Add one (for example Card spending with items like Groceries and Pet food), then capture the receipt.</p></div>', ''); return; }
+    this.rc = { plan: plan.id, targets: t };
+    this.body(`<div class="pgd-card rc-start">
+      <p>Take a photo of the receipt. It will read every item, sort them into your categories and let you approve before anything is logged.</p>
+      <label class="btn rc-btn">📷 Take a photo<input type="file" accept="image/*" capture="environment" id="rcCam" hidden></label>
+      <label class="btn ghost rc-btn">🖼️ Choose from photos<input type="file" accept="image/*" id="rcPick" hidden></label>
+      <p class="rc-small">Logging into the plan for ${escHtml(fmtDay(parseDateInput(plan.date)) || 'this paycheck')}. Categories: ${t.map(x => escHtml(x.label)).join(', ')}.</p></div>`, 'Photo to categories');
+  },
+  async shrink(file){
+    const url = URL.createObjectURL(file);
+    try{
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('That photo could not be opened.')); i.src = url; });
+      const k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', 0.82);
+    } finally { URL.revokeObjectURL(url); }
+  },
+  async onFile(file){
+    const rc = this.rc; if(!rc || !file) return;
+    this.body('<div class="pgd-card rc-msg"><div class="rc-spin" aria-hidden="true"></div><b>Reading your receipt…</b><p>This takes a few seconds.</p></div>', '');
+    try{
+      const image = await this.shrink(file);
+      const out = await Bank.call('/receipt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image, categories: rc.targets.map(t => t.label) }) });
+      const byLabel = {}; rc.targets.forEach(t => { byLabel[t.label] = t.key; });
+      rc.store = String(out.store || '').trim(); rc.date = /^\d{4}-\d{2}-\d{2}$/.test(out.date || '') ? out.date : formatDateInput(startOfDay(new Date()));
+      rc.tax = Math.max(0, num(out.tax)); rc.total = num(out.total);
+      rc.items = (out.items || []).map((x, i) => ({ id: i, name: String(x.name || 'Item'), amount: r2(num(x.amount)), key: byLabel[x.category] || '' }));
+      if(!rc.items.length){ this.body('<div class="pgd-card rc-msg"><b>No items found</b><p>Try again with the whole receipt in view, flat and well lit.</p><button type="button" class="btn rc-btn" data-rc-again="1">Try again</button></div>', ''); return; }
+      this.review();
+    }catch(e){
+      this.body(`<div class="pgd-card rc-msg"><b>Could not read that receipt</b><p>${escHtml(e && e.message || 'Something went wrong.')}</p><button type="button" class="btn rc-btn" data-rc-again="1">Try again</button></div>`, '');
+    }
+  },
+  groups(){
+    const rc = this.rc, order = [], map = {};
+    rc.items.forEach(it => { const k = it.key || ''; if(!map[k]){ map[k] = { key: k, items: [], sub: 0 }; order.push(k); } map[k].items.push(it); map[k].sub = r2(map[k].sub + it.amount); });
+    const gs = order.map(k => map[k]).sort((a, b) => (a.key === '') - (b.key === ''));
+    const assigned = gs.filter(g => g.key !== ''), base = assigned.reduce((t, g) => t + Math.max(0, g.sub), 0);
+    let left = rc.tax;
+    assigned.forEach((g, i) => { const share = i === assigned.length - 1 ? left : (base > 0 ? r2(rc.tax * Math.max(0, g.sub) / base) : 0); g.tax = r2(share); left = r2(left - g.tax); g.total = r2(g.sub + g.tax); });
+    gs.forEach(g => { if(g.key === ''){ g.tax = 0; g.total = g.sub; } });
+    return gs;
+  },
+  review(){
+    const rc = this.rc, gs = this.groups();
+    const opts = (sel) => '<option value="">Skip (don’t log)</option>' + rc.targets.map(t => `<option value="${escapeAttr(t.key)}" ${t.key === sel ? 'selected' : ''}>${escHtml(t.label)}</option>`).join('');
+    const label = (k) => (rc.targets.find(t => t.key === k) || {}).label;
+    const loggable = gs.filter(g => g.key !== '' && g.total > 0);
+    const sumLog = r2(loggable.reduce((t, g) => t + g.total, 0)), all = r2(gs.reduce((t, g) => t + g.total, 0));
+    const mismatch = rc.total > 0 && Math.abs(all - rc.total) > 0.05;
+    const html = `<div class="pgd-card rc-top">
+        <div class="rc-two"><label class="pgd-f">Store<input type="text" value="${escapeAttr(rc.store)}" data-rc-f="store"></label>
+        <label class="pgd-f">Date<input type="date" value="${rc.date}" data-rc-f="date"></label></div>
+        <div class="rc-sum">Receipt total <b>${rc.total > 0 ? money(rc.total) : 'not found'}</b> · Items${rc.tax > 0 ? ' + tax ' + money(rc.tax) : ''} <b>${money(all)}</b></div>
+        ${mismatch ? '<div class="rc-warn">The items and tax don’t add up to the receipt total. Check the amounts below before logging.</div>' : ''}
+      </div>` + gs.map(g => `<div class="pgd-card rc-group ${g.key === '' ? 'rc-skip' : ''}">
+        <div class="rc-ghead"><b>${g.key === '' ? 'Not assigned' : escHtml(label(g.key) || 'Item')}</b><span class="rc-gtot">${money(g.total)}</span></div>
+        ${g.items.map(it => `<div class="rc-item"><input type="text" class="rc-name" value="${escapeAttr(it.name)}" data-rc-item="${it.id}" data-rc-f="name" aria-label="Item"><label class="rc-amt"><span aria-hidden="true">$</span><input type="number" step="0.01" inputmode="decimal" value="${it.amount}" data-rc-item="${it.id}" data-rc-f="amount" aria-label="Amount"></label><select data-rc-item="${it.id}" data-rc-f="key" aria-label="Where it goes">${opts(it.key)}</select></div>`).join('')}
+        ${g.tax > 0 ? `<div class="rc-tax">Share of tax <span>${money(g.tax)}</span></div>` : ''}
+      </div>`).join('') + `<div class="rc-foot"><button type="button" class="btn rc-btn" data-rc-log="1" ${loggable.length ? '' : 'disabled'}>Log ${loggable.length} transaction${loggable.length === 1 ? '' : 's'} · ${money(sumLog)}</button><button type="button" class="btn ghost rc-btn" data-rc-close="1">Cancel</button></div>`;
+    const body = document.getElementById('rcBody'), keep = body.scrollTop;
+    this.body(html, 'Check and approve'); body.scrollTop = keep;
+  },
+  onChange(e){
+    const t = e.target, rc = this.rc;
+    if(t.id === 'rcCam' || t.id === 'rcPick'){ const f = t.files && t.files[0]; if(f) this.onFile(f); return; }
+    if(!rc || !rc.items) return;
+    if(t.dataset.rcF && t.dataset.rcItem === undefined){ rc[t.dataset.rcF] = t.value; return; }
+    const it = rc.items.find(x => String(x.id) === t.dataset.rcItem); if(!it) return;
+    const f = t.dataset.rcF;
+    if(f === 'amount') it.amount = r2(num(t.value)); else if(f === 'name') it.name = t.value; else it.key = t.value;
+    this.review();
+  },
+  onClick(e){
+    if(e.target.closest('[data-rc-close]')){ this.close(); return; }
+    if(e.target.closest('[data-rc-again]')){ this.open(); return; }
+    if(e.target.closest('[data-rc-log]')) this.log();
+  },
+  log(){
+    const rc = this.rc, plan = state.budget.plans.find(p => p.id === rc.plan); if(!rc || !plan) return;
+    const gs = this.groups().filter(g => g.key !== '' && g.total > 0);
+    let n = 0;
+    gs.forEach(g => {
+      const [lid, uid] = g.key.split('|'), l = plan.lines.find(x => x.id === lid); if(!l) return;
+      const u = uid === lid ? l : (l.subs || []).find(x => x.id === uid); if(!u) return;
+      if(!Array.isArray(u.txns)) u.txns = [];
+      if(!u.txns.length && hasActual(u)) u.txns.push({ id: newId(), label: 'Earlier total', amount: num(u.actual), date: '' });
+      const names = g.items.map(x => x.name).join(', ');
+      u.txns.push({ id: newId(), date: rc.date, label: ((rc.store ? rc.store + ': ' : '') + names).slice(0, 90), amount: g.total });
+      syncActuals(l); n++;
+    });
+    this.close(); renderPlanEditor(); scheduleSave();
+    showUndoToast('Logged ' + n + ' transaction' + (n === 1 ? '' : 's') + ' from the receipt.', null);
+  }
+};
+function openReceipt(){ Receipt.open(); }
+
 const Bank = {
   status: 'idle', msg: '', connected: null, busy: false,
   enabled(){ return !!window.BANK_API; },

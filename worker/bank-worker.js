@@ -7,6 +7,7 @@
      Variables:   FIREBASE_PROJECT_ID  = paycheck-pantry
                   ALLOWED_UID          = (your Firebase user id)
                   ALLOWED_ORIGIN       = https://furthew-dev.github.io
+     Secret:      OPENAI_API_KEY (receipt reader). Optional: OPENAI_MODEL, RECEIPT_DAILY_LIMIT (default 40)
      KV binding:  name PANTRY  (a KV namespace you create)
 */
 const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
@@ -92,6 +93,28 @@ export default {
         const out = slim(await simplefinFetch(accessUrl, withTx), withTx);
         if(!withTx){ await env.PANTRY.put('cache', JSON.stringify(out)); await env.PANTRY.put('fetched_at', String(Date.now())); }
         return json(env, Object.assign(out, { fetchedAt: withTx ? Date.now() : Date.now(), cached: false }));
+      }
+      if(path === '/receipt' && request.method === 'POST'){
+        if(!env.OPENAI_API_KEY) return json(env, { error: 'The receipt reader is not set up yet. Add the OPENAI_API_KEY secret to the Worker.' }, 503);
+        const day = 'rcpt:' + new Date().toISOString().slice(0, 10), used = Number(await env.PANTRY.get(day)) || 0;
+        if(used >= (Number(env.RECEIPT_DAILY_LIMIT) || 40)) return json(env, { error: 'Daily receipt limit reached. Try again tomorrow.' }, 429);
+        const body = await request.json();
+        const image = String(body.image || '');
+        if(!/^data:image\/(jpeg|png|webp);base64,/.test(image) || image.length > 5000000) return json(env, { error: 'That image could not be used. Try a clearer, smaller photo.' }, 400);
+        const cats = (Array.isArray(body.categories) ? body.categories : []).map(x => String(x).slice(0, 60)).slice(0, 40);
+        const allowed = cats.concat(['Other']);
+        const schema = { name: 'receipt', strict: true, schema: { type: 'object', additionalProperties: false, required: ['store', 'date', 'items', 'tax', 'total'], properties: {
+          store: { type: 'string' }, date: { type: 'string' }, tax: { type: 'number' }, total: { type: 'number' },
+          items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['name', 'amount', 'category'], properties: { name: { type: 'string' }, amount: { type: 'number' }, category: { type: 'string', enum: allowed } } } } } } };
+        const prompt = 'Read this store receipt. List every purchased item with its final line total in dollars (quantity times price already applied). Put coupons or discounts as negative amounts on their own lines. Do not list tax or the grand total as items; give tax and total in their own fields (0 if not shown). date must be YYYY-MM-DD, or an empty string if unreadable. Give each item the single best matching category from this list: ' + allowed.join(' | ') + '. Use Other when none fits. Use plain readable item names (expand receipt abbreviations when obvious).';
+        const r = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.OPENAI_API_KEY },
+          body: JSON.stringify({ model: env.OPENAI_MODEL || 'gpt-4o-mini', temperature: 0, max_tokens: 2500, response_format: { type: 'json_schema', json_schema: schema },
+            messages: [{ role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: image, detail: 'high' } }] }] }) });
+        const j = await r.json().catch(() => ({}));
+        if(!r.ok) return json(env, { error: 'The receipt reader said: ' + ((j.error && j.error.message) || r.status) }, 502);
+        let out; try{ out = JSON.parse(j.choices[0].message.content); }catch(_){ return json(env, { error: 'Could not read that receipt. Try a clearer photo.' }, 502); }
+        await env.PANTRY.put(day, String(used + 1), { expirationTtl: 172800 });
+        return json(env, out);
       }
       return json(env, { error: 'Not found' }, 404);
     }catch(e){ return json(env, { error: String(e && e.message || e) }, 502); }
