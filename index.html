@@ -6086,7 +6086,8 @@ const Bank = {
   data(){ if(!state.bank || typeof state.bank !== 'object') state.bank = {}; const b = state.bank; if(!b.map) b.map = { escrow: '', checking: '', cards: {} }; if(!b.map.cards) b.map.cards = {}; if(!Array.isArray(b.accounts)) b.accounts = []; return b; },
   async call(path, opts){
     const tk = await window.FB.idToken();
-    const r = await fetch(window.BANK_API.replace(/\/$/, '') + path, Object.assign({ headers: Object.assign({ Authorization: 'Bearer ' + tk }, (opts && opts.headers) || {}) }, opts || {}));
+    const o = Object.assign({}, opts || {}); o.headers = Object.assign({}, (opts && opts.headers) || {}, { Authorization: 'Bearer ' + tk });
+    const r = await fetch(window.BANK_API.replace(/\/$/, '') + path, o);
     let j = {}; try{ j = await r.json(); }catch(_){}
     if(!r.ok) throw new Error(j.error || ('Server answered ' + r.status));
     return j;
