@@ -1536,6 +1536,9 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
 .sync-state{ display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--rule) 28%, transparent); font-size: 14px; }
 .sync-state small{ color: var(--ink-soft); margin-left: 4px; }
 .sync-state .sdot{ border-color: transparent; }
+.sync-uid{ display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.sync-uid small{ font-size: 13px; color: var(--ink-soft); }
+.sync-uid code{ font-family: ui-monospace, Menlo, monospace; font-size: 14px; word-break: break-all; user-select: all; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--rule) 28%, transparent); }
 .sync-btns{ display: flex; gap: 10px; flex-wrap: wrap; } .sync-btns .btn{ min-height: 44px; }
 .sync-foot{ flex-wrap: wrap; }
 @media (max-width: 700px){ .sync-foot .btn{ flex: 1 1 auto; } .sync-foot .grow{ display: none; } }
@@ -6200,6 +6203,7 @@ const Sync = {
       if(e.target.closest('[data-sync-in]')) this.signIn();
       else if(e.target.closest('[data-sync-out]')) this.signOut();
       else if(e.target.closest('[data-sync-now]')) this.syncNow(true);
+      else if(e.target.closest('[data-copy-uid]')){ const btn = e.target.closest('[data-copy-uid]'); const v = btn.dataset.copyUid; const ok = () => { btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = 'Copy ID'; }, 1500); }; if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(ok, () => { const r = document.createRange(); r.selectNodeContents(document.getElementById('syncUid')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); btn.textContent = 'Selected, now copy'; }); }
     });
     document.getElementById('acctChip').addEventListener('click', () => { setTab('settings', true); const s = document.getElementById('syncSection'); if(s) s.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
     this.refresh();
@@ -6354,6 +6358,7 @@ const Sync = {
     box.innerHTML = `<div class="sync-in">
       <div class="sync-who">${u.photo ? `<img src="${escapeAttr(u.photo)}" alt="" referrerpolicy="no-referrer">` : `<span class="ini">${escHtml((u.name || u.email || '?').trim()[0].toUpperCase())}</span>`}
         <div><b>${escHtml(u.name || 'Signed in')}</b><small>${escHtml(u.email || '')}</small></div></div>
+      <div class="sync-uid"><small>Account ID (for your bank server setup)</small><code id="syncUid">${escHtml(u.uid)}</code><button type="button" class="btn ghost sm" data-copy-uid="${escapeAttr(u.uid)}">Copy ID</button></div>
       <div class="sync-state ${dot}"><i class="sdot"></i><span>${escHtml(this.detail || (this.status === 'idle' ? 'Up to date' : ''))}${ago && this.status === 'idle' ? ' <small>' + escHtml(ago) + '</small>' : ''}</span></div>
       <div class="sync-btns"><button type="button" class="btn" data-sync-now="1">Sync now</button><button type="button" class="btn ghost" data-sync-out="1">Sign out</button></div>
     </div>`;

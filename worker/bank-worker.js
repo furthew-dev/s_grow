@@ -22,15 +22,19 @@ async function getKeys(){
   jwks = (await r.json()).keys; jwksAt = Date.now(); return jwks;
 }
 async function verifyUser(request, env){
-  const m = /^Bearer (.+)$/.exec(request.headers.get('Authorization') || ''); if(!m) throw new Error('no token');
-  const [h, p, sig] = m[1].split('.'); if(!sig) throw new Error('bad token');
+  const m = /^Bearer (.+)$/.exec(request.headers.get('Authorization') || ''); if(!m) throw new Error('no_token');
+  const [h, p, sig] = m[1].split('.'); if(!sig) throw new Error('bad_token');
   const header = dec(h), payload = dec(p);
-  if(header.alg !== 'RS256') throw new Error('alg');
-  const jwk = (await getKeys()).find(k => k.kid === header.kid); if(!jwk) throw new Error('kid');
+  if(header.alg !== 'RS256') throw new Error('bad_token');
+  const jwk = (await getKeys()).find(k => k.kid === header.kid); if(!jwk) throw new Error('bad_token');
   const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
   const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64uToBytes(sig), new TextEncoder().encode(h + '.' + p));
   const now = Date.now() / 1000;
-  if(!ok || payload.aud !== env.FIREBASE_PROJECT_ID || payload.iss !== 'https://securetoken.google.com/' + env.FIREBASE_PROJECT_ID || payload.exp < now || !payload.sub || payload.sub !== env.ALLOWED_UID) throw new Error('not allowed');
+  if(!ok) throw new Error('bad_signature');
+  if(!env.FIREBASE_PROJECT_ID || payload.aud !== env.FIREBASE_PROJECT_ID || payload.iss !== 'https://securetoken.google.com/' + env.FIREBASE_PROJECT_ID) throw new Error('wrong_project');
+  if(payload.exp < now) throw new Error('expired');
+  if(!env.ALLOWED_UID) throw new Error('allowed_uid_not_set');
+  if(!payload.sub || payload.sub !== env.ALLOWED_UID) throw new Error('uid_mismatch');
 }
 
 function cors(env){
@@ -61,7 +65,7 @@ export default {
   async fetch(request, env){
     if(request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(env) });
     const path = new URL(request.url).pathname;
-    try{ await verifyUser(request, env); }catch(e){ return json(env, { error: 'Not signed in as the allowed user.' }, 401); }
+    try{ await verifyUser(request, env); }catch(e){ return json(env, { error: 'Not signed in as the allowed user. (reason: ' + (e && e.message || 'unknown') + ')' }, 401); }
     try{
       if(path === '/status'){
         return json(env, { connected: !!(await env.PANTRY.get('access_url')), fetchedAt: Number(await env.PANTRY.get('fetched_at')) || 0 });
