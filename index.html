@@ -1450,6 +1450,38 @@ body.pgd-lock{ overflow: hidden; }
 .design-sw{ aspect-ratio: 1.586; border-radius: 10px; border: 2px solid transparent; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255,255,255,.3), 0 2px 6px rgba(0,0,0,.25); min-height: 36px; }
 .design-sw.on{ border-color: var(--ink); outline: 2px solid var(--paper-panel, #fff); outline-offset: -5px; }
 
+
+/* ---- stacked plan list ---- */
+.pg-plan-list{ display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 6px; max-width: 560px; }
+.pg-plan-row{ display: flex; align-items: stretch; gap: 8px; }
+.pg-plan-pick{ flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: 16px; border: 1px solid var(--glass-edge, var(--rule-strong)); background: var(--glass-strong, var(--panel)); color: var(--ink); font-family: var(--font-body); cursor: pointer; text-align: left; transition: transform .15s, box-shadow .15s; }
+.pg-plan-pick:hover{ transform: translateY(-1px); box-shadow: 0 6px 14px rgba(0,0,0,.12); }
+.pg-plan-pick .pp-date{ font-size: 16px; font-weight: 700; }
+.pg-plan-pick .pp-amt{ font-size: 14px; color: var(--ink-soft); white-space: nowrap; }
+.pg-plan-row.active .pg-plan-pick{ background: linear-gradient(135deg, var(--accent-fill), color-mix(in srgb, var(--accent-fill) 70%, var(--c-escrow))); color: var(--on-fill); border-color: transparent; box-shadow: 0 8px 20px rgba(0,0,0,.2); }
+.pg-plan-row.active .pp-amt{ color: var(--on-fill); opacity: .9; }
+.pg-plan-row.done .pg-plan-pick{ opacity: .65; }
+.pg-plan-row.warn:not(.active) .pg-plan-pick{ border-color: var(--alert); }
+.pg-plan-x{ flex: 0 0 auto; width: 52px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--c-bill) 45%, transparent); background: var(--glass-strong, var(--panel)); color: var(--c-bill); font-size: 18px; cursor: pointer; }
+.pg-plan-x:hover{ background: color-mix(in srgb, var(--c-bill) 14%, var(--paper-panel, #fff)); }
+.pg-plan-title{ font-size: clamp(24px, 6.5vw, 32px) !important; line-height: 1.15; }
+.pg-plan-sub{ font-size: 14px !important; }
+.pg-foot-del{ display: flex; justify-content: center; padding: 22px 16px 20px; margin-top: 10px; border-top: 1px dashed var(--rule-strong); }
+
+/* ---- bigger, themed checkboxes ---- */
+input[type=checkbox]{ -webkit-appearance: none; appearance: none; flex: 0 0 auto; width: 26px; height: 26px; margin: 0; border: 2px solid var(--rule-strong); border-radius: 8px; background: var(--input-bg, transparent); display: inline-grid; place-content: center; cursor: pointer; vertical-align: middle; transition: background .15s, border-color .15s, box-shadow .15s; }
+input[type=checkbox]::after{ content: ""; width: 7px; height: 13px; border: solid var(--on-fill, #fff); border-width: 0 3px 3px 0; transform: rotate(45deg) scale(0); margin-top: -2px; transition: transform .12s; }
+input[type=checkbox]:checked{ background: var(--accent-fill, var(--accent)); border-color: var(--accent-fill, var(--accent)); }
+input[type=checkbox]:checked::after{ transform: rotate(45deg) scale(1); }
+input[type=checkbox]:focus-visible{ outline: 3px solid var(--c-escrow, var(--accent)); outline-offset: 2px; }
+label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+@media (max-width: 700px){
+  input[type=checkbox]{ width: 32px; height: 32px; border-radius: 10px; }
+  input[type=checkbox]::after{ width: 9px; height: 16px; border-width: 0 4px 4px 0; }
+  label:has(> input[type=checkbox]){ min-height: 52px; font-size: 15px; }
+  .pg-plan-list{ max-width: none; }
+}
+
 /* ---- sign in and sync ---- */
 .acct-chip{ display: inline-flex; align-items: center; justify-content: center; position: relative; min-height: 36px; min-width: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(251,246,233,.4); background: transparent; color: var(--gold-soft); font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; }
 .acct-chip[hidden]{ display: none; }
@@ -1930,7 +1962,7 @@ body.pgd-lock{ overflow: hidden; }
       <span class="hint">one plan per paycheck</span>
     </div>
     <div class="panel">
-      <div class="pg-chips" id="pgChips"></div>
+      <div class="pg-plan-list" id="pgChips"></div>
       <div class="pg-new">
         <label class="pg-new-date">New plan for the paycheck on
           <input type="date" id="pgNewDate">
@@ -3867,6 +3899,14 @@ function suggestNextPlanDate(){
   }
   return from;
 }
+function planSpan(plan){
+  const d = parseDateInput(plan.date), np = planNextPay(plan);
+  if(!d || !np) return null;
+  const md = (x) => x.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const days = daysBetween(d, np.date);
+  const label = days === 7 ? 'one week plan' : days === 14 ? 'two week plan' : (days >= 28 && days <= 31) ? 'monthly plan' : days + ' day plan';
+  return { title: md(d) + ' \u2013 ' + md(np.date), label };
+}
 function planNextPay(plan){
   const d = parseDateInput(plan.date);
   if(!d) return null;
@@ -5021,8 +5061,13 @@ function renderChips(report){
     const bad = r && r.warns.some(w => w.level === 'bad');
     const t = planTotals(p);
     const active = p.id === state.budget.selectedId;
-    return `<span class="pg-chip-wrap ${active ? 'active' : ''}"><button class="pg-chip ${active ? 'active' : ''} ${p.done ? 'done' : ''} ${bad && !p.done ? 'warn' : ''}" data-pg-select="${p.id}">
-      <span>${d ? fmtDay(d) : 'No date'}${p.done ? ' ✓' : ''}</span><small>${money(t.income)} paycheck</small></button>${active ? `<button type="button" class="pg-chip-x" data-pg-delete="${p.id}" title="Delete this plan" aria-label="Delete the plan for ${d ? fmtDay(d) : 'this paycheck'}">\uD83D\uDDD1</button>` : ''}</span>`;
+    return `<div class="pg-plan-row ${active ? 'active' : ''} ${p.done ? 'done' : ''} ${bad && !p.done ? 'warn' : ''}">
+      <button type="button" class="pg-plan-pick" data-pg-select="${p.id}" aria-pressed="${active}">
+        <span class="pp-date">${d ? fmtDay(d) : 'No date'}${p.done ? ' \u2713' : ''}</span>
+        <small class="pp-amt">${money(t.income)} paycheck</small>
+      </button>
+      <button type="button" class="pg-plan-x" data-pg-delete="${p.id}" title="Delete this plan" aria-label="Delete the plan for ${d ? fmtDay(d) : 'this paycheck'}">\uD83D\uDDD1</button>
+    </div>`;
   }).join(''));
 }
 
@@ -5086,8 +5131,8 @@ function renderPlanEditor(){
   host.innerHTML = `
   <div class="section" data-ckey="tab-plans|Plan editor">
     <div class="section-head">
-      <h2>Plan for ${d ? fmtDay(d) : 'this paycheck'}</h2>
-      <span class="hint">saved automatically</span>
+      <h2 class="pg-plan-title">${(() => { const sp = planSpan(plan); return sp ? sp.title : (d ? fmtDay(d) : 'This paycheck'); })()}</h2>
+      <span class="hint pg-plan-sub">${(() => { const sp = planSpan(plan); return (sp ? sp.label + ' \u00B7 ' : '') + 'saved automatically'; })()}</span>
     </div>
     <div class="panel">
       <div class="pg-edit-head">
@@ -5095,7 +5140,6 @@ function renderPlanEditor(){
           <label class="chk">Paycheck date <input type="date" value="${plan.date}" data-pg-plan="date"></label>
           <label class="chk"><input type="checkbox" ${plan.done ? 'checked' : ''} data-pg-plan="done"> This paycheck is finished</label>
         </div>
-        <button class="btn ghost pg-del-plan" data-pg-delete="${plan.id}">\uD83D\uDDD1 Delete this plan</button>
       </div>
 
       <div class="pg-strip" id="pgSummary">
@@ -5139,6 +5183,7 @@ function renderPlanEditor(){
       <div class="pg-subhead" id="pgWatchHead" hidden>3. What your cards would look like <button type="button" class="info-i" data-pg-info="watch" aria-expanded="${pgInfoOpen.has('watch')}" aria-controls="pgWatchHelp" aria-label="What is this section?" title="What is this?">i</button></div>
       <div class="pg-help" id="pgWatchHelp" hidden>Start with the balance you entered for each card, take off the payments in this plan, then add the card spending. Cards you haven't used in this plan aren't shown.</div>
       <div class="pg-side" id="pgWatch"></div>
+      <div class="pg-foot-del"><button type="button" class="btn ghost pg-del-plan" data-pg-delete="${plan.id}">\uD83D\uDDD1 Delete this plan</button></div>
     </div>
   </div>`;
   setupCollapsibles(host);
