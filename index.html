@@ -6,7 +6,7 @@
 <title>Paycheck Pantry</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
 <script>
   /* Firebase web app config. Paste the values from Firebase console > Project settings > Your apps.
      Leave apiKey empty to keep cloud sync switched off. These values are safe to be public;
@@ -139,9 +139,9 @@
   .section-head{
     display:flex;
     align-items: baseline;
-    justify-content: space-between;
+    justify-content: flex-start;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 4px 10px;
     border-bottom: 2px solid var(--accent);
     padding-bottom: 8px;
     margin-bottom: 16px;
@@ -1242,7 +1242,7 @@
 .section-head[role="button"]{ cursor: pointer; user-select: none; align-items: center; transition: opacity .15s; }
 .section-head[role="button"]:hover h2{ text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 4px; }
 .section-head[role="button"]:focus-visible{ outline: 2px solid var(--c-escrow, var(--gold)); outline-offset: 4px; border-radius: 10px; }
-.section-head .hint{ margin-left: auto; }
+.section-head .hint{ margin-left: 0; }
 .sec-chev{ width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--accent) 12%, transparent); transition: transform .3s ease, background .2s; margin-right: -2px; }
 .sec-chev::before{ content: ""; width: 7px; height: 7px; border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: translateY(-1px) rotate(45deg); }
 .section.collapsed .sec-chev{ transform: rotate(-90deg); background: color-mix(in srgb, var(--gold) 28%, transparent); }
@@ -1394,6 +1394,61 @@ body.pgd-lock{ overflow: hidden; }
 .rules-chip span{ font-size: 12.5px; color: var(--ink-soft); }
 .rules-chip b{ font-size: 17px; font-variant-numeric: tabular-nums; }
 .rules-edit{ align-self: stretch; min-height: 46px; }
+
+
+/* ---- big checking balance ---- */
+.bal-hero{ padding: 18px 18px 8px; display: flex; flex-direction: column; gap: 4px; }
+.bal-hero .k{ font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+.bal-row{ display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.bal-big{ border: 0; background: transparent; padding: 0; font-family: var(--font-heading); font-size: clamp(38px, 9vw, 54px); font-weight: 700; line-height: 1.1; color: var(--ink); cursor: pointer; text-align: left; }
+.bal-big.neg{ color: var(--alert); } .bal-big.unset{ font-size: 28px; color: var(--ink-soft); }
+.bal-hero input#pgBank{ width: min(100%, 280px); font-family: var(--font-heading); font-size: clamp(32px, 8vw, 44px); font-weight: 700; padding: 4px 12px; border: 2px solid var(--c-escrow, var(--accent)); border-radius: 14px; background: var(--input-bg); color: var(--ink); text-align: left; }
+.bal-hero input#pgBank[hidden], .bal-big[hidden]{ display: none; }
+.bal-pencil{ width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--glass-edge, var(--rule)); background: var(--glass-strong, transparent); cursor: pointer; font-size: 18px; }
+.bal-hero .pg-bank-note{ flex: none; font-size: 14px; }
+
+/* ---- plan income pills ---- */
+.pg-inc-list{ max-width: 760px; padding-top: 4px; }
+.pg-ci-inline{ padding: 6px 8px 6px 12px; gap: 10px; }
+.pg-ci-inline .pci-name{ flex: 1 1 120px; min-width: 0; border: 0; background: transparent; font-family: var(--font-body); font-size: 16px; font-weight: 700; color: var(--ink); padding: 8px 4px; }
+.pg-ci-inline .pci-amt{ display: flex; align-items: center; gap: 2px; flex: 0 0 auto; font-weight: 700; color: var(--ink-soft); }
+.pg-ci-inline .pci-amt input{ width: 104px; border: 1px solid var(--glass-edge, var(--rule)); border-radius: 10px; background: var(--input-bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; font-weight: 700; padding: 8px 8px; text-align: right; }
+.pg-ci-inline .pci-x{ font-size: 20px; }
+.pg-ci-inline .pci-name:focus, .pg-ci-inline .pci-amt input:focus{ outline: 2px solid var(--c-escrow, var(--accent)); outline-offset: 1px; }
+
+/* ---- credit-card faces ---- */
+.ccface{ position: relative; aspect-ratio: 1.586 / 1; width: 100%; border-radius: 18px; padding: 16px 18px; color: var(--cf-ink); background: var(--cf-bg); display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; box-shadow: 0 10px 24px rgba(0,0,0,.22), inset 0 0 0 1px rgba(255,255,255,.16); text-align: left; }
+.ccface::before{ content: ""; position: absolute; width: 130%; aspect-ratio: 1; right: -55%; top: -75%; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.26), rgba(255,255,255,0) 66%); pointer-events: none; }
+.ccface::after{ content: ""; position: absolute; inset: auto -20% -60% -20%; height: 90%; border-radius: 50%; border: 2px solid rgba(255,255,255,.12); box-shadow: 0 0 0 14px rgba(255,255,255,.05), 0 0 0 30px rgba(255,255,255,.04); pointer-events: none; }
+.ccface > *{ position: relative; z-index: 1; }
+.cf-top{ display: flex; align-items: center; gap: 12px; }
+.cf-chip{ width: 44px; height: 33px; border-radius: 7px; background: linear-gradient(135deg,#f3dc9a,#b78d33 55%,#e9cf86); box-shadow: inset 0 0 0 1px rgba(0,0,0,.28); position: relative; flex: 0 0 auto; }
+.cf-chip::before{ content: ""; position: absolute; inset: 7px 0 auto 0; height: 1px; background: rgba(0,0,0,.3); box-shadow: 0 8px 0 rgba(0,0,0,.3), 0 16px 0 rgba(0,0,0,.0); }
+.cf-chip::after{ content: ""; position: absolute; top: 0; bottom: 0; left: 15px; width: 1px; background: rgba(0,0,0,.3); box-shadow: 13px 0 0 rgba(0,0,0,.3); }
+.cf-nfc{ opacity: .8; }
+.cf-ico:not(:empty){ margin-left: auto; } .cf-ico:empty{ display: none; } .cf-ico{ font-size: 26px; line-height: 1; }
+.cf-name{ font-family: 'Dancing Script', 'Brush Script MT', 'Segoe Script', cursive; font-weight: 700; font-size: clamp(24px, 6vw, 32px); line-height: 1.1; letter-spacing: .01em; text-shadow: 0 1px 2px rgba(0,0,0,.28); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-stat{ display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+.cf-stat span{ display: flex; flex-direction: column; min-width: 0; }
+.cf-stat .r{ text-align: right; align-items: flex-end; }
+.cf-stat small{ font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .8; }
+.cf-stat b{ font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.cf-badge{ margin-left: auto; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: rgba(0,0,0,.38); color: #fff; backdrop-filter: blur(4px); }
+.ccface.sm{ padding: 12px 16px; border-radius: 16px; max-width: 360px; }
+.ccface.sm .cf-chip{ width: 38px; height: 28px; } .ccface.sm .cf-chip::after{ left: 13px; box-shadow: 11px 0 0 rgba(0,0,0,.3); }
+.ccface.sm .cf-name{ font-size: clamp(22px, 5vw, 28px); } .ccface.sm .cf-stat b{ font-size: 16px; }
+.cardwall{ display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; padding: 16px 16px 8px; }
+.cardwall-item{ display: flex; flex-direction: column; gap: 8px; padding: 0; border: 0; background: transparent; font-family: var(--font-body); color: var(--ink); cursor: pointer; text-align: left; transition: transform .18s; }
+.cardwall-item:hover{ transform: translateY(-3px) rotate(-.4deg); }
+.cardwall-item:focus-visible{ outline: 3px solid var(--c-escrow, var(--accent)); outline-offset: 4px; border-radius: 20px; }
+.cardwall-sub{ font-size: 13px; color: var(--ink-soft); padding-left: 6px; }
+.pg-card .ccface{ margin: 0 auto 10px 0; }
+.cc-face-wrap{ padding: 14px 14px 4px; } .cc-face-wrap .ccface{ max-width: none; }
+.cc-status-row{ background: transparent !important; border-bottom: 0; padding-top: 4px; }
+.ed-facecard .ccface{ max-width: 380px; margin: 0 auto 6px; }
+.design-grid{ display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 10px; padding: 4px 0 2px; }
+.design-sw{ aspect-ratio: 1.586; border-radius: 10px; border: 2px solid transparent; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255,255,255,.3), 0 2px 6px rgba(0,0,0,.25); min-height: 36px; }
+.design-sw.on{ border-color: var(--ink); outline: 2px solid var(--paper-panel, #fff); outline-offset: -5px; }
 
 /* ---- sign in and sync ---- */
 .acct-chip{ display: inline-flex; align-items: center; justify-content: center; position: relative; min-height: 36px; min-width: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(251,246,233,.4); background: transparent; color: var(--gold-soft); font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; }
@@ -1760,7 +1815,7 @@ body.pgd-lock{ overflow: hidden; }
     </div>
     <div class="panel">
       <div id="infoNote2" hidden class="info-note section-note" style="padding-top:14px;">Tap a card to open it and fill in its details. Find them on your card's app or latest statement. <b>Current balance</b> is everything you owe right now, including charges made since the last statement. <b>Still owed</b> is the part of the last statement you haven't paid yet (0 if you paid it).</div>
-      <div class="pill-list" id="ccCardsBody"></div>
+      <div class="cardwall-host" id="ccCardsBody"></div>
       <div class="add-row">
         <button class="btn ghost" id="ccAddCard">+ Add card</button>
       </div>
@@ -1855,9 +1910,13 @@ body.pgd-lock{ overflow: hidden; }
       <span class="hint" id="pgToday"></span>
     </div>
     <div class="panel">
-      <div class="pg-bank">
-        <label for="pgBank">Checking balance today ($)</label>
-        <input type="number" id="pgBank" step="0.01" placeholder="0.00">
+      <div class="bal-hero">
+        <span class="k">Checking balance today</span>
+        <div class="bal-row">
+          <button type="button" class="bal-big" id="pgBankBig" aria-label="Edit checking balance"></button>
+          <input type="number" inputmode="decimal" id="pgBank" step="0.01" placeholder="0.00" hidden aria-label="Checking balance today">
+          <button type="button" class="bal-pencil" id="pgBankEdit" title="Edit balance" aria-label="Edit checking balance">✏️</button>
+        </div>
         <div class="pg-bank-note" id="pgBankNote"></div>
       </div>
       <div id="pgCards"></div>
@@ -3242,7 +3301,7 @@ function renderCardOutputs(){
   animateSummary(document.getElementById('ccSummary'), 'cc');
 
   renderPeriods(r);
-  renderPlans(r);
+  renderCardPlans(r);
   renderTimeline(r);
 
   const note = document.getElementById('ccEscrowNote');
@@ -3286,7 +3345,7 @@ function cardName(id){
   return c ? (c.name || 'Card') : 'Card';
 }
 
-function renderPlans(r){
+function renderCardPlans(r){
   const plans = document.getElementById('ccPlans');
   if(!r.cards.length){ plans.innerHTML = '<div class="panel"><div class="section-note" style="padding-top:14px;">Add a card to see its plan.</div></div>'; return; }
   const maxPct = Math.max(40, r.hiP * 2);
@@ -3320,8 +3379,8 @@ function renderPlans(r){
     }
     return `
     <div class="cc-card">
-      <div class="cc-card-head">
-        <h3>${escHtml(c.name)}</h3>
+      <div class="cc-face-wrap">${cardFace(state.cc.cards.find(x => x.id === c.id) || { name: c.name, limit: c.L, currentBalance: c.current, id: c.id }, { sm: true })}</div>
+      <div class="cc-card-head cc-status-row">
         <span class="pill ${c.status}">${c.statusText}</span>
       </div>
       ${c.L > 0 ? `
@@ -3396,22 +3455,56 @@ function renderTimeline(r){
 
 let lastCardResult = null;
 
+
+/* ============================= CREDIT-CARD LOOK ============================= */
+const CARD_DESIGNS = [
+  { key: 'midnight', label: 'Midnight', bg: 'linear-gradient(135deg,#25386b,#0b1226)', ink: '#f4f1e6' },
+  { key: 'emerald',  label: 'Emerald',  bg: 'linear-gradient(135deg,#17825f,#0a3027)', ink: '#f4f1e6' },
+  { key: 'ruby',     label: 'Ruby',     bg: 'linear-gradient(135deg,#b3263d,#45091a)', ink: '#fff3ee' },
+  { key: 'gold',     label: 'Gold',     bg: 'linear-gradient(135deg,#ecc86c,#9a7425)', ink: '#2c2008' },
+  { key: 'ocean',    label: 'Ocean',    bg: 'linear-gradient(135deg,#2a8cc0,#0b3552)', ink: '#f2f9ff' },
+  { key: 'violet',   label: 'Violet',   bg: 'linear-gradient(135deg,#7b4bb8,#2a1450)', ink: '#f7f1ff' },
+  { key: 'graphite', label: 'Graphite', bg: 'linear-gradient(135deg,#59606a,#16181c)', ink: '#f1f1f1' },
+  { key: 'sunset',   label: 'Sunset',   bg: 'linear-gradient(135deg,#f6a44f,#c8403a 55%,#6a2a6b)', ink: '#fffaf2' },
+  { key: 'rose',     label: 'Rose',     bg: 'linear-gradient(135deg,#f0a1bf,#8a3a66)', ink: '#2b0f1e' },
+  { key: 'silver',   label: 'Silver',   bg: 'linear-gradient(135deg,#e6eaef,#8b95a1)', ink: '#1f252c' }
+];
+function cardDesign(c){
+  let d = CARD_DESIGNS.find(x => x.key === c.design);
+  if(d) return d;
+  let h = 0; String(c.id || '').split('').forEach(ch => { h = (h * 31 + ch.charCodeAt(0)) >>> 0; });
+  return CARD_DESIGNS[h % CARD_DESIGNS.length];
+}
+function cardFace(c, o){
+  o = o || {};
+  const d = cardDesign(c), L = num(c.limit), bal = num(c.currentBalance);
+  const stat = o.stat || (`<span><small>Balance</small><b>${money(bal)}</b></span><span class="r"><small>Limit</small><b>${L > 0 ? money(L) : '-'}</b></span>`);
+  return `<div class="ccface ${o.sm ? 'sm' : ''}" style="--cf-bg:${d.bg};--cf-ink:${d.ink}">
+    <div class="cf-top"><span class="cf-chip" aria-hidden="true"></span>
+      <svg class="cf-nfc" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 7c2 3 2 7 0 10M12 5c3 4 3 10 0 14M16 3c4 5 4 13 0 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span class="cf-ico">${c.icon || ''}</span>${o.badge ? `<span class="cf-badge">${o.badge}</span>` : ''}</div>
+    <div class="cf-name">${escHtml(c.name || 'Card')}</div>
+    <div class="cf-stat">${stat}</div>
+  </div>`;
+}
+function refreshEdFace(){
+  const el = document.getElementById('edFace'); if(!el || !ed || ed.kind !== 'cards') return;
+  const c = edItem(); if(c) el.innerHTML = cardFace(c);
+  document.querySelectorAll('#edOv [data-card-design]').forEach(b => b.classList.toggle('on', c && cardDesign(c).key === b.dataset.cardDesign));
+}
+
 /* ---------- render: inputs ---------- */
 
 function renderCardInputs(){
   const cc = state.cc;
   const body = document.getElementById('ccCardsBody');
-  body.innerHTML = cc.cards.length ? cc.cards.map(c => {
+  body.innerHTML = cc.cards.length ? '<div class="cardwall">' + cc.cards.map(c => {
     const upd = needsUpdate(c);
-    return `<div class="pg-ci pg-t-cardUse" data-rid="${c.id}">
-      <button type="button" class="pg-ci-main" data-ed-open="cards" data-id="${c.id}" aria-label="Open ${escapeAttr(c.name)}">
-        <span class="pg-ci-ico">${c.icon || '💳'}</span>
-        <span class="pg-ci-txt"><b>${escHtml(c.name || 'Card')}</b><small>${escHtml(money(num(c.limit)) + ' limit · due day ' + (c.dueDay || '?'))}${upd ? ' · ⚠ update balances' : ''}</small></span>
-        <span class="pg-ci-amt">${money(num(c.currentBalance))}</span>
-        <span class="pg-ci-chev" aria-hidden="true">›</span>
-      </button>
-    </div>`;
-  }).join('') : '<div class="pg-ci-empty">No cards yet. Add one below.</div>';
+    return `<button type="button" class="cardwall-item" data-ed-open="cards" data-id="${c.id}" data-rid="${c.id}" aria-label="Open ${escapeAttr(c.name || 'card')}">
+      ${cardFace(c, { badge: upd ? '\u26A0 Update balances' : '\u270F\uFE0F Edit' })}
+      <span class="cardwall-sub">${escHtml('Closes day ' + (c.statementDay || '?') + ' \u00B7 due day ' + (c.dueDay || '?'))}</span>
+    </button>`;
+  }).join('') + '</div>' : '<div class="pg-ci-empty">No cards yet. Add one below.</div>';
   document.getElementById('ccCardCountHint').textContent = cc.cards.length + (cc.cards.length === 1 ? ' card' : ' cards');
 }
 
@@ -3558,6 +3651,7 @@ function onCCInput(e){
   renderCardOutputs();
   scheduleSave();
   if(e.type === 'change' && list === 'cards' && field === 'name') renderExpenseInputs();
+  if(list === 'cards') refreshEdFace();
 }
 
 function onCCClick(e){
@@ -4456,7 +4550,12 @@ function renderEditorBody(){
     const c = edItem(); if(!c) return;
     const f = (field) => `data-list="cards" data-id="${c.id}" data-field="${field}"`;
     title.textContent = c.name || 'Card'; sub.textContent = 'Changes save as you type';
-    body.innerHTML = `<div class="pgd-card">
+    body.innerHTML = `<div class="pgd-card ed-facecard">
+        <div id="edFace">${cardFace(c)}</div>
+        <div class="pgd-sec">Card color and design</div>
+        <div class="design-grid">${CARD_DESIGNS.map(d => `<button type="button" class="design-sw ${cardDesign(c).key === d.key ? 'on' : ''}" data-card-design="${d.key}" data-id="${c.id}" style="background:${d.bg}" aria-label="${d.label}" title="${d.label}"></button>`).join('')}</div>
+      </div>
+      <div class="pgd-card">
         <div class="ed-namerow">${icoBtn('ccc', c.id, '', c.icon || '💳')}${edField('Card name', `<input type="text" value="${escapeAttr(c.name)}" ${f('name')}>`, 'grow')}</div>
         ${edField('Credit limit ($)', `<input type="number" inputmode="decimal" min="0" step="1" value="${c.limit}" ${f('limit')}>`)}
         <div class="pgd-two">
@@ -4597,6 +4696,8 @@ function saveEditorItem(){
   closeEditor();
 }
 function onEdClick(e){
+  const cd = e.target.closest('[data-card-design]');
+  if(cd){ const c = cardById(cd.dataset.id); if(c){ c.design = cd.dataset.cardDesign; markCCEdited(); refreshEdFace(); renderCardInputs(); renderCardOutputs(); renderGlance(); scheduleSave(); } return; }
   const qc = e.target.closest('[data-ed-cushion]');
   if(qc && ed && ed.draft){ ed.draft.cushionAmount = parseFloat(qc.dataset.edCushion) || 0; const inp = document.querySelector('#edOv [data-ed-field="cushionAmount"]'); if(inp) inp.value = ed.draft.cushionAmount; return; }
   if(e.target.closest('[data-ed-close]')){ closeEditor(); return; }
@@ -4860,6 +4961,10 @@ function renderGlance(){
   document.getElementById('pgToday').textContent = 'as of ' + formatDateDisplay(today);
   const bankEl = document.getElementById('pgBank');
   if(document.activeElement !== bankEl) bankEl.value = (cc.settings.bankBalance === '' || cc.settings.bankBalance == null) ? '' : cc.settings.bankBalance;
+  const bigEl = document.getElementById('pgBankBig');
+  const bankKnown = !(cc.settings.bankBalance === '' || cc.settings.bankBalance == null);
+  bigEl.textContent = bankKnown ? money(num(cc.settings.bankBalance)) : 'Tap to set';
+  bigEl.classList.toggle('unset', !bankKnown); bigEl.classList.toggle('neg', bankKnown && num(cc.settings.bankBalance) < 0);
 
   let dueSoon = 0, dueSoonNames = [];
   const html = cc.cards.map(card => {
@@ -4875,7 +4980,7 @@ function renderGlance(){
       : `<div class="pg-line"><span>Due</span><b>Nothing owed right now</b></div>`;
     const editing = pgEditCard === card.id;
     return `<div class="pg-card ${upd ? 'need' : ''} ${late ? 'late' : ''}">
-      <div class="pg-card-top"><h3>${escHtml(card.name || 'Card')}</h3>${upd ? '<span class="pill near">Update required</span>' : ''}</div>
+      ${cardFace(card, { sm: true })}${upd ? '<div class="pg-card-top"><span class="pill near">Update required</span></div>' : ''}
       ${dueLine}
       <div class="pg-line"><span>Next statement closes</span><b>${fmtDay(nextStmt)}</b></div>
       <div class="pg-line"><span>Balance now</span><b>${money(bal)}${L > 0 ? ' (' + pctText(bal / L * 100) + ')' : ''}</b></div>
@@ -4932,11 +5037,12 @@ function renderPlanEditor(){
   const li = (l, f) => `data-pg-line="${l.id}" data-field="${f}"`;
 
   const incomeRows = plan.income.map(i => `
-    <tr>
-      <td data-label="Income"><input type="text" value="${escapeAttr(i.label)}" data-pg-inc="${i.id}" data-field="label"></td>
-      <td class="col-amount" data-label="Amount ($)"><input type="number" min="0" step="0.01" value="${i.amount}" data-pg-inc="${i.id}" data-field="amount"></td>
-      <td><button class="remove-btn" data-pg-rm-inc="${i.id}" title="Remove" aria-label="Remove income line">×</button></td>
-    </tr>`).join('') || '<tr class="empty-row"><td colspan="3">No income yet. Add the paycheck below.</td></tr>';
+    <div class="pg-ci pg-t-fromSavings pg-ci-inline">
+      <span class="pg-ci-ico">\uD83D\uDCB5</span>
+      <input type="text" class="pci-name" value="${escapeAttr(i.label)}" data-pg-inc="${i.id}" data-field="label" aria-label="Income name" placeholder="Income">
+      <label class="pci-amt"><span aria-hidden="true">$</span><input type="number" inputmode="decimal" min="0" step="0.01" value="${i.amount}" data-pg-inc="${i.id}" data-field="amount" aria-label="Amount" placeholder="0.00"></label>
+      <button type="button" class="pg-ci-pencil pci-x" data-pg-rm-inc="${i.id}" title="Remove" aria-label="Remove income line">\u00D7</button>
+    </div>`).join('') || '<div class="pg-ci-empty">No income yet. Add the paycheck below.</div>';
 
   const fxChip = (l) => {
     if(l.type === 'cardUse') return '<span class="fx use" title="A purchase on the card. It raises the card balance and no cash leaves checking now.">Charge on card<small>raises balance</small></span>';
@@ -5004,9 +5110,7 @@ function renderPlanEditor(){
       <div id="pgWarn" style="padding:0 16px 6px;"></div>
 
       <div class="pg-subhead">1. Money coming in</div>
-      <div class="table-scroll-x"><table class="items-table stack-table" style="min-width:420px;">
-        <thead><tr><th style="width:60%">Income</th><th style="width:30%">Amount ($)</th><th style="width:10%"></th></tr></thead>
-        <tbody>${incomeRows}</tbody></table></div>
+      <div class="pill-list pg-inc-list">${incomeRows}</div>
       <div class="pg-actions"><button class="btn ghost" data-pg-add-inc="1">+ Add income (bonus, other)</button></div>
       <div class="pg-carry">
         <label for="pgCarry">Left over from the last paycheck ($)</label>
@@ -5808,6 +5912,17 @@ function initTheme(){
     });
   }catch(e){}
 }
+
+
+/* checking balance: big number, pencil swaps it for an input */
+(function(){
+  const big = () => document.getElementById('pgBankBig'), inp = () => document.getElementById('pgBank');
+  function open(){ const b = big(), i = inp(); b.hidden = true; i.hidden = false; i.focus(); i.select(); }
+  function close(){ const b = big(), i = inp(); i.hidden = true; b.hidden = false; renderGlance(); }
+  document.addEventListener('click', (e) => { if(e.target.closest('#pgBankBig, #pgBankEdit')){ if(inp().hidden) open(); else { inp().focus(); } } });
+  document.addEventListener('focusout', (e) => { if(e.target && e.target.id === 'pgBank') close(); });
+  document.addEventListener('keydown', (e) => { if(e.target && e.target.id === 'pgBank' && (e.key === 'Enter' || e.key === 'Escape')){ e.preventDefault(); inp().blur(); } });
+})();
 
 /* ============================= CLOUD SYNC (Firebase) ============================= */
 
