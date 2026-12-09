@@ -1513,6 +1513,33 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
 .bank-row select{ width: 100%; min-height: 44px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--rule-strong); background: var(--input-bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; }
 .bank-in .sync-state{ width: 100%; box-sizing: border-box; }
 
+
+/* ---- escrow hero, lock ---- */
+.esc-hero-grid{ display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.esc-expected{ border-left: 1px dashed var(--rule-strong); padding-left: 22px; }
+.bal-big.static{ cursor: default; }
+.bal-big:disabled{ cursor: default; opacity: 1; color: var(--ink); }
+.esc-var{ font-size: 15px; font-weight: 700; color: var(--ink-soft); min-height: 22px; }
+.esc-var.bad{ color: var(--alert); } .esc-var.ok{ color: var(--deposit, #2a7a4b); }
+.esc-lock-row{ display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 6px 18px 18px; }
+.esc-lock-note{ flex: 1 1 240px; font-size: 14px; color: var(--ink-soft); }
+.escrow-locked #setupBody, .escrow-locked #itemsBody, .escrow-locked #incomeBody, .escrow-locked #addItemBtn, .escrow-locked #addIncomeBtn, .escrow-locked [data-item-sort]{ pointer-events: none; opacity: .55; }
+@media (max-width: 700px){ .esc-hero-grid{ grid-template-columns: 1fr; } .esc-expected{ border-left: 0; border-top: 1px dashed var(--rule-strong); padding-left: 18px; margin-top: 6px; } }
+
+
+/* ---- numbered plan section titles ---- */
+.pg-subhead{ display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-family: var(--font-heading); font-size: clamp(21px, 5.6vw, 26px); font-weight: 700; color: var(--accent); letter-spacing: .01em; padding: 26px 16px 8px; }
+.pg-subhead .pg-num{ flex: 0 0 auto; width: 42px; height: 42px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--c-pay, #3fa66b), var(--c-escrow, #3b82c4) 60%, var(--c-other, #8a63c7)); box-shadow: 0 6px 14px rgba(0,0,0,.22), inset 0 0 0 2px rgba(255,255,255,.35); text-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.pg-subhead .pg-subtitle{ position: relative; padding-bottom: 8px; }
+.pg-subhead .pg-subtitle::after{ content: ""; position: absolute; left: 0; bottom: 0; width: 100%; max-width: 120px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--c-pay, #3fa66b), var(--c-escrow, #3b82c4), var(--c-other, #8a63c7)); }
+.pg-subhead .info-i{ margin-left: 0; }
+@media (max-width: 700px){
+  .pg-edit-head .row{ display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 10px 14px; width: 100%; }
+  .pg-datefield{ flex-direction: column; align-items: flex-start !important; gap: 4px !important; min-height: 0 !important; font-size: 14px; }
+  .pg-datefield input{ width: 100%; box-sizing: border-box; min-height: 48px; font-size: 16px; }
+  .pg-donechk{ min-height: 48px !important; white-space: nowrap; font-size: 15px; }
+}
+
 /* ---- sign in and sync ---- */
 .acct-chip{ display: inline-flex; align-items: center; justify-content: center; position: relative; min-height: 36px; min-width: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(251,246,233,.4); background: transparent; color: var(--gold-soft); font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; }
 .acct-chip[hidden]{ display: none; }
@@ -1737,13 +1764,24 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
 
   <div class="save-status" id="saveStatus">&nbsp;</div>
 
-  <div class="panel esc-hero">
-    <div class="bal-hero">
-      <span class="k">Current escrow balance</span>
-      <div class="bal-row">
-        <button type="button" class="bal-big" id="escBig" data-ed-open="setup" data-id="bal" aria-label="Edit escrow balance"></button>
-        <button type="button" class="bal-pencil" data-ed-open="setup" data-id="bal" title="Edit balance" aria-label="Edit escrow balance">\u270F\uFE0F</button>
+  <div class="panel esc-hero" id="escHero">
+    <div class="esc-hero-grid">
+      <div class="bal-hero">
+        <span class="k">Current escrow balance</span>
+        <div class="bal-row">
+          <button type="button" class="bal-big" id="escBig" data-ed-open="setup" data-id="bal" aria-label="Edit escrow balance"></button>
+        </div>
+        <div class="pg-bank-note" id="escLiveNote"></div>
       </div>
+      <div class="bal-hero esc-expected">
+        <span class="k" id="escExpK">Supposed to be today</span>
+        <div class="bal-row"><span class="bal-big static" id="escExp">-</span></div>
+        <div class="esc-var" id="escVar"></div>
+      </div>
+    </div>
+    <div class="esc-lock-row">
+      <button type="button" class="btn" id="escLockBtn"></button>
+      <span class="esc-lock-note" id="escLockNote"></span>
     </div>
   </div>
 
@@ -1982,12 +2020,7 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
 
   <div class="save-status">&nbsp;</div>
 
-  <div class="section">
-    <div class="section-head">
-      <h2>Where things stand <button type="button" class="info-i" data-info-for="infoNote5" aria-expanded="false" aria-controls="infoNote5" aria-label="More information">i</button></h2>
-      <span class="hint" id="pgToday"></span>
-    </div>
-    <div class="panel">
+  <div class="panel esc-hero">
       <div class="bal-hero">
         <span class="k">Checking balance today</span>
         <div class="bal-row">
@@ -1997,6 +2030,14 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
         </div>
         <div class="pg-bank-note" id="pgBankNote"></div>
       </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>Where things stand <button type="button" class="info-i" data-info-for="infoNote5" aria-expanded="false" aria-controls="infoNote5" aria-label="More information">i</button></h2>
+      <span class="hint" id="pgToday"></span>
+    </div>
+    <div class="panel">
       <div id="pgCards"></div>
       <div id="infoNote5" hidden class="info-note section-note" style="padding-top:4px;">Card numbers come from the Credit Cards tab. After a statement closes, press <b>Update</b> and enter the new balances from your card app so everything below stays accurate.</div>
     </div>
@@ -2487,12 +2528,56 @@ const SETUP_GROUPS = {
 };
 const SETUP_PAY_LABEL = { weekly: 'Weekly', biweekly: 'Every 2 weeks', monthly: 'Monthly', quarterly: 'Quarterly' };
 function populateSettingsInputs(){ renderSetup(); }
+function escrowLocked(){ return !!(state.escrowLock && state.escrowLock.at); }
+function escCurrent(){
+  const live = state.escrowLive, st = state.startingBalance;
+  if(live !== undefined && live !== null && live !== '') return { v: num(live), live: true };
+  if(st === '' || st == null) return null;
+  return { v: num(st), live: false };
+}
+/* what the plan says the balance should be today */
+function escExpectedToday(){
+  const c = lastComputation; if(!c) return null;
+  const plan = currentPlan === 'base' ? c.base : c.adjusted;
+  const today = startOfDay(new Date());
+  let bal = num(state.startingBalance);
+  for(const r of plan.rows){ if(startOfDay(r.date) <= today) bal = r.balance; else break; }
+  return Math.round(bal * 100) / 100;
+}
 function renderEscHero(){
   const el = document.getElementById('escBig'); if(!el) return;
-  const raw = state.startingBalance, known = !(raw === '' || raw == null);
-  el.textContent = known ? money(num(raw)) : 'Tap to set';
-  el.classList.toggle('unset', !known); el.classList.toggle('neg', known && num(raw) < 0);
+  const locked = escrowLocked(), cur = escCurrent();
+  el.textContent = cur ? money(cur.v) : 'Tap to set';
+  el.classList.toggle('unset', !cur); el.classList.toggle('neg', !!cur && cur.v < 0);
+  el.disabled = locked && !!cur;
+  document.getElementById('tab-escrow').classList.toggle('escrow-locked', locked);
+  document.getElementById('escLiveNote').textContent = cur && cur.live ? 'from your linked bank account' : (locked ? 'Link your escrow account in Settings to track it.' : '');
+  const exp = escExpectedToday(), expEl = document.getElementById('escExp'), varEl = document.getElementById('escVar');
+  document.getElementById('escExpK').textContent = locked ? 'Supposed to be today' : 'Planned for today';
+  expEl.textContent = exp === null ? '-' : money(exp);
+  if(locked && cur && cur.live && exp !== null){
+    const d = Math.round((cur.v - exp) * 100) / 100;
+    if(Math.abs(d) < 0.005){ varEl.className = 'esc-var ok'; varEl.textContent = 'On schedule'; }
+    else if(d < 0){ varEl.className = 'esc-var bad'; varEl.textContent = 'Short by ' + money(-d); }
+    else{ varEl.className = 'esc-var ok'; varEl.textContent = 'Ahead of schedule: surplus of ' + money(d); }
+  }else{
+    varEl.className = 'esc-var'; varEl.textContent = locked ? '' : 'Lock the plan to compare your bank balance with it.';
+  }
+  const btn = document.getElementById('escLockBtn'), note = document.getElementById('escLockNote');
+  btn.textContent = locked ? '🔒 Plan locked. Tap to unlock' : '🔓 Lock this plan';
+  btn.className = 'btn' + (locked ? ' ghost' : '');
+  if(locked){
+    const at = new Date(state.escrowLock.at);
+    note.textContent = 'Locked ' + at.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '. Starting balance fixed at ' + money(num(state.escrowLock.start)) + '. Items and settings can’t change until you unlock.';
+  }else note.textContent = 'Lock it when you are happy with the plan, so a changing bank balance can’t shift it.';
 }
+document.addEventListener('click', (e) => {
+  if(!e.target.closest('#escLockBtn')) return;
+  if(escrowLocked()){ state.escrowLock = null; }
+  else{ state.escrowLock = { at: new Date().toISOString(), start: state.startingBalance === '' || state.startingBalance == null ? 0 : num(state.startingBalance) }; }
+  scheduleSave(); renderEscHero();
+});
+function lockedNote(){ showUndoToast('The escrow plan is locked. Unlock it at the top of the Escrow Planner to make changes.', null); }
 function renderSetup(){
   renderEscHero();
   const body = document.getElementById('setupBody'); if(!body) return;
@@ -4111,6 +4196,7 @@ function sortPlanLines(mode){
   applySort('line', mode === 'type' ? (l) => [tr(l), t(l)] : (l) => [t(l)]);
 }
 function sortEscrowItems(mode){
+  if(escrowLocked()){ lockedNote(); return; }
   const keys = {
     due: (it) => [nextDueTime(it.frequency, it.dueDate)],
     name: (it) => [String(it.name || '').toLowerCase()],
@@ -4539,6 +4625,7 @@ function edNewDraft(kind){
   return { id: newId(), name: '', icon: '', amount: '', frequency: 'biweekly', nextDate: nextPayAnchor() };
 }
 function openEditor(kind, id, opener){
+  if(escrowLocked() && (kind === 'item' || kind === 'xinc' || kind === 'setup')){ lockedNote(); return; }
   const ov = edEl();
   if(kind === 'rules'){
     const stt = state.cc.settings, d = {};
@@ -4845,7 +4932,7 @@ function showUndoToast(msg, onUndo){
   }
   el.querySelector('.ut-msg').textContent = msg;
   const hide = () => { el.classList.remove('show'); clearTimeout(toastTimer); };
-  el.querySelector('.ut-undo').onclick = () => { hide(); onUndo(); };
+  const ub = el.querySelector('.ut-undo'); ub.hidden = !onUndo; ub.onclick = () => { hide(); if(onUndo) onUndo(); };
   el.querySelector('.ut-x').onclick = hide;
   el.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(hide, 9000);
@@ -5202,8 +5289,8 @@ function renderPlanEditor(){
     <div class="panel">
       <div class="pg-edit-head">
         <div class="row">
-          <label class="chk">Paycheck date <input type="date" value="${plan.date}" data-pg-plan="date"></label>
-          <label class="chk"><input type="checkbox" ${plan.done ? 'checked' : ''} data-pg-plan="done"> This paycheck is finished</label>
+          <label class="chk pg-datefield"><span>Paycheck date</span> <input type="date" value="${plan.date}" data-pg-plan="date"></label>
+          <label class="chk pg-donechk"><input type="checkbox" ${plan.done ? 'checked' : ''} data-pg-plan="done"> <span>Paycheck finished</span></label>
         </div>
       </div>
 
@@ -5216,7 +5303,7 @@ function renderPlanEditor(){
         <div class="pg-bar" aria-hidden="true"><i></i></div>
       </div>
 
-      <div class="pg-subhead">1. Money coming in</div>
+      <div class="pg-subhead"><span class="pg-num">1</span><span class="pg-subtitle">Money coming in</span></div>
       <div class="pill-list pg-inc-list">${incomeRows}</div>
       <div class="pg-actions"><button class="btn ghost" data-pg-add-inc="1">+ Add income (bonus, other)</button></div>
       <div class="pg-carry">
@@ -5225,7 +5312,7 @@ function renderPlanEditor(){
         ${prev ? `<button class="btn ghost" data-pg-roll="${prev.id}" style="padding:6px 10px;font-size:13px;">Use ${escHtml(fmtDay(parseDateInput(prev.date)))} plan's leftover</button>` : ''}
       </div>
 
-      <div class="pg-subhead">2. Where it goes <button type="button" class="info-i" data-pg-info="where" aria-expanded="${pgInfoOpen.has('where')}" aria-controls="pgWhereHelp" aria-label="What is this section?" title="What is this?">i</button></div>
+      <div class="pg-subhead"><span class="pg-num">2</span><span class="pg-subtitle">Where it goes</span> <button type="button" class="info-i" data-pg-info="where" aria-expanded="${pgInfoOpen.has('where')}" aria-controls="pgWhereHelp" aria-label="What is this section?" title="What is this?">i</button></div>
       <div class="pg-help" id="pgWhereHelp" ${pgInfoOpen.has('where') ? '' : 'hidden'}>Add each item and the amount you plan to set aside. Later, type what you really spent in <b>Spent so far</b> to see if you stayed on plan. <b>Card spending</b> is money you plan to charge to a card, so it isn't taken from this paycheck. It will need a card payment in a later paycheck.</div>
       <div class="sort-tools"><span>Auto sort:</span><button type="button" class="btn ghost sm" data-pg-sort="date">By date</button><button type="button" class="btn ghost sm" data-pg-sort="type">By type</button><span class="sort-hint">or drag the ⋮⋮ handle to rearrange</span></div>
       <div class="table-scroll-x pg-table-wrap"><table class="items-table stack-table" style="min-width:1020px;">
@@ -5243,7 +5330,7 @@ function renderPlanEditor(){
         <button class="btn ghost" data-pg-add="other">+ Savings / other</button>
       </div>
       ${alchemyStrip(plan)}
-      <div class="pg-subhead" id="pgWatchHead" hidden>3. What your cards would look like <button type="button" class="info-i" data-pg-info="watch" aria-expanded="${pgInfoOpen.has('watch')}" aria-controls="pgWatchHelp" aria-label="What is this section?" title="What is this?">i</button></div>
+      <div class="pg-subhead" id="pgWatchHead" hidden><span class="pg-num">3</span><span class="pg-subtitle">What your cards would look like</span> <button type="button" class="info-i" data-pg-info="watch" aria-expanded="${pgInfoOpen.has('watch')}" aria-controls="pgWatchHelp" aria-label="What is this section?" title="What is this?">i</button></div>
       <div class="pg-help" id="pgWatchHelp" hidden>Start with the balance you entered for each card, take off the payments in this plan, then add the card spending. Cards you haven't used in this plan aren't shown.</div>
       <div class="pg-side" id="pgWatch"></div>
       <div class="pg-foot-del"><button type="button" class="btn ghost pg-del-plan" data-pg-delete="${plan.id}">\uD83D\uDDD1 Delete this plan</button></div>
@@ -6061,7 +6148,7 @@ function renderHome(){
     document.getElementById('homeGreet').textContent = cfg.greet;
   }
   document.getElementById('homeDate').textContent = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-  const sb = state.startingBalance, sbKnown = !(sb === '' || sb == null);
+  const ec = escCurrent(), sb = ec ? ec.v : '', sbKnown = !!ec;
   document.getElementById('homeEscrow').textContent = sbKnown ? money(num(sb)) : 'Not set';
   const cb = state.cc.settings.bankBalance, cbKnown = !(cb === '' || cb == null);
   document.getElementById('homeChecking').textContent = cbKnown ? money(num(cb)) : 'Not set';
@@ -6142,7 +6229,7 @@ const Bank = {
   applyMap(){
     const b = this.data(), m = b.map, acc = (id) => b.accounts.find(a => a.id === id);
     let changed = false;
-    const e = acc(m.escrow); if(e && isFinite(e.balance)){ state.startingBalance = Math.round(e.balance * 100) / 100; changed = true; }
+    const e = acc(m.escrow); if(e && isFinite(e.balance)){ state.escrowLive = Math.round(e.balance * 100) / 100; if(!escrowLocked()) state.startingBalance = state.escrowLive; changed = true; }
     const c = acc(m.checking); if(c && isFinite(c.balance)){ state.cc.settings.bankBalance = Math.round(c.balance * 100) / 100; changed = true; }
     state.cc.cards.forEach(card => { const a = acc(m.cards[card.id]); if(a && isFinite(a.balance)){ card.currentBalance = Math.round(Math.abs(a.balance) * 100) / 100; changed = true; } });
     if(changed){ try{ recalcAndRender(); refreshCCAll(); renderGlance(); renderHome(); }catch(err){ console.warn(err); } }
