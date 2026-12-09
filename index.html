@@ -1372,6 +1372,22 @@ body.pgd-lock{ overflow: hidden; }
 .ed .ed-fun{ font-size: 13px; color: var(--ink-soft); line-height: 1.45; }
 .ed .ed-fun summary{ cursor: pointer; font-weight: 600; min-height: 32px; }
 .ed .ed-fun a{ color: var(--accent); }
+
+.info-note[hidden]{ display: none; }
+.info-note{ margin: 0 14px 10px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--rule) 28%, transparent); border: 1px solid var(--rule); font-size: 13.5px; line-height: 1.5; color: var(--ink-soft); }
+.section-head h2 .info-i{ margin-left: 8px; }
+.cc-heads-panel{ padding: 12px 14px; }
+.rules-card{ display: flex; flex-direction: column; gap: 14px; padding: 16px 14px 14px; }
+.rules-hero{ display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 18px; background: linear-gradient(135deg, color-mix(in srgb, var(--c-use) 16%, transparent), color-mix(in srgb, var(--c-escrow) 12%, transparent)); border: 1px solid var(--glass-edge, var(--rule)); border-left: 5px solid var(--c-use); }
+.rules-hero .k{ font-size: 14px; font-weight: 600; color: var(--ink-soft); }
+.rules-hero b{ font-size: clamp(34px, 9vw, 46px); line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--ink); }
+.rules-hero b.neg{ color: #b3261e; }
+.rules-grid{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+@media (min-width: 700px){ .rules-grid{ grid-template-columns: repeat(3, 1fr); } }
+.rules-chip{ display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--glass-strong, transparent); border: 1px solid var(--glass-edge, var(--rule)); }
+.rules-chip span{ font-size: 12.5px; color: var(--ink-soft); }
+.rules-chip b{ font-size: 17px; font-variant-numeric: tabular-nums; }
+.rules-edit{ align-self: stretch; min-height: 46px; }
 /* ---- bigger touch targets on phones ---- */
 .toggle button, .sort-tools .btn.sm, .collapse-tools button{ min-height: 40px; }
 .sort-tools .btn.sm{ padding: 8px 14px; }
@@ -1576,11 +1592,11 @@ body.pgd-lock{ overflow: hidden; }
 
       <div class="section">
         <div class="section-head">
-          <h2>Other / bonus income <span style="font-weight:400; color:var(--ink-soft); font-size:13px;">(optional)</span></h2>
+          <h2>Other / bonus income <span style="font-weight:400; color:var(--ink-soft); font-size:13px;">(optional)</span> <button type="button" class="info-i" data-info-for="infoNote0" aria-expanded="false" aria-controls="infoNote0" aria-label="More information">i</button></h2>
           <span class="hint" id="incomeCountHint">0 items</span>
         </div>
         <div class="panel">
-          <div class="section-note">Extra paydays — like a monthly bonus — add more pay periods to spread your escrow deposits across. Each one counts as an extra payday; its own dollar amount isn't part of the escrow math.</div>
+          <div id="infoNote0" hidden class="info-note section-note">Extra paydays — like a monthly bonus — add more pay periods to spread your escrow deposits across. Each one counts as an extra payday; its own dollar amount isn't part of the escrow math.</div>
           <div class="pill-list" id="incomeBody"></div>
           <div class="add-row">
             <button class="btn ghost" id="addIncomeBtn">+ Add bonus / other income</button>
@@ -1670,51 +1686,12 @@ body.pgd-lock{ overflow: hidden; }
     <div>
       <div class="section">
         <div class="section-head">
-          <h2>Plan rules</h2>
+          <h2>Plan rules <button type="button" class="info-i" data-info-for="infoNote1" aria-expanded="false" aria-controls="infoNote1" aria-label="More information">i</button></h2>
           <span class="hint">targets and cash</span>
         </div>
         <div class="panel">
-          <div class="field-grid">
-            <div class="field">
-              <label for="ccBankBalance">Checking balance today ($)</label>
-              <input type="number" id="ccBankBalance" data-setting="bankBalance" step="0.01" placeholder="0.00">
-            </div>
-            <div class="field">
-              <label for="ccCashBuffer">Keep at least this much in checking ($)</label>
-              <input type="number" id="ccCashBuffer" data-setting="cashBuffer" min="0" step="1">
-            </div>
-            <div class="field">
-              <label for="ccLoPct">Low end of usage target (%)</label>
-              <input type="number" id="ccLoPct" data-setting="loPct" min="0" max="100" step="1">
-            </div>
-            <div class="field">
-              <label for="ccHiPct">High end of usage target (%)</label>
-              <input type="number" id="ccHiPct" data-setting="hiPct" min="0" max="100" step="1">
-            </div>
-            <div class="field">
-              <label for="ccAimPct">Aim for (%)</label>
-              <input type="number" id="ccAimPct" data-setting="aimPct" min="0" max="100" step="1">
-            </div>
-            <div class="field">
-              <label for="ccBufferDays">Make payments this many days early</label>
-              <input type="number" id="ccBufferDays" data-setting="bufferDays" min="0" max="10" step="1">
-            </div>
-            <div class="field">
-              <label for="ccHorizon">Forecast length</label>
-              <select id="ccHorizon" data-setting="horizonDays">
-                <option value="45">45 days</option>
-                <option value="60">60 days</option>
-                <option value="90">90 days</option>
-                <option value="120">120 days</option>
-                <option value="180">180 days</option>
-              </select>
-            </div>
-            <label class="check-field" for="ccIncludeEscrow">
-              <input type="checkbox" id="ccIncludeEscrow" data-setting="includeEscrow">
-              Set aside my escrow savings (from the Escrow Planner tab) from every paycheck
-            </label>
-          </div>
-          <div class="section-note">Issuers usually report your statement balance to the credit bureaus around the statement date, so that balance is what shows as usage. Paying the statement balance in full by the due date avoids interest. 10 to 20% is a common guideline, not a guarantee of any score.</div>
+          <div id="infoNote1" hidden class="info-note section-note">Issuers usually report your statement balance to the credit bureaus around the statement date, so that balance is what shows as usage. Paying the statement balance in full by the due date avoids interest. 10 to 20% is a common guideline, not a guarantee of any score.</div>
+          <div id="ccRules"></div>
         </div>
       </div>
     </div>
@@ -1726,8 +1703,8 @@ body.pgd-lock{ overflow: hidden; }
           <h2>Heads up</h2>
           <span class="hint">fees and cash</span>
         </div>
-        <div class="panel">
-          <div class="shortage-banner" id="ccBanner"></div>
+        <div class="panel cc-heads-panel">
+          <div id="ccBanner"></div>
         </div>
       </div>
       <div class="section">
@@ -1744,11 +1721,11 @@ body.pgd-lock{ overflow: hidden; }
 
   <div class="section">
     <div class="section-head">
-      <h2>Your cards</h2>
+      <h2>Your cards <button type="button" class="info-i" data-info-for="infoNote2" aria-expanded="false" aria-controls="infoNote2" aria-label="More information">i</button></h2>
       <span class="hint" id="ccCardCountHint">0 cards</span>
     </div>
     <div class="panel">
-      <div class="section-note" style="padding-top:14px;">Tap a card to open it and fill in its details. Find them on your card's app or latest statement. <b>Current balance</b> is everything you owe right now, including charges made since the last statement. <b>Still owed</b> is the part of the last statement you haven't paid yet (0 if you paid it).</div>
+      <div id="infoNote2" hidden class="info-note section-note" style="padding-top:14px;">Tap a card to open it and fill in its details. Find them on your card's app or latest statement. <b>Current balance</b> is everything you owe right now, including charges made since the last statement. <b>Still owed</b> is the part of the last statement you haven't paid yet (0 if you paid it).</div>
       <div class="pill-list" id="ccCardsBody"></div>
       <div class="add-row">
         <button class="btn ghost" id="ccAddCard">+ Add card</button>
@@ -1758,11 +1735,11 @@ body.pgd-lock{ overflow: hidden; }
 
   <div class="section">
     <div class="section-head">
-      <h2>Income</h2>
+      <h2>Income <button type="button" class="info-i" data-info-for="infoNote3" aria-expanded="false" aria-controls="infoNote3" aria-label="More information">i</button></h2>
       <span class="hint" id="ccIncomeHint"></span>
     </div>
     <div class="panel">
-      <div class="section-note" style="padding-top:14px;">Tap an income to open it. The next pay date is what places your paychecks on the timeline, so keep it current. "Twice a month" pays on that day and 15 days later (for example the 1st and 16th).</div>
+      <div id="infoNote3" hidden class="info-note section-note" style="padding-top:14px;">Tap an income to open it. The next pay date is what places your paychecks on the timeline, so keep it current. "Twice a month" pays on that day and 15 days later (for example the 1st and 16th).</div>
       <div class="pill-list" id="ccIncomeBody"></div>
       <div class="add-row">
         <button class="btn ghost" id="ccAddIncome">+ Add income</button>
@@ -1772,11 +1749,11 @@ body.pgd-lock{ overflow: hidden; }
 
   <div class="section">
     <div class="section-head">
-      <h2>Monthly expenses</h2>
+      <h2>Monthly expenses <button type="button" class="info-i" data-info-for="infoNote4" aria-expanded="false" aria-controls="infoNote4" aria-label="More information">i</button></h2>
       <span class="hint" id="ccExpenseHint"></span>
     </div>
     <div class="panel">
-      <div class="section-note" style="padding-top:14px;">Enter each expense once per month. Pick the card you pay it with, or leave it on Debit / bank. Leave the day blank for spending that happens all month, like groceries. It is spread evenly week by week. Tap an expense to open it. Inside you can <b>split</b> it into set amounts on set dates, like $200 on the Thursday after each paycheck.</div>
+      <div id="infoNote4" hidden class="info-note section-note" style="padding-top:14px;">Enter each expense once per month. Pick the card you pay it with, or leave it on Debit / bank. Leave the day blank for spending that happens all month, like groceries. It is spread evenly week by week. Tap an expense to open it. Inside you can <b>split</b> it into set amounts on set dates, like $200 on the Thursday after each paycheck.</div>
       <div class="pill-list" id="ccExpenseBody"></div>
       <div class="add-row">
         <button class="btn ghost" id="ccAddExpense">+ Add expense</button>
@@ -1840,7 +1817,7 @@ body.pgd-lock{ overflow: hidden; }
 
   <div class="section">
     <div class="section-head">
-      <h2>Where things stand</h2>
+      <h2>Where things stand <button type="button" class="info-i" data-info-for="infoNote5" aria-expanded="false" aria-controls="infoNote5" aria-label="More information">i</button></h2>
       <span class="hint" id="pgToday"></span>
     </div>
     <div class="panel">
@@ -1850,7 +1827,7 @@ body.pgd-lock{ overflow: hidden; }
         <div class="pg-bank-note" id="pgBankNote"></div>
       </div>
       <div id="pgCards"></div>
-      <div class="section-note" style="padding-top:4px;">Card numbers come from the Credit Cards tab. After a statement closes, press <b>Update</b> and enter the new balances from your card app so everything below stays accurate.</div>
+      <div id="infoNote5" hidden class="info-note section-note" style="padding-top:4px;">Card numbers come from the Credit Cards tab. After a statement closes, press <b>Update</b> and enter the new balances from your card app so everything below stays accurate.</div>
     </div>
   </div>
 
@@ -1883,11 +1860,11 @@ body.pgd-lock{ overflow: hidden; }
 
   <div class="section">
     <div class="section-head">
-      <h2>Alchemy: recurring bills</h2>
+      <h2>Alchemy: recurring bills <button type="button" class="info-i" data-info-for="infoNote6" aria-expanded="false" aria-controls="infoNote6" aria-label="More information">i</button></h2>
       <span class="hint" id="alHint">fills each new paycheck plan</span>
     </div>
     <div class="panel">
-      <div class="st-intro">List the bills that come around again and again, with an estimated amount, a due date and where each one is paid from. When you start a new paycheck plan, every bill due between that paycheck and the next one is added for you, so nothing gets forgotten. Bills paid by a credit card appear as items under that card's spending. Bills paid from savings or escrow are listed as reminders and are not taken from the paycheck.</div>
+      <div id="infoNote6" hidden class="info-note st-intro">List the bills that come around again and again, with an estimated amount, a due date and where each one is paid from. When you start a new paycheck plan, every bill due between that paycheck and the next one is added for you, so nothing gets forgotten. Bills paid by a credit card appear as items under that card's spending. Bills paid from savings or escrow are listed as reminders and are not taken from the paycheck.</div>
       <div class="al-sync" id="alSync"></div>
       <div class="sort-tools"><span>Auto sort:</span><button type="button" class="btn ghost sm" data-al-sort="due">By due date</button><button type="button" class="btn ghost sm" data-al-sort="cat">By category</button><button type="button" class="btn ghost sm" data-al-sort="src">By paid from</button><button type="button" class="btn ghost sm" data-al-sort="name">A to Z</button><span class="sort-hint">or drag the ⋮⋮ handle to rearrange</span></div>
       <div class="pill-list" id="alBody"></div>
@@ -1897,11 +1874,11 @@ body.pgd-lock{ overflow: hidden; }
 
   <div class="section">
     <div class="section-head">
-      <h2>Back up and move to another device</h2>
+      <h2>Back up and move to another device <button type="button" class="info-i" data-info-for="infoNote7" aria-expanded="false" aria-controls="infoNote7" aria-label="More information">i</button></h2>
       <span class="hint">keep one plan on every device</span>
     </div>
     <div class="panel">
-      <div class="st-intro">Your plans live in this browser on this device. To carry them to another phone or computer, download a backup here, then open this page on the other device and restore it in the same place. Everything comes along: escrow items, cards, income, expenses, paycheck plans and settings.</div>
+      <div id="infoNote7" hidden class="info-note st-intro">Your plans live in this browser on this device. To carry them to another phone or computer, download a backup here, then open this page on the other device and restore it in the same place. Everything comes along: escrow items, cards, income, expenses, paycheck plans and settings.</div>
       <div class="st-grid">
         <div class="st-card dl">
           <h3>1. Download a backup</h3>
@@ -3140,6 +3117,51 @@ function computeCards(){
 
 /* ---------- render: outputs ---------- */
 
+let ccWarnOpen = false, ccWarnIdx = 0;
+function renderCCHeads(r){
+  const el = document.getElementById('ccBanner'); if(!el) return;
+  el.className = '';
+  const rank = { bad: 0, warn: 1, info: 2 };
+  const items = r.warnings.slice().sort((a, b) => (rank[a.level] ?? 1) - (rank[b.level] ?? 1));
+  if(ccWarnIdx >= items.length) ccWarnIdx = 0;
+  if(!items.length){
+    el.innerHTML = `<div class="pg-ok"><b>On track.</b> Every statement is paid in full ahead of its due date, checking stays above ${money(r.keep)}, and each card reports at or under ${pctText(r.hiP)} for the next ${r.horizon} days.</div>`;
+    return;
+  }
+  const nBad = items.filter(w => w.level === 'bad').length, nWarn = items.filter(w => w.level === 'warn').length, nInfo = items.length - nBad - nWarn;
+  const bits = [];
+  if(nBad) bits.push(nBad + (nBad === 1 ? ' problem' : ' problems'));
+  if(nWarn) bits.push(nWarn + ' to check');
+  if(nInfo) bits.push(nInfo + (nInfo === 1 ? ' note' : ' notes'));
+  const worst = nBad ? 'bad' : (nWarn ? 'warn' : 'info');
+  const w = items[ccWarnIdx], lvl = { bad: 'Problem', warn: 'Check', info: 'Note' }[w.level] || 'Check';
+  el.innerHTML = `<div class="pg-heads ${worst} ${ccWarnOpen ? 'open' : ''}">
+    <button type="button" class="pg-heads-bar" data-cc-warn-toggle="1" aria-expanded="${ccWarnOpen}"><span class="pg-heads-dot"></span><b>Heads-up: ${bits.join(', ')}</b><span class="chev" aria-hidden="true"></span></button>
+    ${ccWarnOpen ? `<div class="pg-heads-body">
+      <div class="pg-heads-card ${w.level}" role="status"><span class="lvl">${lvl}</span><p>${escHtml(w.text)}</p></div>
+      ${items.length > 1 ? `<div class="pg-heads-nav"><button type="button" class="btn ghost" data-cc-warn-nav="-1" aria-label="Previous heads-up">‹ Previous</button><span>${ccWarnIdx + 1} of ${items.length}</span><button type="button" class="btn ghost" data-cc-warn-nav="1" aria-label="Next heads-up">Next ›</button></div>` : ''}
+    </div>` : ''}
+  </div>`;
+}
+function renderRules(r){
+  const el = document.getElementById('ccRules'); if(!el) return;
+  const st = state.cc.settings;
+  const bal = st.bankBalance === '' || st.bankBalance == null ? null : num(st.bankBalance);
+  const chip = (k, v) => `<div class="rules-chip"><span>${k}</span><b>${v}</b></div>`;
+  el.innerHTML = `<div class="rules-card">
+    <div class="rules-hero"><span class="k">Checking balance today</span><b class="${bal !== null && bal < 0 ? 'neg' : ''}">${bal === null ? 'Not set' : money(bal)}</b></div>
+    <div class="rules-grid">
+      ${chip('Keep at least', money(r.keep))}
+      ${chip('Usage target', pctText(r.loP) + ' to ' + pctText(r.hiP))}
+      ${chip('Aim for', pctText(r.aimP))}
+      ${chip('Pay early', r.lead + (r.lead === 1 ? ' day' : ' days'))}
+      ${chip('Forecast', r.horizon + ' days')}
+      ${chip('Escrow set-aside', st.includeEscrow ? 'On' : 'Off')}
+    </div>
+    <button type="button" class="btn rules-edit" data-ed-open="rules" data-id="all">✏️ Edit plan rules</button>
+  </div>`;
+}
+
 function renderCardOutputs(){
   if(!state.cc) return;
   let r;
@@ -3149,15 +3171,8 @@ function renderCardOutputs(){
   document.getElementById('ccToday').textContent = 'as of ' + formatDateDisplay(r.today);
 
   // banner
-  const banner = document.getElementById('ccBanner');
-  const bad = r.warnings.some(w => w.level === 'bad');
-  if(r.warnings.length){
-    banner.className = 'shortage-banner';
-    banner.innerHTML = '<ul class="cc-warn-list">' + r.warnings.map(w => `<li>${w.level === 'bad' ? '<b>Fee or debt risk:</b> ' : ''}${escHtml(w.text)}</li>`).join('') + '</ul>';
-  }else{
-    banner.className = 'shortage-banner none';
-    banner.innerHTML = `<b>On track.</b> Every statement is paid in full ahead of its due date, checking stays above ${money(r.keep)}, and each card reports at or under ${pctText(r.hiP)} for the next ${r.horizon} days.`;
-  }
+  renderCCHeads(r);
+  renderRules(r);
 
   // month at a glance
   const rows = [
@@ -3498,6 +3513,10 @@ function onCCInput(e){
 }
 
 function onCCClick(e){
+  const wt = e.target.closest('[data-cc-warn-toggle]');
+  if(wt){ ccWarnOpen = !ccWarnOpen; if(lastCardResult) renderCCHeads(lastCardResult); return; }
+  const wn = e.target.closest('[data-cc-warn-nav]');
+  if(wn && lastCardResult){ const tot = lastCardResult.warnings.length; if(tot > 1){ ccWarnIdx = (ccWarnIdx + parseInt(wn.dataset.ccWarnNav, 10) + tot) % tot; renderCCHeads(lastCardResult); } return; }
   const tg = e.target.closest('[data-toggle-split]');
   if(tg){
     const id = tg.dataset.toggleSplit;
@@ -4219,6 +4238,7 @@ let ed = null, edTimer = 0, edOpener = null;
 const ED_FREQ = [['annually', 'Annually'], ['quarterly', 'Quarterly'], ['monthly', 'Monthly'], ['biweekly', 'Biweekly']];
 const ED_DRAFT = {
   setup: { arr: () => [], after: () => {}, noun: 'Setting' },
+  rules: { arr: () => [], after: () => {}, noun: 'Setting' },
   item: { arr: () => state.items,         after: () => { renderItems(); recalcAndRender(); }, noun: 'Item' },
   al:   { arr: () => state.alchemy,       after: () => { renderAlchemy(); refreshPlanAlchemy(); }, noun: 'Bill' },
   xinc: { arr: () => state.extraIncome,   after: () => { renderIncome(); recalcAndRender(); }, noun: 'Income' },
@@ -4273,7 +4293,11 @@ function edNewDraft(kind){
 }
 function openEditor(kind, id, opener){
   const ov = edEl();
-  if(kind === 'setup'){
+  if(kind === 'rules'){
+    const stt = state.cc.settings, d = {};
+    ['bankBalance', 'cashBuffer', 'loPct', 'hiPct', 'aimPct', 'bufferDays', 'horizonDays', 'includeEscrow'].forEach(f => { d[f] = stt[f]; });
+    ed = { kind, id: 'all', isNew: false, draft: d };
+  }else if(kind === 'setup'){
     if(!SETUP_GROUPS[id]) return;
     const d = {}; SETUP_GROUPS[id].fields.forEach(f => { d[f] = state[f]; });
     ed = { kind, id, isNew: false, draft: d };
@@ -4291,7 +4315,7 @@ function openEditor(kind, id, opener){
   clearTimeout(edTimer);
   ov.classList.toggle('ed-modal', isDraftKind(kind));
   ov.classList.remove('pg-t-escrow', 'pg-t-cardUse', 'pg-t-bill');
-  ov.classList.add(kind === 'item' || kind === 'setup' ? 'pg-t-escrow' : kind === 'cards' ? 'pg-t-cardUse' : (kind === 'xinc' || kind === 'cinc') ? 'pg-t-fromSavings' : 'pg-t-bill');
+  ov.classList.add(kind === 'item' || kind === 'setup' ? 'pg-t-escrow' : kind === 'rules' ? 'pg-t-cardUse' : kind === 'cards' ? 'pg-t-cardUse' : (kind === 'xinc' || kind === 'cinc') ? 'pg-t-fromSavings' : 'pg-t-bill');
   ov.hidden = false;
   renderEditorBody();
   void ov.offsetWidth; ov.classList.add('open');
@@ -4329,13 +4353,22 @@ function renderEditorBody(){
     const sel = (label, field, pairs, cur) => edField(label, `<select data-ed-field="${field}">${pairs.map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`);
     const dt = (label, field) => edField(label, `<input type="date" data-ed-field="${field}" value="${escapeAttr(d[field] || '')}">`);
     const noun = { item: 'escrow item', al: 'recurring bill', xinc: 'income', cinc: 'income', setup: 'setting' }[k];
-    if(k === 'setup'){ title.textContent = SETUP_GROUPS[ed.id].title; sub.textContent = 'Change it, then press Save'; }
+    if(k === 'rules'){ title.textContent = 'Plan rules'; sub.textContent = 'Change what you need, then press Save'; }
+    else if(k === 'setup'){ title.textContent = SETUP_GROUPS[ed.id].title; sub.textContent = 'Change it, then press Save'; }
     else{
     title.textContent = ed.isNew ? 'Add ' + (k === 'al' ? 'a ' : k === 'item' ? 'an ' : '') + (k === 'xinc' || k === 'cinc' ? 'income' : noun) : (d.name || noun);
     sub.textContent = ed.isNew ? 'Fill it in, then press Save' : 'Change what you need, then press Save';
     }
     let inner = '';
-    if(k === 'setup'){
+    if(k === 'rules'){
+      const nf = (label, f, extra) => edField(label, `<input type="number" inputmode="decimal" ${extra || ''} data-ed-field="${f}" value="${d[f] === '' || d[f] == null ? '' : d[f]}">`);
+      inner = nf('Checking balance today ($)', 'bankBalance', 'step="0.01" placeholder="0.00"') +
+        nf('Keep at least this much in checking ($)', 'cashBuffer', 'min="0" step="1"') +
+        '<div class="pgd-two">' + nf('Low end of usage target (%)', 'loPct', 'min="0" max="100" step="1"') + nf('High end of usage target (%)', 'hiPct', 'min="0" max="100" step="1"') + '</div>' +
+        '<div class="pgd-two">' + nf('Aim for (%)', 'aimPct', 'min="0" max="100" step="1"') + nf('Pay this many days early', 'bufferDays', 'min="0" max="10" step="1"') + '</div>' +
+        sel('Forecast length', 'horizonDays', [[45, '45 days'], [60, '60 days'], [90, '90 days'], [120, '120 days'], [180, '180 days']], d.horizonDays) +
+        `<label class="pgd-check"><input type="checkbox" data-ed-field="includeEscrow" ${d.includeEscrow ? 'checked' : ''}> Set aside my escrow savings from every paycheck</label>`;
+    }else if(k === 'setup'){
       const g = ed.id, c = lastComputation;
       if(g === 'bal') inner = edField('Starting savings balance ($)', `<input type="number" inputmode="decimal" step="0.01" data-ed-field="startingBalance" value="${d.startingBalance === '' ? '' : d.startingBalance}">`) + '<div class="pgd-note">The amount sitting in your savings account on the day the forecast starts.</div>';
       else if(g === 'cushion'){
@@ -4369,7 +4402,7 @@ function renderEditorBody(){
         `<div class="pgd-two">${sel('How often?', 'frequency', Object.keys(INCOME_FREQ_LABEL).map(x => [x, INCOME_FREQ_LABEL[x]]), d.frequency)}${dt('Next pay date', 'nextDate')}</div>`;
     }
     body.innerHTML = `<div class="pgd-card">${inner}<div class="pgd-effect" id="edCalc"></div></div>`;
-    foot.innerHTML = `<button type="button" class="btn ghost" data-ed-close="1">Cancel</button>${ed.isNew || k === 'setup' ? '' : '<button type="button" class="btn ghost danger" data-ed-delete="1">Delete</button>'}<span class="grow"></span><button type="button" class="btn" data-ed-save="1">Save</button>`;
+    foot.innerHTML = `<button type="button" class="btn ghost" data-ed-close="1">Cancel</button>${ed.isNew || k === 'setup' || k === 'rules' ? '' : '<button type="button" class="btn ghost danger" data-ed-delete="1">Delete</button>'}<span class="grow"></span><button type="button" class="btn" data-ed-save="1">Save</button>`;
     edCalc();
   }else if(ed.kind === 'cards'){
     const c = edItem(); if(!c) return;
@@ -4436,6 +4469,7 @@ function renderEditorBody(){
 function edCalc(){
   const el = document.getElementById('edCalc'); if(!el || !ed || !isDraftKind()) return;
   const d = ed.draft, k = ed.kind;
+  if(k === 'rules'){ el.textContent = ''; return; }
   if(k === 'setup'){
     if(ed.id === 'pay'){ const n = { weekly: 52, biweekly: 26, monthly: 12, quarterly: 4 }[d.payFrequency] || 0; el.innerHTML = `That is <b>${n}</b> paychecks a year.`; }
     else if(ed.id === 'fc'){ const st = parseDateInput(d.forecastStart); const m = Math.min(24, Math.max(1, parseInt(d.forecastMonths, 10) || 1)); if(st){ const en = new Date(st.getFullYear(), st.getMonth() + m, st.getDate() - 1); el.innerHTML = `Covers <b>${fmtDay(st)}</b> through <b>${fmtDay(en)}</b>.`; } else el.textContent = ''; }
@@ -4461,7 +4495,7 @@ function onEdInput(e){
   if(t.dataset.edField){
     const d = ed && ed.draft; if(!d) return;
     const f = t.dataset.edField;
-    d[f] = (f === 'amount') ? (t.value === '' ? '' : parseFloat(t.value)) : t.value;
+    d[f] = t.type === 'checkbox' ? t.checked : (f === 'amount') ? (t.value === '' ? '' : parseFloat(t.value)) : t.value;
     t.classList.remove('bad');
     if(ed.kind === 'xinc' && e.type === 'change' && (f === 'frequency' || f === 'dateMode')){
       if(!['monthly', 'quarterly', 'annually'].includes(d.frequency)) d.dateMode = 'date';
@@ -4476,6 +4510,15 @@ function onEdInput(e){
 function saveEditorItem(){
   if(!ed || !isDraftKind()) return;
   const d = ed.draft, k = ed.kind, ov = edEl(), cfg = ED_DRAFT[k];
+  if(k === 'rules'){
+    const stt = state.cc.settings;
+    stt.bankBalance = (d.bankBalance === '' || d.bankBalance == null) ? '' : num(d.bankBalance);
+    stt.cashBuffer = Math.max(0, num(d.cashBuffer));
+    stt.loPct = Math.min(100, Math.max(0, num(d.loPct))); stt.hiPct = Math.min(100, Math.max(0, num(d.hiPct))); stt.aimPct = Math.min(100, Math.max(0, num(d.aimPct)));
+    stt.bufferDays = Math.min(10, Math.max(0, Math.round(num(d.bufferDays))));
+    stt.horizonDays = num(d.horizonDays) || 90; stt.includeEscrow = !!d.includeEscrow;
+    markCCEdited(); refreshCCAll(); refreshPlanAlchemy(); scheduleSave(); closeEditor(); return;
+  }
   if(k === 'setup'){
     const bad0 = (f) => { const el = ov.querySelector(`[data-ed-field="${f}"]`); if(el){ el.classList.add('bad'); el.focus(); } };
     if(d.nextPayDate !== undefined && !parseDateInput(d.nextPayDate)){ bad0('nextPayDate'); return; }
@@ -4525,6 +4568,8 @@ function onEdClick(e){
   onCCClick(e);
 }
 document.addEventListener('click', (e) => {
+  const ib = e.target.closest('[data-info-for]');
+  if(ib){ const n = document.getElementById(ib.dataset.infoFor); if(n){ n.hidden = !n.hidden; ib.setAttribute('aria-expanded', n.hidden ? 'false' : 'true'); ib.classList.toggle('on', !n.hidden); } return; }
   const o = e.target.closest('[data-ed-open]');
   if(o && !e.target.closest('#edOv')) openEditor(o.dataset.edOpen, o.dataset.id, o);
 });
