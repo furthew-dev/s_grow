@@ -5386,7 +5386,7 @@ function onPlansClick(e){
   if((b = q('[data-pg-done]'))){
     const card = cardById(b.dataset.pgDone); if(card) touchCard(card);
     pgEditCard = null;
-    renderCardInputs(); renderCardOutputs(); updatePlanDerived(); scheduleSave(); return;
+    renderGlance(); renderCardInputs(); renderCardOutputs(); updatePlanDerived(); scheduleSave(); return;
   }
   const plan = selectedPlan();
   if((b = q('[data-pg-warn-toggle]')) || (b = q('[data-stat="check"]'))){
