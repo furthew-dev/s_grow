@@ -11,6 +11,8 @@
   /* Firebase web app config. Paste the values from Firebase console > Project settings > Your apps.
      Leave apiKey empty to keep cloud sync switched off. These values are safe to be public;
      your data is protected by the Firestore security rules and your Google sign-in. */
+  /* Address of your bank proxy (Cloudflare Worker). Leave empty to keep the bank link switched off. */
+  window.BANK_API = "https://pantry-bank.mattlearneth.workers.dev";
   window.FIREBASE_CONFIG = { apiKey: "AIzaSyDk6mx_MTTfTAQ1xxCex7ciwAJB5V8FRNc", authDomain: "paycheck-pantry.firebaseapp.com", projectId: "paycheck-pantry", storageBucket: "paycheck-pantry.firebasestorage.app", messagingSenderId: "748210095701", appId: "1:748210095701:web:2ef466c54433bf265576dc" };
 </script>
 <script>
@@ -1502,6 +1504,15 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
 .ht-s{ font-size: 14px; opacity: .85; }
 .esc-hero{ margin-bottom: 22px; }
 
+
+/* ---- bank link ---- */
+.bank-connect, .bank-in{ display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.bank-connect textarea{ width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--rule-strong); background: var(--input-bg); color: var(--ink); font-family: ui-monospace, Menlo, monospace; font-size: 14px; }
+.bank-rows{ width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.bank-row{ display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 700; color: var(--ink); }
+.bank-row select{ width: 100%; min-height: 44px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--rule-strong); background: var(--input-bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; }
+.bank-in .sync-state{ width: 100%; box-sizing: border-box; }
+
 /* ---- sign in and sync ---- */
 .acct-chip{ display: inline-flex; align-items: center; justify-content: center; position: relative; min-height: 36px; min-width: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(251,246,233,.4); background: transparent; color: var(--gold-soft); font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer; }
 .acct-chip[hidden]{ display: none; }
@@ -2023,6 +2034,17 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
     <div class="panel">
       <div id="infoSync" hidden class="info-note section-note">Sign in with Google and your plan is saved online under your account. Open this page on any phone or computer, sign in, and it is all there. Every change uploads a few seconds after you make it. Without signing in, everything still works and stays on this device only.</div>
       <div id="syncBox" class="sync-card"></div>
+    </div>
+  </div>
+
+  <div class="section" id="bankSection">
+    <div class="section-head">
+      <h2>Connected banks <button type="button" class="info-i" data-info-for="infoBank" aria-expanded="false" aria-controls="infoBank" aria-label="More information">i</button></h2>
+      <span class="hint" id="bankHint">balances from your banks</span>
+    </div>
+    <div class="panel">
+      <div id="infoBank" hidden class="info-note section-note">Links your accounts through SimpleFIN Bridge, read only. The app can see balances but can never move money. Most banks refresh about once a day, and some, like SoFi, can take a business day. Pick below which account feeds each balance in the app. Your bank link is kept on your own private server, not in this page.</div>
+      <div id="bankBox" class="sync-card"></div>
     </div>
   </div>
 
@@ -6053,6 +6075,102 @@ document.addEventListener('click', (e) => { const g = e.target.closest('[data-ho
 setInterval(() => { if(state && state.activeTab === 'home' && !document.hidden) renderHome(); }, 60000);
 document.addEventListener('visibilitychange', () => { if(!document.hidden && state && state.activeTab === 'home') renderHome(); });
 
+/* ============================= BANK LINK (SimpleFIN via your own proxy) ============================= */
+const Bank = {
+  status: 'idle', msg: '', connected: null, busy: false,
+  enabled(){ return !!window.BANK_API; },
+  fbUser(){ const f = window.FB; return f && !f.failed && f.user ? f.user : null; },
+  data(){ if(!state.bank || typeof state.bank !== 'object') state.bank = {}; const b = state.bank; if(!b.map) b.map = { escrow: '', checking: '', cards: {} }; if(!b.map.cards) b.map.cards = {}; if(!Array.isArray(b.accounts)) b.accounts = []; return b; },
+  async call(path, opts){
+    const tk = await window.FB.idToken();
+    const r = await fetch(window.BANK_API.replace(/\/$/, '') + path, Object.assign({ headers: Object.assign({ Authorization: 'Bearer ' + tk }, (opts && opts.headers) || {}) }, opts || {}));
+    let j = {}; try{ j = await r.json(); }catch(_){}
+    if(!r.ok) throw new Error(j.error || ('Server answered ' + r.status));
+    return j;
+  },
+  init(){
+    window.addEventListener('fb-auth', () => this.onAuth());
+    window.addEventListener('fb-ready', () => this.render());
+    document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && this.connected && Date.now() - (this.data().fetchedAt || 0) > 3600000) this.refresh(false); });
+    const box = document.getElementById('bankBox');
+    box.addEventListener('click', (e) => {
+      if(e.target.closest('[data-bank-connect]')) this.connect();
+      else if(e.target.closest('[data-bank-refresh]')) this.refresh(true);
+      else if(e.target.closest('[data-bank-off]')) this.disconnect();
+    });
+    box.addEventListener('change', (e) => { const t = e.target; if(t.dataset && t.dataset.bankMap){ this.setMap(t.dataset.bankMap, t.dataset.card || '', t.value); } });
+    this.render();
+    if(this.fbUser()) this.onAuth();
+  },
+  async onAuth(){
+    this.connected = null; this.render();
+    if(!this.enabled() || !this.fbUser()) return;
+    try{ const st = await this.call('/status'); this.connected = !!st.connected; this.msg = ''; this.render(); if(this.connected) await this.refresh(false); }
+    catch(e){ this.connected = null; this.status = 'error'; this.msg = e.message; this.render(); }
+  },
+  async connect(){
+    const ta = document.getElementById('bankToken'); const token = ta ? ta.value.trim() : ''; if(!token){ this.msg = 'Paste your SimpleFIN setup token first.'; this.status = 'error'; this.render(); return; }
+    this.busy = true; this.status = 'busy'; this.msg = 'Connecting…'; this.render();
+    try{ await this.call('/claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) }); this.connected = true; this.busy = false; this.msg = ''; this.status = 'idle'; await this.refresh(true); }
+    catch(e){ this.busy = false; this.status = 'error'; this.msg = e.message; this.render(); }
+  },
+  async disconnect(){
+    if(!confirm('Disconnect the bank link? Your saved balances stay, but they will stop updating.')) return;
+    try{ await this.call('/disconnect', { method: 'POST' }); this.connected = false; this.msg = 'Disconnected.'; this.status = 'idle'; }catch(e){ this.msg = e.message; this.status = 'error'; }
+    this.render();
+  },
+  async refresh(force){
+    if(this.busy) return; this.busy = true; this.status = 'busy'; this.msg = 'Getting your balances…'; this.render();
+    try{
+      const d = await this.call('/data' + (force ? '?force=1' : ''));
+      const b = this.data(); b.accounts = d.accounts || []; b.fetchedAt = d.fetchedAt || Date.now(); b.errors = d.errors || [];
+      this.status = 'idle'; this.msg = '';
+      this.applyMap(); scheduleSave();
+    }catch(e){ this.status = 'error'; this.msg = e.message; }
+    this.busy = false; this.render();
+  },
+  setMap(kind, cardId, accId){
+    const m = this.data().map;
+    if(kind === 'card') m.cards[cardId] = accId; else m[kind] = accId;
+    this.applyMap(); scheduleSave(); this.render();
+  },
+  /* copy mapped account balances into the app's own numbers */
+  applyMap(){
+    const b = this.data(), m = b.map, acc = (id) => b.accounts.find(a => a.id === id);
+    let changed = false;
+    const e = acc(m.escrow); if(e && isFinite(e.balance)){ state.startingBalance = Math.round(e.balance * 100) / 100; changed = true; }
+    const c = acc(m.checking); if(c && isFinite(c.balance)){ state.cc.settings.bankBalance = Math.round(c.balance * 100) / 100; changed = true; }
+    state.cc.cards.forEach(card => { const a = acc(m.cards[card.id]); if(a && isFinite(a.balance)){ card.currentBalance = Math.round(Math.abs(a.balance) * 100) / 100; changed = true; } });
+    if(changed){ try{ recalcAndRender(); refreshCCAll(); renderGlance(); renderHome(); }catch(err){ console.warn(err); } }
+  },
+  render(){
+    const box = document.getElementById('bankBox'), hint = document.getElementById('bankHint'); if(!box) return;
+    const b = this.data();
+    if(!this.enabled()){ hint.textContent = 'not set up yet'; box.innerHTML = '<div class="sync-off"><b>The bank link is not switched on yet.</b> It needs a one-time setup of a small private server.</div>'; return; }
+    if(!this.fbUser()){ hint.textContent = 'sign in first'; box.innerHTML = '<div class="sync-off">Sign in with Google above first. Your bank link is tied to your account.</div>'; return; }
+    const msg = this.msg ? `<div class="sync-msg ${this.status === 'error' ? 'bad' : ''}">${escHtml(this.msg)}</div>` : '';
+    if(this.connected === null && this.status !== 'error'){ hint.textContent = 'checking…'; box.innerHTML = '<div class="sync-off">Checking your bank link…</div>'; return; }
+    if(!this.connected){
+      hint.textContent = 'not connected';
+      box.innerHTML = `<div class="bank-connect"><p class="sync-off">In SimpleFIN Bridge, open <b>My Accounts, Apps, New Connection</b> and create a <b>Setup Token</b>. Paste it here once.</p>
+        <textarea id="bankToken" rows="3" placeholder="Paste setup token" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        <button type="button" class="btn" data-bank-connect="1" ${this.busy ? 'disabled' : ''}>Connect banks</button>${msg}</div>`;
+      return;
+    }
+    hint.textContent = b.fetchedAt ? 'updated ' + new Date(b.fetchedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'connected';
+    const opts = (sel) => '<option value="">Not linked</option>' + b.accounts.map(a => `<option value="${escapeAttr(a.id)}" ${a.id === sel ? 'selected' : ''}>${escHtml((a.org ? a.org + ' · ' : '') + a.name + ' (' + money(a.balance) + ')')}</option>`).join('');
+    const row = (label, attrs, sel) => `<label class="bank-row"><span>${label}</span><select ${attrs}>${opts(sel)}</select></label>`;
+    const cards = state.cc.cards.map(c => row(escHtml(c.name || 'Card') + ' balance', `data-bank-map="card" data-card="${escapeAttr(c.id)}"`, b.map.cards[c.id])).join('');
+    const warn = (b.errors && b.errors.length) ? `<div class="sync-msg bad">${escHtml(b.errors.slice(0, 2).join(' '))}</div>` : '';
+    box.innerHTML = `<div class="bank-in">
+      <div class="sync-state ${this.status === 'error' ? 'bad' : 'ok'}"><i class="sdot"></i><span>${escHtml(this.msg || (b.accounts.length + ' accounts connected'))}</span></div>
+      ${warn}
+      <div class="bank-rows">${row('Escrow balance', 'data-bank-map="escrow"', b.map.escrow)}${row('Checking balance', 'data-bank-map="checking"', b.map.checking)}${cards}</div>
+      <div class="sync-btns"><button type="button" class="btn" data-bank-refresh="1" ${this.busy ? 'disabled' : ''}>Refresh now</button><button type="button" class="btn ghost" data-bank-off="1">Disconnect</button></div>
+    </div>`;
+  }
+};
+
 /* ============================= CLOUD SYNC (Firebase) ============================= */
 
 /* The Firebase pieces live in a separate module script and are reached through window.FB:
@@ -6261,6 +6379,7 @@ const Sync = {
   initTheme();
   initCushionHelp();
   Sync.init();
+  Bank.init();
 })();
 </script>
 <script type="module">
@@ -6286,6 +6405,7 @@ if(cfg && cfg.apiKey){
         }
       },
       signOut(){ return A.signOut(auth); },
+      idToken(){ return auth.currentUser ? auth.currentUser.getIdToken() : Promise.reject(new Error('Not signed in')); },
       _ref(){ return F.doc(db, 'users', auth.currentUser.uid); },
       _shape(snap){ if(!snap.exists()) return null; const d = snap.data(); return { rev: d.rev || 0, data: d.data, savedAt: d.savedAt && d.savedAt.toMillis ? d.savedAt.toMillis() : 0 }; },
       async pull(){ return FB._shape(await F.getDoc(FB._ref())); },

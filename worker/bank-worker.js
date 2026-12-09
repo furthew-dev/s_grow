@@ -1,0 +1,95 @@
+/* Paycheck Pantry bank proxy (Cloudflare Worker)
+   Holds your SimpleFIN access URL privately and hands balances to the app.
+   Only YOUR Google account can use it: every request must carry a Firebase sign-in
+   token whose user id matches ALLOWED_UID.
+
+   Settings needed (Cloudflare dashboard > your Worker > Settings):
+     Variables:   FIREBASE_PROJECT_ID  = paycheck-pantry
+                  ALLOWED_UID          = (your Firebase user id)
+                  ALLOWED_ORIGIN       = https://furthew-dev.github.io
+     KV binding:  name PANTRY  (a KV namespace you create)
+*/
+const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
+let jwks = null, jwksAt = 0;
+const MIN_REFRESH_MS = 10 * 60 * 1000;     // SimpleFIN allows about 24 requests a day
+
+const b64uToBytes = (s) => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while(s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+const dec = (s) => JSON.parse(new TextDecoder().decode(b64uToBytes(s)));
+
+async function getKeys(){
+  if(jwks && Date.now() - jwksAt < 3600000) return jwks;
+  const r = await fetch(JWKS_URL); if(!r.ok) throw new Error('keys');
+  jwks = (await r.json()).keys; jwksAt = Date.now(); return jwks;
+}
+async function verifyUser(request, env){
+  const m = /^Bearer (.+)$/.exec(request.headers.get('Authorization') || ''); if(!m) throw new Error('no token');
+  const [h, p, sig] = m[1].split('.'); if(!sig) throw new Error('bad token');
+  const header = dec(h), payload = dec(p);
+  if(header.alg !== 'RS256') throw new Error('alg');
+  const jwk = (await getKeys()).find(k => k.kid === header.kid); if(!jwk) throw new Error('kid');
+  const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64uToBytes(sig), new TextEncoder().encode(h + '.' + p));
+  const now = Date.now() / 1000;
+  if(!ok || payload.aud !== env.FIREBASE_PROJECT_ID || payload.iss !== 'https://securetoken.google.com/' + env.FIREBASE_PROJECT_ID || payload.exp < now || !payload.sub || payload.sub !== env.ALLOWED_UID) throw new Error('not allowed');
+}
+
+function cors(env){
+  return { 'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Vary': 'Origin' };
+}
+const json = (env, obj, status) => new Response(JSON.stringify(obj), { status: status || 200, headers: Object.assign({ 'Content-Type': 'application/json' }, cors(env)) });
+
+async function simplefinFetch(accessUrl, withTx){
+  const u = new URL(accessUrl);
+  const auth = 'Basic ' + btoa(decodeURIComponent(u.username) + ':' + decodeURIComponent(u.password));
+  const q = withTx ? 'start-date=' + Math.floor(Date.now() / 1000 - 30 * 86400) : 'balances-only=1';
+  const r = await fetch(u.origin + u.pathname.replace(/\/$/, '') + '/accounts?' + q, { headers: { Authorization: auth } });
+  if(!r.ok) throw new Error('SimpleFIN answered ' + r.status);
+  return r.json();
+}
+function slim(data, withTx){
+  return {
+    errors: data.errors || [],
+    accounts: (data.accounts || []).map(a => {
+      const o = { id: a.id, name: a.name, org: (a.org && (a.org.name || a.org.domain)) || '', currency: a.currency, balance: Number(a.balance), available: a['available-balance'] != null ? Number(a['available-balance']) : null, balanceDate: a['balance-date'] || 0 };
+      if(withTx) o.transactions = (a.transactions || []).map(t => ({ id: t.id, posted: t.posted, amount: Number(t.amount), description: t.description, pending: !!t.pending }));
+      return o;
+    })
+  };
+}
+
+export default {
+  async fetch(request, env){
+    if(request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(env) });
+    const path = new URL(request.url).pathname;
+    try{ await verifyUser(request, env); }catch(e){ return json(env, { error: 'Not signed in as the allowed user.' }, 401); }
+    try{
+      if(path === '/status'){
+        return json(env, { connected: !!(await env.PANTRY.get('access_url')), fetchedAt: Number(await env.PANTRY.get('fetched_at')) || 0 });
+      }
+      if(path === '/claim' && request.method === 'POST'){
+        const body = await request.json();
+        let claimUrl; try{ claimUrl = atob(String(body.token || '').trim()); }catch(_){ return json(env, { error: 'That does not look like a setup token.' }, 400); }
+        if(!/^https:\/\/(beta-)?bridge\.simplefin\.org\//.test(claimUrl)) return json(env, { error: 'That setup token is not from SimpleFIN Bridge.' }, 400);
+        const r = await fetch(claimUrl, { method: 'POST', headers: { 'Content-Length': '0' } });
+        if(!r.ok) return json(env, { error: 'SimpleFIN rejected the token (it may already be used). Make a new one.' }, 400);
+        await env.PANTRY.put('access_url', (await r.text()).trim());
+        await env.PANTRY.delete('cache'); await env.PANTRY.delete('fetched_at');
+        return json(env, { connected: true });
+      }
+      if(path === '/disconnect' && request.method === 'POST'){
+        await Promise.all(['access_url', 'cache', 'fetched_at'].map(k => env.PANTRY.delete(k)));
+        return json(env, { connected: false });
+      }
+      if(path === '/data'){
+        const accessUrl = await env.PANTRY.get('access_url'); if(!accessUrl) return json(env, { error: 'No bank is connected yet.' }, 409);
+        const url = new URL(request.url), force = url.searchParams.get('force') === '1', withTx = url.searchParams.get('tx') === '1';
+        const last = Number(await env.PANTRY.get('fetched_at')) || 0, cached = await env.PANTRY.get('cache');
+        if(cached && !withTx && (!force || Date.now() - last < MIN_REFRESH_MS)) return json(env, Object.assign(JSON.parse(cached), { fetchedAt: last, cached: true }));
+        const out = slim(await simplefinFetch(accessUrl, withTx), withTx);
+        if(!withTx){ await env.PANTRY.put('cache', JSON.stringify(out)); await env.PANTRY.put('fetched_at', String(Date.now())); }
+        return json(env, Object.assign(out, { fetchedAt: withTx ? Date.now() : Date.now(), cached: false }));
+      }
+      return json(env, { error: 'Not found' }, 404);
+    }catch(e){ return json(env, { error: String(e && e.message || e) }, 502); }
+  }
+};
