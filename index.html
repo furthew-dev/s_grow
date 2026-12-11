@@ -1692,6 +1692,8 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
 .rc-foot{ display: flex; flex-direction: column; gap: 10px; padding: 4px 0 24px; }
 
 
+.ht-u{ font-size: 13px; opacity: .8; margin-top: 2px; } .ht-u:empty{ display: none; } .ht-u.stale{ opacity: 1; font-weight: 700; color: #ffd27a; }
+.home-scene[data-scene="afternoon"] .ht-u.stale, .home-scene[data-scene="morning"] .ht-u.stale{ color: #a8470a; }
 /* home: monthly pie */
 .home-pie{ position: relative; margin-top: 14px; padding: 18px 20px; border-radius: 22px; border: 1px solid rgba(255,255,255,.35); background: var(--hs-tile); color: var(--hs-ink); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .hp-title{ font-family: var(--font-heading); font-size: 20px; font-weight: 700; margin-bottom: 10px; }
@@ -1816,9 +1818,9 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
       <div class="home-date" id="homeDate"></div>
     </div>
     <div class="home-tiles">
-      <button type="button" class="home-tile" data-home-go="escrow"><span class="ht-k">Escrow balance</span><b class="ht-v" id="homeEscrow">-</b><span class="ht-s">saved for your bills</span></button>
-      <button type="button" class="home-tile" data-home-go="plans"><span class="ht-k">Checking balance</span><b class="ht-v" id="homeChecking">-</b><span class="ht-s" id="homeCheckingSub"></span></button>
-      <button type="button" class="home-tile" data-home-go="cards"><span class="ht-k">Next card due</span><b class="ht-v" id="homeDue">-</b><span class="ht-s" id="homeDueSub"></span></button>
+      <button type="button" class="home-tile" data-home-go="escrow"><span class="ht-k">Escrow balance</span><b class="ht-v" id="homeEscrow">-</b><span class="ht-s">saved for your bills</span><span class="ht-u" id="homeEscrowUp"></span></button>
+      <button type="button" class="home-tile" data-home-go="plans"><span class="ht-k">Checking balance</span><b class="ht-v" id="homeChecking">-</b><span class="ht-s" id="homeCheckingSub"></span><span class="ht-u" id="homeCheckingUp"></span></button>
+      <button type="button" class="home-tile" data-home-go="cards"><span class="ht-k">Next card due</span><b class="ht-v" id="homeDue">-</b><span class="ht-s" id="homeDueSub"></span><span class="ht-u" id="homeDueUp"></span></button>
     </div>
     <div class="home-pie" id="homePie"></div>
   </div>
@@ -6239,7 +6241,26 @@ function renderHome(){
     const when = nd.days < 0 ? 'past due' : nd.days === 0 ? 'due today' : nd.days === 1 ? 'tomorrow' : 'in ' + nd.days + ' days';
     ds.textContent = (nd.card.name || 'Card') + ' · ' + money(nd.owed) + ' · ' + when;
   }
+  const up = (id, ms) => { const e = document.getElementById(id); if(!e) return; if(!ms){ e.textContent = ''; e.classList.remove('stale'); return; } e.textContent = '\u21BB Bank updated ' + agoText(ms, now); e.classList.toggle('stale', now - ms > 30 * 3600000); };
+  let b = null; try{ b = typeof Bank !== 'undefined' && Bank.connected ? Bank.data() : null; }catch(_){ }
+  up('homeEscrowUp', b && bankAsOf(b, b.map.escrow));
+  up('homeCheckingUp', b && bankAsOf(b, b.map.checking));
+  up('homeDueUp', b && nd && bankAsOf(b, b.map.cards[nd.card.id]));
   renderHomePie(now);
+}
+function bankAsOf(b, accId){
+  if(!accId) return 0;
+  const a = (b.accounts || []).find(x => x.id === accId); if(!a) return 0;
+  const t = Number(a.balanceDate) > 0 ? Number(a.balanceDate) * 1000 : (b.fetchedAt || 0);
+  return t;
+}
+function agoText(ms, now){
+  const m = Math.round((now - ms) / 60000);
+  if(m < 2) return 'just now';
+  if(m < 60) return m + ' min ago';
+  const h = Math.round(m / 60);
+  if(h < 24) return h + ' hr ago';
+  return new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 const PIE_COLORS = ['#2f8f5b', '#3b82c4', '#e0902a', '#c0566b', '#7a5bbf', '#2bb0a6', '#b8a22e', '#8d9aa8'];
 function monthSpendByCategory(now){
