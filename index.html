@@ -1705,6 +1705,24 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
 .hp-n{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .hp-a{ opacity: .8; font-size: 14px; min-width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
 .hp-foot, .hp-empty{ margin-top: 10px; font-size: 14px; opacity: .85; }
 
+
+/* confirm popup, receipt history */
+.cfm{ position: fixed; inset: 0; z-index: 1300; display: grid; place-items: center; padding: 20px; }
+.cfm-bd{ position: absolute; inset: 0; background: rgba(0,0,0,.5); }
+.cfm-box{ position: relative; width: min(380px, 100%); background: var(--paper-panel, #fff); color: var(--ink); border-radius: 18px; padding: 22px 20px 18px; box-shadow: 0 18px 50px rgba(0,0,0,.4); border: 1px solid var(--rule); }
+.cfm-box b{ font-size: 19px; display: block; margin-bottom: 6px; } .cfm-box p{ margin: 0 0 16px; font-size: 16px; color: var(--ink-soft); overflow-wrap: anywhere; }
+.cfm-btns{ display: flex; gap: 10px; } .cfm-btns .btn{ flex: 1; min-height: 50px; font-size: 17px; font-weight: 700; border-radius: 12px; }
+.cfm-ok{ background: var(--c-bill, #b3261e) !important; color: #fff !important; border-color: transparent !important; }
+#rcptDlg{ z-index: 950; }
+.rc-link{ grid-column: 1 / -1; justify-self: start; background: none; border: 1px dashed var(--rule-strong, var(--rule)); border-radius: 10px; padding: 9px 14px; font-size: 15px; font-weight: 700; color: var(--ink); cursor: pointer; min-height: 42px; }
+.rc-recent{ margin-top: 18px; } .rc-recent h4{ font-family: var(--font-heading); font-size: 19px; margin: 0 0 2px; }
+.rc-rec{ display: grid; grid-template-columns: 54px 1fr auto; align-items: center; gap: 12px; width: 100%; margin-top: 10px; padding: 8px 12px 8px 8px; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper-panel, #fff); color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+.rc-rec img{ width: 54px; height: 54px; object-fit: cover; border-radius: 9px; background: var(--rule); }
+.rc-rec-t{ display: grid; gap: 1px; min-width: 0; } .rc-rec-t b{ font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rc-rec-t small{ font-size: 13px; color: var(--ink-soft); } .rc-exp{ font-style: italic; }
+.rc-photo{ overflow: auto; max-height: 62vh; border-radius: 14px; border: 1px solid var(--rule); background: #fff; -webkit-overflow-scrolling: touch; cursor: zoom-in; }
+.rc-photo img{ display: block; width: 100%; height: auto; } .rc-photo.zoom img{ width: 220%; max-width: none; } .rc-photo.zoom{ cursor: zoom-out; }
+.rc-del{ color: var(--c-bill, #b3261e); }
+
 /* heads-up tab, delete plan, undo toast */
 .pg-heads{ border-radius: 16px; overflow: hidden; border: 1px solid var(--rule); background: var(--glass-strong, transparent); }
 .pg-heads.bad{ border-color: color-mix(in srgb, var(--c-bill) 55%, transparent); } .pg-heads.warn{ border-color: color-mix(in srgb, var(--c-use) 55%, transparent); }
@@ -4392,10 +4410,22 @@ function syncToEscrow(id){
   if(list.length){ renderItems(); recalcAndRender(); renderAlchemy(); scheduleSave(); }
 }
 
-/* ---------- item details screen (swipe in, swipe up/down for next/previous) and transactions ---------- */
+/* ---------- item details screen (swipe right to go back, arrows for next/previous) and transactions ---------- */
 
 const PG_ICON_DEFAULT = { escrow: '🏦', cardPay: '💳', cardUse: '🛍️', bill: '🧾', fromSavings: '💰', fromEscrow: '🏦', other: '⭐' };
 let pgDetailId = '', pgDetailOpener = null, pgDetailTimer = 0;
+function askConfirm(title, msg, okLabel){
+  return new Promise(resolve => {
+    const ov = document.createElement('div'); ov.className = 'cfm'; ov.setAttribute('role', 'alertdialog'); ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML = `<div class="cfm-bd"></div><div class="cfm-box"><b>${escHtml(title)}</b><p>${escHtml(msg || '')}</p><div class="cfm-btns"><button type="button" class="btn ghost" data-cfm="0">Cancel</button><button type="button" class="btn cfm-ok" data-cfm="1">${escHtml(okLabel || 'Delete')}</button></div></div>`;
+    document.body.appendChild(ov);
+    const done = (v) => { document.removeEventListener('keydown', key, true); ov.remove(); resolve(v); };
+    const key = (e) => { if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); done(false); } };
+    document.addEventListener('keydown', key, true);
+    ov.addEventListener('click', (e) => { const b = e.target.closest('[data-cfm]'); if(b) done(b.dataset.cfm === '1'); else if(e.target.classList.contains('cfm-bd')) done(false); });
+    const ok = ov.querySelector('.cfm-ok'); setTimeout(() => ok.focus(), 30);
+  });
+}
 function pgIsMobile(){ return window.matchMedia('(max-width: 860px)').matches; }
 function sumTxns(x){ return r2((x.txns || []).reduce((t, y) => t + num(y.amount), 0)); }
 function syncActuals(l){
@@ -4457,7 +4487,7 @@ function pgDetailEl(){
         <div class="pgd-nav"><button type="button" data-pgd-nav="-1" aria-label="Previous item">▲</button><span id="pgdPos"></span><button type="button" data-pgd-nav="1" aria-label="Next item">▼</button></div>
       </header>
       <div class="pgd-body" id="pgdBody"></div>
-      <div class="pgd-hint">Swipe up or down for the next or previous item. Swipe right to go back.</div>
+      <div class="pgd-hint">Use \u25B2 \u25BC at the top for the next or previous item. Swipe right to go back.</div>
     </section>`;
   document.body.appendChild(ov);
   ov.addEventListener('input', onPlansInput);
@@ -4476,10 +4506,6 @@ function pgDetailEl(){
     const s = st; st = null;
     if(!quick) return;
     if(dx > 90 && dx > Math.abs(dy) * 1.6){ closePgDetail(); return; }
-    if(Math.abs(dy) > 70 && Math.abs(dy) > Math.abs(dx) * 1.6){
-      if(dy < 0 && s.bottom) pgNavDetail(1);
-      else if(dy > 0 && s.top) pgNavDetail(-1);
-    }
   }, { passive: true });
   return ov;
 }
@@ -4492,6 +4518,7 @@ function pgUnitHtml(l, u, isSub){
       <input type="text" placeholder="Note (optional)" value="${escapeAttr(x.label)}" ${at} data-field="label" aria-label="Note">
       <input type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="${x.amount === '' || x.amount == null ? '' : x.amount}" ${at} data-field="amount" aria-label="Amount">
       <button type="button" class="remove-btn" data-dt-rm-tx="${x.id}" data-unit="${u.id}" data-line="${l.id}" aria-label="Remove transaction">×</button>
+      ${x.receiptId ? `<button type="button" class="rc-link" data-rc-view="${escapeAttr(x.receiptId)}">\uD83E\uDDFE View receipt</button>` : ''}
     </div>`;
   }).join('');
   const head = isSub ? `<div class="pgd-sub-head"><div class="pg-what">${icoBtn('sub', u.id, l.id, u.icon)}<div class="pg-what-main"><input type="text" placeholder="e.g. Groceries" value="${escapeAttr(u.label)}" data-pg-sub="${u.id}" data-of="${l.id}" data-field="label" aria-label="What it's for"></div></div>
@@ -4620,11 +4647,19 @@ function onPgDetailClick(e){
     const el = document.querySelector(`#pgdBody [data-dt-tx="${tx.id}"][data-field="amount"]`); if(el) el.focus();
     return;
   }
+  if((b = q('[data-rc-view]'))){ Receipt.view(b.dataset.rcView); return; }
   if((b = q('[data-dt-rm-tx]'))){
     const { l, u } = pgUnitOf(b.dataset.line, b.dataset.unit); if(!u) return;
-    u.txns = (u.txns || []).filter(x => x.id !== b.dataset.dtRmTx);
-    if(!u.txns.length) u.actual = '';
-    syncActuals(l); renderPlanEditor(); scheduleSave(); return;
+    const txId = b.dataset.dtRmTx, tx = (u.txns || []).find(x => x.id === txId);
+    const what = tx ? ((tx.label ? tx.label + ', ' : '') + (num(tx.amount) ? money(num(tx.amount)) : 'this transaction')) : 'this transaction';
+    askConfirm('Delete this transaction?', what + ' will be removed from your plan.', 'Delete').then(yes => {
+      if(!yes) return;
+      const f = pgUnitOf(b.dataset.line, b.dataset.unit); if(!f.u) return;
+      f.u.txns = (f.u.txns || []).filter(x => x.id !== txId);
+      if(!f.u.txns.length) f.u.actual = '';
+      syncActuals(f.l); renderPlanEditor(); scheduleSave();
+    });
+    return;
   }
   onPlansClick(e);
 }
@@ -6305,6 +6340,35 @@ document.addEventListener('visibilitychange', () => { if(!document.hidden && sta
 
 /* ============================= BANK LINK (SimpleFIN via your own proxy) ============================= */
 /* ---------- receipt capture: photo -> items sorted into plan categories -> approve and log ---------- */
+const ReceiptStore = {
+  KEEP_DAYS: 30, db: null,
+  open(){
+    if(this.db) return this.db;
+    this.db = new Promise((res, rej) => {
+      if(!window.indexedDB){ rej(new Error('no indexedDB')); return; }
+      const r = indexedDB.open('pantry-receipts', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('r', { keyPath: 'id' });
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    return this.db;
+  },
+  async run(mode, fn){
+    const db = await this.open();
+    return new Promise((res, rej) => { const t = db.transaction('r', mode), rq = fn(t.objectStore('r')); t.oncomplete = () => res(rq ? rq.result : undefined); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
+  },
+  put(rec){ return this.run('readwrite', st => st.put(rec)); },
+  get(id){ return this.run('readonly', st => st.get(id)); },
+  all(){ return this.run('readonly', st => st.getAll()); },
+  del(id){ return this.run('readwrite', st => st.delete(id)); },
+  /* photos are only kept for 30 calendar days */
+  async purge(){
+    try{
+      const cutoff = Date.now() - this.KEEP_DAYS * 86400000;
+      (await this.all()).filter(r => (r.createdAt || 0) < cutoff).forEach(r => this.del(r.id));
+    }catch(_){}
+  },
+  daysLeft(rec){ return Math.max(0, Math.ceil(((rec.createdAt || 0) + this.KEEP_DAYS * 86400000 - Date.now()) / 86400000)); }
+};
 const Receipt = {
   ov: null, rc: null,
   targets(plan){
@@ -6352,16 +6416,41 @@ const Receipt = {
       <p>Take a photo of the receipt. It will read every item, sort them into your categories and let you approve before anything is logged.</p>
       <label class="btn rc-btn">📷 Take a photo<input type="file" accept="image/*" capture="environment" id="rcCam" hidden></label>
       <label class="btn ghost rc-btn">🖼️ Choose from photos<input type="file" accept="image/*" id="rcPick" hidden></label>
-      <p class="rc-small">Logging into the plan for ${escHtml(fmtDay(parseDateInput(plan.date)) || 'this paycheck')}. Categories: ${t.map(x => escHtml(x.label)).join(', ')}.</p></div>`, 'Photo to categories');
+      <p class="rc-small">Logging into the plan for ${escHtml(fmtDay(parseDateInput(plan.date)) || 'this paycheck')}. Categories: ${t.map(x => escHtml(x.label)).join(', ')}.</p></div>
+      <div class="rc-recent" id="rcRecent"></div>`, 'Photo to categories');
+    this.recent();
   },
-  async shrink(file){
+  async recent(){
+    const host = document.getElementById('rcRecent'); if(!host) return;
+    let recs = [];
+    try{ await ReceiptStore.purge(); recs = (await ReceiptStore.all()).sort((a, b) => b.createdAt - a.createdAt); }catch(_){ host.innerHTML = ''; return; }
+    if(!document.getElementById('rcRecent')) return;
+    host.innerHTML = recs.length ? `<h4>Recent receipts</h4><p class="rc-small">Photos are kept on this device for ${ReceiptStore.KEEP_DAYS} days, then deleted automatically.</p>` + recs.map(r => {
+      const d = ReceiptStore.daysLeft(r);
+      return `<button type="button" class="rc-rec" data-rc-open="${escapeAttr(r.id)}"><img src="${r.thumb || r.photo || ''}" alt=""><span class="rc-rec-t"><b>${escHtml(r.store || 'Receipt')}</b><small>${escHtml(r.date || '')} \u00B7 ${money(num(r.total))}</small><small class="rc-exp">${d <= 1 ? 'Deleted tomorrow' : 'Deleted in ' + d + ' days'}</small></span><span aria-hidden="true">\u203A</span></button>`;
+    }).join('') : '<p class="rc-small">Receipts you log will be kept here for ' + ReceiptStore.KEEP_DAYS + ' days so you can look back at the photo.</p>';
+  },
+  async view(id, fromList){
+    this.show();
+    this.body('<div class="pgd-card rc-msg"><div class="rc-spin" aria-hidden="true"></div></div>', '');
+    let r = null; try{ r = await ReceiptStore.get(id); }catch(_){}
+    if(!r){ this.body('<div class="pgd-card rc-msg"><b>Receipt photo is gone</b><p>Receipt photos are kept for ' + ReceiptStore.KEEP_DAYS + ' days and only on the device that took them.</p><button type="button" class="btn rc-btn" data-rc-close="1">Close</button></div>', ''); return; }
+    const d = ReceiptStore.daysLeft(r);
+    this.body(`<div class="pgd-card rc-top"><div class="rc-ghead"><b>${escHtml(r.store || 'Receipt')}</b><span class="rc-gtot">${money(num(r.total))}</span></div>
+        <div class="rc-sum">${escHtml(r.date || '')} \u00B7 photo deleted ${d <= 1 ? 'tomorrow' : 'in ' + d + ' days'}</div></div>
+      <div class="rc-photo" data-rc-zoom="1"><img src="${r.photo}" alt="Photo of the receipt"></div><p class="rc-small" style="text-align:center">Tap the photo to zoom in or out.</p>
+      ${(r.lines || []).map(g => `<div class="pgd-card rc-group"><div class="rc-ghead"><b>${escHtml(g.label)}</b><span class="rc-gtot">${money(num(g.amount))}</span></div><div class="rc-small">${escHtml((g.items || []).join(', '))}</div></div>`).join('')}
+      <div class="rc-foot">${fromList ? '<button type="button" class="btn rc-btn" data-rc-list="1">\u2039 Back to recent receipts</button>' : '<button type="button" class="btn rc-btn" data-rc-close="1">Close</button>'}<button type="button" class="btn ghost rc-btn rc-del" data-rc-del="${escapeAttr(r.id)}">Delete this photo</button></div>`, 'Saved receipt');
+    document.getElementById('rcBody').scrollTop = 0;
+  },
+  async shrink(file, maxSide, q){
     const url = URL.createObjectURL(file);
     try{
       const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('That photo could not be opened.')); i.src = url; });
-      const k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
+      const k = Math.min(1, (maxSide || 1800) / Math.max(img.naturalWidth, img.naturalHeight));
       const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      return c.toDataURL('image/jpeg', 0.82);
+      return c.toDataURL('image/jpeg', q || 0.82);
     } finally { URL.revokeObjectURL(url); }
   },
   async onFile(file){
@@ -6369,6 +6458,7 @@ const Receipt = {
     this.body('<div class="pgd-card rc-msg"><div class="rc-spin" aria-hidden="true"></div><b>Reading your receipt…</b><p>This takes a few seconds.</p></div>', '');
     try{
       const image = await this.shrink(file);
+      try{ rc.photo = await this.shrink(file, 1400, 0.72); rc.thumb = await this.shrink(file, 150, 0.6); }catch(_){ rc.photo = ''; rc.thumb = ''; }
       const out = await Bank.call('/receipt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image, categories: rc.targets.map(t => t.label) }) });
       const byLabel = {}; rc.targets.forEach(t => { byLabel[t.label] = t.key; });
       rc.store = String(out.store || '').trim(); rc.date = /^\d{4}-\d{2}-\d{2}$/.test(out.date || '') ? out.date : formatDateInput(startOfDay(new Date()));
@@ -6422,20 +6512,36 @@ const Receipt = {
   },
   onClick(e){
     if(e.target.closest('[data-rc-close]')){ this.close(); return; }
-    if(e.target.closest('[data-rc-again]')){ this.open(); return; }
+    if(e.target.closest('[data-rc-again]') || e.target.closest('[data-rc-list]')){ this.open(); return; }
+    let b;
+    if((b = e.target.closest('[data-rc-open]'))){ this.view(b.dataset.rcOpen, true); return; }
+    if(e.target.closest('[data-rc-zoom]')){ e.target.closest('[data-rc-zoom]').classList.toggle('zoom'); return; }
+    if((b = e.target.closest('[data-rc-del]'))){
+      const id = b.dataset.rcDel;
+      askConfirm('Delete this receipt photo?', 'The photo will be removed from this device. Your logged transactions stay.', 'Delete').then(async yes => { if(!yes) return; try{ await ReceiptStore.del(id); }catch(_){} this.open(); });
+      return;
+    }
     if(e.target.closest('[data-rc-log]')) this.log();
   },
-  log(){
-    const rc = this.rc, plan = state.budget.plans.find(p => p.id === rc.plan); if(!rc || !plan) return;
+  async log(){
+    const rc = this.rc, plan = rc && state.budget.plans.find(p => p.id === rc.plan); if(!rc || !plan) return;
     const gs = this.groups().filter(g => g.key !== '' && g.total > 0);
-    let n = 0;
+    let n = 0, rid = '';
+    if(rc.photo){
+      const rid0 = newId();
+      try{
+        await ReceiptStore.put({ id: rid0, createdAt: Date.now(), store: rc.store, date: rc.date, total: r2(gs.reduce((t, g) => t + g.total, 0)), photo: rc.photo, thumb: rc.thumb,
+          lines: gs.map(g => ({ label: (rc.targets.find(t => t.key === g.key) || {}).label || 'Item', amount: g.total, items: g.items.map(x => x.name) })) });
+        rid = rid0;
+      }catch(_){}
+    }
     gs.forEach(g => {
       const [lid, uid] = g.key.split('|'), l = plan.lines.find(x => x.id === lid); if(!l) return;
       const u = uid === lid ? l : (l.subs || []).find(x => x.id === uid); if(!u) return;
       if(!Array.isArray(u.txns)) u.txns = [];
       if(!u.txns.length && hasActual(u)) u.txns.push({ id: newId(), label: 'Earlier total', amount: num(u.actual), date: '' });
       const names = g.items.map(x => x.name).join(', ');
-      u.txns.push({ id: newId(), date: rc.date, label: ((rc.store ? rc.store + ': ' : '') + names).slice(0, 90), amount: g.total });
+      u.txns.push({ id: newId(), date: rc.date, label: ((rc.store ? rc.store + ': ' : '') + names).slice(0, 90), amount: g.total, receiptId: rid });
       syncActuals(l); n++;
     });
     this.close(); renderPlanEditor(); scheduleSave();
@@ -6798,6 +6904,7 @@ const Sync = {
   initCushionHelp();
   Sync.init();
   Bank.init();
+  ReceiptStore.purge();
 })();
 </script>
 <script type="module">
