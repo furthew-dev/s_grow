@@ -6545,6 +6545,49 @@ const Bank = {
 /* The Firebase pieces live in a separate module script and are reached through window.FB:
    { user, signIn(), signOut(), pull(), push(json, expectedRev) }.
    Everything here works the same if FB is missing: the app just stays local-only. */
+/* three-way merge of two devices' copies of the app data */
+function mergeStates(base, local, cloud, localWins){
+  const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const idArr = (a) => Array.isArray(a) && a.every(x => isObj(x) && x.id != null);
+  function m3(b, l, c){
+    if(eq(l, c)) return l;
+    if(eq(b, l)) return c;
+    if(eq(b, c)) return l;
+    if(isObj(l) && isObj(c)){
+      const bb = isObj(b) ? b : {}, out = {};
+      new Set(Object.keys(l).concat(Object.keys(c))).forEach(k => {
+        const inL = k in l, inC = k in c, inB = k in bb;
+        if(inL && inC) out[k] = m3(bb[k], l[k], c[k]);
+        else if(inL){ if(!inB || !eq(bb[k], l[k])) out[k] = l[k]; }          // dropped online: stays dropped unless edited here
+        else if(inC){ if(!inB || !eq(bb[k], c[k])) out[k] = c[k]; }          // dropped here: stays dropped unless edited online
+      });
+      return out;
+    }
+    if(idArr(l) && idArr(c) && (b === undefined || idArr(b))){
+      const bm = {}; (b || []).forEach(x => { bm[x.id] = x; });
+      const lm = {}, cm = {}; l.forEach(x => { lm[x.id] = x; }); c.forEach(x => { cm[x.id] = x; });
+      const first = localWins ? l : c, second = localWins ? c : l, out = [], seen = {};
+      first.concat(second).forEach(x => {
+        const id = x.id; if(seen[id]) return; seen[id] = true;
+        const inL = id in lm, inC = id in cm, inB = id in bm;
+        if(inL && inC) out.push(m3(bm[id], lm[id], cm[id]));
+        else if(inL){ if(!inB || !eq(bm[id], lm[id])) out.push(lm[id]); }
+        else if(inC){ if(!inB || !eq(bm[id], cm[id])) out.push(cm[id]); }
+      });
+      return out;
+    }
+    return localWins ? l : c;
+  }
+  const out = m3(base, local, cloud);
+  if(isObj(out)){
+    out.activeTab = local.activeTab; if(local.collapsed !== undefined) out.collapsed = local.collapsed;
+    const lb = local.bank, cb = cloud.bank;                                  // bank figures: keep the fresher pull
+    if(isObj(lb) && isObj(cb)) out.bank = (lb.fetchedAt || 0) >= (cb.fetchedAt || 0) ? lb : cb;
+  }
+  return out;
+}
+
 const Sync = {
   meta: { uid: '', rev: 0, dirty: false, edited: false, editedAt: 0, syncedAt: 0 },
   status: 'off',            // off | out | idle | syncing | offline | paused | error
@@ -6563,7 +6606,11 @@ const Sync = {
     window.addEventListener('fb-ready', () => this.refresh());
     window.addEventListener('fb-auth', () => this.onAuth());
     window.addEventListener('online', () => { if(this.user() && this.meta.dirty) this.queuePush(300); });
-    document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') this.onFocus(); });
+    document.addEventListener('visibilitychange', () => {
+      if(document.visibilityState === 'visible') this.onFocus();
+      else this.flush();
+    });
+    window.addEventListener('pagehide', () => this.flush());
     const box = document.getElementById('syncBox');
     box.addEventListener('click', (e) => {
       if(e.target.closest('[data-sync-in]')) this.signIn();
@@ -6580,10 +6627,12 @@ const Sync = {
   onLocalChange(){
     if(!this.ready || this.quiet) return;   // bank refreshes, startup seeding and migration are not user edits
     this.meta.edited = true; this.meta.editedAt = Date.now();
-    if(this.user() && this.status !== 'paused'){ this.meta.dirty = true; this.saveMeta(); this.queuePush(2500); }
+    if(this.user() && this.status !== 'paused'){ this.meta.dirty = true; this.saveMeta(); this.queuePush(1200); }
     else if(this.meta.uid){ this.meta.dirty = true; this.saveMeta(); }
     else this.saveMeta();
   },
+  /* phones freeze timers when the app is put away, so upload pending edits right now */
+  flush(){ if(this.user() && this.meta.dirty && !this.busy && this.status !== 'paused'){ clearTimeout(this.pushTimer); if(saveTimer){ clearTimeout(saveTimer); saveTimer = null; try{ LocalStore.set('escrow-state', JSON.stringify(state)); }catch(_){} } this.syncNow(false); } },
   queuePush(ms){ clearTimeout(this.pushTimer); this.pushTimer = setTimeout(() => this.syncNow(false), ms); },
   set(status, detail){ this.status = status; this.detail = detail || ''; this.refresh(); },
 
@@ -6620,16 +6669,15 @@ const Sync = {
       const same = this.meta.uid === u.uid;
       const cloud = await f.pull();
       if(!cloud){
-        const r = await f.push(this.encode(JSON.stringify(state)), 0);
-        if(r.conflict){ await this.decide(r.cloud, u); }
-        else await this.pushed(u, r.rev);
+        const r = await this.pushState(0, u);
+        if(r.conflict) await this.decide(r.cloud, u);
       }else if(this.isPristine() && !same){
         await this.applyCloud(cloud, u);
       }else if(same && this.meta.rev === cloud.rev){
         if(this.meta.dirty){
-          const r = await f.push(this.encode(JSON.stringify(state)), cloud.rev);
-          if(r.conflict) await this.decide(r.cloud, u); else await this.pushed(u, r.rev);
-        }else this.set('idle', 'Up to date');
+          const r = await this.pushState(cloud.rev, u);
+          if(r.conflict) await this.decide(r.cloud, u);
+        }else{ this.set('idle', 'Up to date'); if(!(await this.loadBase(u.uid))) await this.saveBase(u.uid, this.decode(cloud.data)); }
       }else if(same && !this.meta.dirty){
         await this.applyCloud(cloud, u);
       }else{
@@ -6642,11 +6690,23 @@ const Sync = {
       else this.set('error', 'Could not sync: ' + (e && e.message ? e.message : 'unknown error'));
     }finally{ this.busy = false; }
   },
-  async pushed(u, rev){
-    this.meta.uid = u.uid; this.meta.rev = rev; this.meta.dirty = false; this.meta.syncedAt = Date.now();
+  async pushState(expectedRev, u){
+    const raw = JSON.stringify(state), r = await this.fb().push(this.encode(raw), expectedRev);
+    if(!r.conflict) await this.pushed(u, r.rev, raw);
+    return r;
+  },
+  async pushed(u, rev, raw){
+    this.meta.uid = u.uid; this.meta.rev = rev; this.meta.syncedAt = Date.now();
+    const changedSince = raw !== undefined && JSON.stringify(state) !== raw;   // edited while the upload was in flight
+    this.meta.dirty = changedSince;
     await this.saveMeta();
+    if(raw !== undefined) await this.saveBase(u.uid, raw);
+    if(changedSince) this.queuePush(800);
     this.set('idle', 'Saved online just now');
   },
+  /* the last copy both sides agreed on, used to merge two devices' edits instead of overwriting one */
+  async saveBase(uid, text){ try{ await LocalStore.set('escrow-base', JSON.stringify({ uid, json: text })); }catch(_){} },
+  async loadBase(uid){ try{ const raw = await LocalStore.get('escrow-base'); const o = raw && JSON.parse(raw); return o && o.uid === uid ? JSON.parse(o.json) : null; }catch(_){ return null; } },
   async applyCloud(cloud, u){
     let text;
     try{ text = this.decode(cloud.data); const parsed = JSON.parse(text); if(!parsed || typeof parsed !== 'object') throw new Error('bad'); }
@@ -6654,18 +6714,31 @@ const Sync = {
     clearTimeout(saveTimer); saveTimer = null;
     await LocalStore.set('escrow-state', text);
     this.meta = Object.assign(this.meta, { uid: u.uid, rev: cloud.rev, dirty: false, edited: true, syncedAt: Date.now() });
-    await this.saveMeta();
+    await this.saveMeta(); await this.saveBase(u.uid, text);
     this.set('syncing', 'Loading your saved plan…');
     setTimeout(() => location.reload(), 350);
   },
-  /* Two different copies: quietly keep whichever was changed most recently. */
+  /* Two devices changed things: merge both sets of edits (item by item). Only a clash on the very same
+     field is settled by whichever device edited last. */
   async decide(cloud, u){
-    const localTime = this.meta.editedAt || 0, cloudTime = (cloud && cloud.savedAt) || 0;
-    if(cloud && cloudTime >= localTime){ await this.applyCloud(cloud, u); return; }
-    const f = this.fb();
-    const r = await f.push(this.encode(JSON.stringify(state)), cloud ? cloud.rev : 0);
-    if(r.conflict){ this.set('error', 'The online copy changed while syncing. Press Sync now to try again.'); return; }
-    await this.pushed(u, r.rev);
+    const lt = this.meta.editedAt || 0, ct = (cloud && cloud.savedAt) || 0, f = this.fb();
+    const base = cloud ? await this.loadBase(u.uid) : null;
+    if(cloud && base){
+      let cloudObj; try{ cloudObj = JSON.parse(this.decode(cloud.data)); }catch(_){ this.set('error', 'The saved online copy could not be read, so nothing was changed.'); return; }
+      const merged = mergeStates(base, JSON.parse(JSON.stringify(state)), cloudObj, lt > ct), text = JSON.stringify(merged);
+      const r = await f.push(this.encode(text), cloud.rev);
+      if(r.conflict){ this.set('error', 'The online copy changed while syncing. Press Sync now to try again.'); return; }
+      clearTimeout(saveTimer); saveTimer = null;
+      await LocalStore.set('escrow-state', text);
+      this.meta = Object.assign(this.meta, { uid: u.uid, rev: r.rev, dirty: false, edited: true, syncedAt: Date.now() });
+      await this.saveMeta(); await this.saveBase(u.uid, text);
+      this.set('syncing', 'Combining the changes from your devices…');
+      setTimeout(() => location.reload(), 350);
+      return;
+    }
+    if(cloud && ct >= lt){ await this.applyCloud(cloud, u); return; }
+    const r = await this.pushState(cloud ? cloud.rev : 0, u);
+    if(r.conflict) this.set('error', 'The online copy changed while syncing. Press Sync now to try again.');
   },
 
   refresh(){

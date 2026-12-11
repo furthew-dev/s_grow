@@ -13,6 +13,7 @@
 const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 let jwks = null, jwksAt = 0;
 const MIN_REFRESH_MS = 10 * 60 * 1000;     // SimpleFIN allows about 24 requests a day
+const AUTO_REFRESH_MS = 2 * 60 * 60 * 1000;   // automatic (non-forced) pulls reuse data younger than 2 hours
 
 const b64uToBytes = (s) => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while(s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
 const dec = (s) => JSON.parse(new TextDecoder().decode(b64uToBytes(s)));
@@ -89,7 +90,8 @@ export default {
         const accessUrl = await env.PANTRY.get('access_url'); if(!accessUrl) return json(env, { error: 'No bank is connected yet.' }, 409);
         const url = new URL(request.url), force = url.searchParams.get('force') === '1', withTx = url.searchParams.get('tx') === '1';
         const last = Number(await env.PANTRY.get('fetched_at')) || 0, cached = await env.PANTRY.get('cache');
-        if(cached && !withTx && (!force || Date.now() - last < MIN_REFRESH_MS)) return json(env, Object.assign(JSON.parse(cached), { fetchedAt: last, cached: true }));
+        const age = Date.now() - last;
+        if(cached && !withTx && (age < MIN_REFRESH_MS || (!force && age < AUTO_REFRESH_MS))) return json(env, Object.assign(JSON.parse(cached), { fetchedAt: last, cached: true }));
         const out = slim(await simplefinFetch(accessUrl, withTx), withTx);
         if(!withTx){ await env.PANTRY.put('cache', JSON.stringify(out)); await env.PANTRY.put('fetched_at', String(Date.now())); }
         return json(env, Object.assign(out, { fetchedAt: withTx ? Date.now() : Date.now(), cached: false }));
