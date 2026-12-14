@@ -1745,6 +1745,14 @@ label:has(> input[type=checkbox]){ display: flex; align-items: center; gap: 12px
   #themeSwitch.in-menu .lbl{ font-size: 16px; }
 }
 
+
+/* which-copy and restore-point screens */
+.sc-box{ width: min(440px, 100%); max-height: 88vh; overflow: auto; }
+.sc-card{ display: grid; gap: 2px; margin: 10px 0; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--rule); font-size: 15px; }
+.sc-card.rec{ border: 2px solid var(--c-pay, #1b7a4c); } .sc-card em{ font-style: normal; font-weight: 600; font-size: 13px; color: var(--ink-soft); } .sc-card small{ color: var(--ink-soft); font-size: 13px; }
+.sc-card .btn{ margin-top: 6px; justify-self: start; min-height: 42px; }
+.sc-btns{ display: flex; flex-direction: column; gap: 10px; margin-top: 12px; } .sc-btns .btn{ min-height: 52px; font-size: 17px; font-weight: 700; border-radius: 12px; }
+
 /* heads-up tab, delete plan, undo toast */
 .pg-heads{ border-radius: 16px; overflow: hidden; border: 1px solid var(--rule); background: var(--glass-strong, transparent); }
 .pg-heads.bad{ border-color: color-mix(in srgb, var(--c-bill) 55%, transparent); } .pg-heads.warn{ border-color: color-mix(in srgb, var(--c-use) 55%, transparent); }
@@ -6730,6 +6738,16 @@ function mergeStates(base, local, cloud, localWins){
   return out;
 }
 
+/* quick facts about a saved copy, for the "which copy" screen and the safety checks */
+function summarizeData(o){
+  o = o || {}; const plans = (o.budget && o.budget.plans) || []; let tx = 0;
+  plans.forEach(p => (p.lines || []).forEach(l => { tx += (l.txns || []).length; (l.subs || []).forEach(x => { tx += (x.txns || []).length; }); }));
+  return { plans: plans.length, txns: tx, items: (o.items || []).length, cards: ((o.cc && o.cc.cards) || []).length };
+}
+function dataWeight(m){ return m.plans * 4 + m.txns + m.items + m.cards; }
+function summaryText(m){ return m.plans + ' plan' + (m.plans === 1 ? '' : 's') + ', ' + m.txns + ' transaction' + (m.txns === 1 ? '' : 's') + ', ' + m.items + ' escrow item' + (m.items === 1 ? '' : 's') + ', ' + m.cards + ' card' + (m.cards === 1 ? '' : 's'); }
+function whenText(ms){ return ms ? new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'unknown time'; }
+
 const Sync = {
   meta: { uid: '', rev: 0, dirty: false, edited: false, editedAt: 0, syncedAt: 0 },
   status: 'off',            // off | out | idle | syncing | offline | paused | error
@@ -6758,6 +6776,7 @@ const Sync = {
       if(e.target.closest('[data-sync-in]')) this.signIn();
       else if(e.target.closest('[data-sync-out]')) this.signOut();
       else if(e.target.closest('[data-sync-now]')) this.syncNow(true);
+      else if(e.target.closest('[data-sync-restore]')) this.restoreDialog();
       else if(e.target.closest('[data-copy-uid]')){ const btn = e.target.closest('[data-copy-uid]'); const v = btn.dataset.copyUid; const ok = () => { btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = 'Copy ID'; }, 1500); }; if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(ok, () => { const r = document.createRange(); r.selectNodeContents(document.getElementById('syncUid')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); btn.textContent = 'Selected, now copy'; }); }
     });
     document.getElementById('acctChip').addEventListener('click', () => { setTab('settings', true); const s = document.getElementById('syncSection'); if(s) s.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
@@ -6810,6 +6829,15 @@ const Sync = {
     try{
       const same = this.meta.uid === u.uid;
       const cloud = await f.pull();
+      if(cloud && this.meta.forcePush){            // a restore just ran on this device: its copy is the one to keep
+        this.meta.forcePush = false; await this.saveMeta();
+        const r = await f.push(this.encode(JSON.stringify(state)), cloud.rev);
+        if(r.conflict) await this.decide(r.cloud, u); else await this.pushed(u, r.rev, JSON.stringify(state));
+        return;
+      }
+      const gap = cloud ? this.gap(cloud) : null;
+      const cloudWouldReplace = !(same && this.meta.rev === cloud.rev) && (!same || !this.meta.dirty);   // the online copy is about to replace this device's data
+      if(gap && !(this.isPristine() && !same) && (gap === 'shrink' || cloudWouldReplace)){ await this.chooser(cloud, u, gap); return; }
       if(!cloud){
         const r = await this.pushState(0, u);
         if(r.conflict) await this.decide(r.cloud, u);
@@ -6831,6 +6859,87 @@ const Sync = {
       else if(e && /permission|insufficient/i.test(String(e.code || e.message))) this.set('error', 'The online database refused the request. Check the Firestore security rules.');
       else this.set('error', 'Could not sync: ' + (e && e.message ? e.message : 'unknown error'));
     }finally{ this.busy = false; }
+  },
+  /* true when this device's copy holds far less than the online one, which is how a wiped phone looks */
+  gap(cloud){
+    try{
+      const c = dataWeight(summarizeData(JSON.parse(this.decode(cloud.data)))), l = dataWeight(summarizeData(state));
+      if(c - l >= 6 && l < c * 0.6) return 'shrink';       // this device holds far less than online
+      if(l - c >= 6 && c < l * 0.6) return 'grow';         // online holds far less than this device
+    }catch(_){}
+    return null;
+  },
+  async backupLocal(){
+    try{
+      const raw = await LocalStore.get('escrow-backups'); let list = raw ? JSON.parse(raw) : [];
+      const json = JSON.stringify(state);
+      if(!list.length || list[list.length - 1].json !== json) list.push({ at: Date.now(), json });
+      await LocalStore.set('escrow-backups', JSON.stringify(list.slice(-4)));
+    }catch(_){}
+  },
+  async chooser(cloud, u, why){
+    if(this.dialogOpen) return;
+    this.dialogOpen = true; this.set('error', 'Waiting for you to choose which copy to keep.');
+    let cloudObj = {}; try{ cloudObj = JSON.parse(this.decode(cloud.data)); }catch(_){}
+    const cs = summarizeData(cloudObj), ls = summarizeData(state), recCloud = dataWeight(cs) >= dataWeight(ls);
+    const ov = document.createElement('div'); ov.className = 'cfm'; ov.id = 'scDlg'; ov.setAttribute('role', 'alertdialog'); ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML = `<div class="cfm-bd"></div><div class="cfm-box sc-box"><b>${why === 'shrink' ? 'This device has much less than your online copy' : why === 'grow' ? 'Your online copy has much less than this device' : 'Two different copies found'}</b>
+      <p>Nothing has been changed yet. Pick which one to keep. The other is saved as a restore point in Settings.</p>
+      <div class="sc-card ${recCloud ? 'rec' : ''}"><b>Online copy${recCloud ? ' <em>(has more)</em>' : ''}</b><span>${escHtml(summaryText(cs))}</span><small>Saved ${escHtml(whenText(cloud.savedAt))}</small></div>
+      <div class="sc-card ${recCloud ? '' : 'rec'}"><b>This device${recCloud ? '' : ' <em>(has more)</em>'}</b><span>${escHtml(summaryText(ls))}</span><small>Last changed ${escHtml(whenText(this.meta.editedAt))}</small></div>
+      <div class="sc-btns"><button type="button" class="btn ${recCloud ? '' : 'ghost'}" data-sc="cloud">Use the online copy</button><button type="button" class="btn ${recCloud ? 'ghost' : ''}" data-sc="device">Use this device</button><button type="button" class="btn ghost" data-sc="both">Combine both</button></div></div>`;
+    document.body.appendChild(ov);
+    ov.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-sc]'); if(!b) return;
+      const pick = b.dataset.sc; ov.remove(); this.dialogOpen = false; this.busy = true;
+      try{
+        await this.backupLocal();
+        if(pick === 'cloud') await this.applyCloud(cloud, u);
+        else if(pick === 'both') await this.mergeAndPush(cloud, u, (await this.loadBase(u.uid)) || {});
+        else{ const raw = JSON.stringify(state), r = await this.fb().push(this.encode(raw), cloud.rev); if(r.conflict) this.set('error', 'The online copy changed while you were choosing. Press Sync now to try again.'); else await this.pushed(u, r.rev, raw); }
+      }catch(err){ this.set('error', 'Could not finish: ' + (err && err.message ? err.message : 'unknown error')); }
+      finally{ this.busy = false; }
+    });
+  },
+  async mergeAndPush(cloud, u, base){
+    const lt = this.meta.editedAt || 0, ct = cloud.savedAt || 0, f = this.fb();
+    let cloudObj; try{ cloudObj = JSON.parse(this.decode(cloud.data)); }catch(_){ this.set('error', 'The saved online copy could not be read, so nothing was changed.'); return false; }
+    const merged = mergeStates(base, JSON.parse(JSON.stringify(state)), cloudObj, lt > ct), text = JSON.stringify(merged);
+    const cw = dataWeight(summarizeData(cloudObj)), mw = dataWeight(summarizeData(merged));
+    if(cw - mw >= 6 && mw < cw * 0.6 && !this.dialogOpen){ await this.chooser(cloud, u, 'shrink'); return false; }   // the merge would drop most of the data: ask first
+    const r = await f.push(this.encode(text), cloud.rev);
+    if(r.conflict){ this.set('error', 'The online copy changed while syncing. Press Sync now to try again.'); return false; }
+    clearTimeout(saveTimer); saveTimer = null;
+    await LocalStore.set('escrow-state', text);
+    this.meta = Object.assign(this.meta, { uid: u.uid, rev: r.rev, dirty: false, edited: true, syncedAt: Date.now() });
+    await this.saveMeta(); await this.saveBase(u.uid, text);
+    this.set('syncing', 'Combining the changes from your devices…');
+    setTimeout(() => location.reload(), 350);
+    return true;
+  },
+  /* restore points: this device's last few copies plus the online ones */
+  async restoreDialog(){
+    const f = this.fb(); if(!f || !f.user) return;
+    const rows = [];
+    try{ const raw = await LocalStore.get('escrow-backups'); (raw ? JSON.parse(raw) : []).forEach(b => rows.push({ at: b.at, json: b.json, from: 'This device' })); }catch(_){}
+    try{ const cloud = await f.pull(); if(cloud){ rows.push({ at: cloud.savedAt, json: this.decode(cloud.data), from: 'Online (current)' }); (cloud.backups || []).forEach(b => rows.push({ at: b.at, json: this.decode(b.data), from: 'Online (earlier)' })); } }catch(_){}
+    rows.sort((a, b) => b.at - a.at);
+    const ov = document.createElement('div'); ov.className = 'cfm'; ov.id = 'rpDlg'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML = `<div class="cfm-bd" data-rp="x"></div><div class="cfm-box sc-box"><b>Restore points</b><p>Pick an earlier copy to bring back. Your current data is saved as a new restore point first.</p>
+      <div class="rp-list">${rows.length ? rows.map((r, i) => { let m; try{ m = summaryText(summarizeData(JSON.parse(r.json))); }catch(_){ m = 'unreadable'; } return `<div class="sc-card"><b>${escHtml(whenText(r.at))} <em>${escHtml(r.from)}</em></b><span>${escHtml(m)}</span><button type="button" class="btn ghost sm" data-rp="${i}">Restore this</button></div>`; }).join('') : '<p>No restore points yet.</p>'}</div>
+      <div class="sc-btns"><button type="button" class="btn ghost" data-rp="x">Close</button></div></div>`;
+    document.body.appendChild(ov);
+    ov.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-rp]'); if(!b) return;
+      if(b.dataset.rp === 'x'){ ov.remove(); return; }
+      const r = rows[Number(b.dataset.rp)]; if(!r) return;
+      const yes = await askConfirm('Restore this copy?', 'It replaces what is on this device and online. Your current data is kept as a restore point.', 'Restore'); if(!yes) return;
+      ov.remove();
+      await this.backupLocal();
+      try{ await LocalStore.set('escrow-state', r.json); await LocalStore.set('escrow-base', ''); }catch(_){ return; }
+      this.meta.dirty = true; this.meta.forcePush = true; this.meta.editedAt = Date.now(); await this.saveMeta();
+      this.set('syncing', 'Restoring…'); setTimeout(() => location.reload(), 300);
+    });
   },
   async pushState(expectedRev, u){
     const raw = JSON.stringify(state), r = await this.fb().push(this.encode(raw), expectedRev);
@@ -6854,6 +6963,7 @@ const Sync = {
     try{ text = this.decode(cloud.data); const parsed = JSON.parse(text); if(!parsed || typeof parsed !== 'object') throw new Error('bad'); }
     catch(_){ this.set('error', 'The saved online copy could not be read, so nothing was changed.'); return; }
     clearTimeout(saveTimer); saveTimer = null;
+    if(!this.isPristine()) await this.backupLocal();
     await LocalStore.set('escrow-state', text);
     this.meta = Object.assign(this.meta, { uid: u.uid, rev: cloud.rev, dirty: false, edited: true, syncedAt: Date.now() });
     await this.saveMeta(); await this.saveBase(u.uid, text);
@@ -6863,22 +6973,10 @@ const Sync = {
   /* Two devices changed things: merge both sets of edits (item by item). Only a clash on the very same
      field is settled by whichever device edited last. */
   async decide(cloud, u){
-    const lt = this.meta.editedAt || 0, ct = (cloud && cloud.savedAt) || 0, f = this.fb();
+    const lt = this.meta.editedAt || 0, ct = (cloud && cloud.savedAt) || 0;
     const base = cloud ? await this.loadBase(u.uid) : null;
-    if(cloud && base){
-      let cloudObj; try{ cloudObj = JSON.parse(this.decode(cloud.data)); }catch(_){ this.set('error', 'The saved online copy could not be read, so nothing was changed.'); return; }
-      const merged = mergeStates(base, JSON.parse(JSON.stringify(state)), cloudObj, lt > ct), text = JSON.stringify(merged);
-      const r = await f.push(this.encode(text), cloud.rev);
-      if(r.conflict){ this.set('error', 'The online copy changed while syncing. Press Sync now to try again.'); return; }
-      clearTimeout(saveTimer); saveTimer = null;
-      await LocalStore.set('escrow-state', text);
-      this.meta = Object.assign(this.meta, { uid: u.uid, rev: r.rev, dirty: false, edited: true, syncedAt: Date.now() });
-      await this.saveMeta(); await this.saveBase(u.uid, text);
-      this.set('syncing', 'Combining the changes from your devices…');
-      setTimeout(() => location.reload(), 350);
-      return;
-    }
-    if(cloud && ct >= lt){ await this.applyCloud(cloud, u); return; }
+    if(cloud && !base){ await this.chooser(cloud, u, 'two'); return; }   // no common starting point: let the person choose
+    if(cloud && base){ await this.mergeAndPush(cloud, u, base); return; }
     const r = await this.pushState(cloud ? cloud.rev : 0, u);
     if(r.conflict) this.set('error', 'The online copy changed while syncing. Press Sync now to try again.');
   },
@@ -6916,6 +7014,7 @@ const Sync = {
       <div class="sync-uid"><small>Account ID (for your bank server setup)</small><code id="syncUid">${escHtml(u.uid)}</code><button type="button" class="btn ghost sm" data-copy-uid="${escapeAttr(u.uid)}">Copy ID</button></div>
       <div class="sync-state ${dot}"><i class="sdot"></i><span>${escHtml(this.detail || (this.status === 'idle' ? 'Up to date' : ''))}${ago && this.status === 'idle' ? ' <small>' + escHtml(ago) + '</small>' : ''}</span></div>
       <div class="sync-btns"><button type="button" class="btn" data-sync-now="1">Sync now</button><button type="button" class="btn ghost" data-sync-out="1">Sign out</button></div>
+      <div class="sync-btns"><button type="button" class="btn ghost" data-sync-restore="1">Restore points</button></div>
     </div>`;
   }
 };
@@ -6968,14 +7067,22 @@ if(cfg && cfg.apiKey){
       signOut(){ return A.signOut(auth); },
       idToken(){ return auth.currentUser ? auth.currentUser.getIdToken() : Promise.reject(new Error('Not signed in')); },
       _ref(){ return F.doc(db, 'users', auth.currentUser.uid); },
-      _shape(snap){ if(!snap.exists()) return null; const d = snap.data(); return { rev: d.rev || 0, data: d.data, savedAt: d.savedAt && d.savedAt.toMillis ? d.savedAt.toMillis() : 0 }; },
+      _shape(snap){ if(!snap.exists()) return null; const d = snap.data(); return { rev: d.rev || 0, data: d.data, savedAt: d.savedAt && d.savedAt.toMillis ? d.savedAt.toMillis() : 0, backups: Array.isArray(d.backups) ? d.backups : [] }; },
       async pull(){ return FB._shape(await F.getDoc(FB._ref())); },
       async push(json, expectedRev){
         const ref = FB._ref();
         return F.runTransaction(db, async (tx) => {
           const snap = await tx.get(ref), cur = snap.exists() ? (snap.data().rev || 0) : 0;
           if(cur !== expectedRev) return { conflict: true, cloud: FB._shape(snap) };
-          tx.set(ref, { data: json, rev: cur + 1, savedAt: F.serverTimestamp(), schema: 1 });
+          /* restore points: keep the copy being replaced once a day, and always when the new copy is much smaller */
+          let backups = snap.exists() && Array.isArray(snap.data().backups) ? snap.data().backups.slice() : [];
+          if(snap.exists() && typeof snap.data().data === 'string' && snap.data().data !== json){
+            const prev = snap.data(), last = backups.length ? backups[backups.length - 1].at || 0 : 0, shrank = json.length < prev.data.length * 0.7;
+            if(!backups.length || Date.now() - last > 20 * 3600000 || shrank) backups.push({ at: Date.now(), rev: prev.rev || 0, data: prev.data });
+          }
+          backups = backups.slice(-8);
+          while(backups.length && backups.reduce((t, b) => t + (b.data || '').length, 0) + json.length > 700000) backups.shift();
+          tx.set(ref, { data: json, rev: cur + 1, savedAt: F.serverTimestamp(), schema: 1, backups });
           return { ok: true, rev: cur + 1 };
         });
       }
