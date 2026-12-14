@@ -1446,6 +1446,8 @@ body.pgd-lock{ overflow: hidden; }
 .cardwall-item{ display: flex; flex-direction: column; gap: 8px; padding: 0; border: 0; background: transparent; font-family: var(--font-body); color: var(--ink); cursor: pointer; text-align: left; transition: transform .18s; }
 .cardwall-item:hover{ transform: translateY(-3px) rotate(-.4deg); }
 .cardwall-item:focus-visible{ outline: 3px solid var(--c-escrow, var(--accent)); outline-offset: 4px; border-radius: 20px; }
+.cc-upd{ font-size: 13px; color: var(--ink-soft); } .cc-upd.stale{ color: #b8620a; font-weight: 700; }
+:root[data-theme="dark"] .cc-upd.stale{ color: #ffd27a; }
 .cardwall-sub{ font-size: 13px; color: var(--ink-soft); padding-left: 6px; }
 .pg-card .ccface{ margin: 0 auto 10px 0; }
 .cc-face-wrap{ padding: 14px 14px 4px; } .cc-face-wrap .ccface{ max-width: none; }
@@ -3798,7 +3800,7 @@ function renderCardInputs(){
     const upd = needsUpdate(c);
     return `<button type="button" class="cardwall-item" data-ed-open="cards" data-id="${c.id}" data-rid="${c.id}" aria-label="Open ${escapeAttr(c.name || 'card')}">
       ${cardFace(c, { badge: upd ? '\u26A0 Update balances' : '\u270F\uFE0F Edit' })}
-      <span class="cardwall-sub">${escHtml('Closes day ' + (c.statementDay || '?') + ' \u00B7 due day ' + (c.dueDay || '?'))}</span>
+      <span class="cardwall-sub">${escHtml('Closes day ' + (c.statementDay || '?') + ' \u00B7 due day ' + (c.dueDay || '?'))}<br>${cardUpdatedHtml(c)}</span>
     </button>`;
   }).join('') + '</div>' : '<div class="pg-ci-empty">No cards yet. Add one below.</div>';
   document.getElementById('ccCardCountHint').textContent = cc.cards.length + (cc.cards.length === 1 ? ' card' : ' cards');
@@ -4120,6 +4122,20 @@ function needsUpdate(card){
   const up = parseDateInput(card.updatedOn);
   return !up || up < last;
 }
+/* when was this card's balance last refreshed: from the bank link if mapped, else the date it was typed in */
+function cardUpdatedInfo(card){
+  const now = Date.now();
+  try{
+    const b = typeof Bank !== 'undefined' && Bank.connected ? Bank.data() : null;
+    const id = b && b.map && b.map.cards ? b.map.cards[card.id] : '';
+    const ms = id ? bankAsOf(b, id) : 0;
+    if(ms) return { text: '\u21BB Bank updated ' + agoText(ms, now), stale: now - ms > 30 * 3600000 };
+  }catch(_){ }
+  const d = parseDateInput(card.updatedOn);
+  if(!d) return { text: 'Balance never updated', stale: true };
+  return { text: 'Balance updated ' + fmtDay(d), stale: needsUpdate(card) };
+}
+function cardUpdatedHtml(card){ const u = cardUpdatedInfo(card); return '<span class="cc-upd' + (u.stale ? ' stale' : '') + '">' + escHtml(u.text) + '</span>'; }
 function touchCard(card){ card.updatedOn = formatDateInput(startOfDay(new Date())); }
 function nextDueOnOrAfter(card, date){
   let d = dayInMonth(date.getFullYear(), date.getMonth(), card.dueDay);
@@ -4916,6 +4932,7 @@ function renderEditorBody(){
       </div>
       <div class="pgd-card">
         <div class="pgd-sec">Balances</div>
+        <div class="pgd-note">${cardUpdatedHtml(c)}</div>
         ${needsUpdate(c) ? '<div class="pgd-note ed-warn">⚠ This card\'s statement has closed since you last updated it. Enter the new numbers.</div>' : ''}
         ${edField('Last statement balance ($)', `<input type="number" inputmode="decimal" min="0" step="0.01" value="${c.stmtBalance}" ${f('stmtBalance')}>`)}
         ${edField('Still owed from that statement ($)', `<input type="number" inputmode="decimal" min="0" step="0.01" value="${c.owed}" ${f('owed')}>`)}
@@ -5334,6 +5351,7 @@ function renderGlance(){
       ${dueLine}
       <div class="pg-line"><span>Next statement closes</span><b>${fmtDay(nextStmt)}</b></div>
       <div class="pg-line"><span>Balance now</span><b>${money(bal)}${L > 0 ? ' (' + pctText(bal / L * 100) + ')' : ''}</b></div>
+      <div class="pg-line"><span>Last updated</span><b>${cardUpdatedHtml(card)}</b></div>
       ${upd ? `<p class="pg-update-note">The ${fmtDay(last)} statement has closed since you last updated this card. Enter the new numbers from your card app.</p>` : ''}
       ${editing ? `<div class="pg-edit-grid" data-keep>
           <label>Last statement balance<input type="number" min="0" step="0.01" value="${card.stmtBalance}" data-pg-card="${card.id}" data-field="stmtBalance"></label>
